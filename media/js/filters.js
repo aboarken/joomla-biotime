@@ -91,6 +91,18 @@
 
   document.addEventListener('bt:refreshed', start);
 
+  // An open list of a filter is drawn by the browser above the whole page, also above the site's
+  // menu, and no style can put the menu in front of it. When the pointer leaves the filter bar
+  // (e.g. to open the site menu), the open list is closed, so it never covers the menu (1.3.9).
+  document.addEventListener('mouseover', (event) => {
+    const select = document.activeElement;
+    const form = select && select.tagName === 'SELECT' ? select.closest('form[data-bt-filters]') : null;
+
+    if (form && !form.contains(event.target)) {
+      select.blur();
+    }
+  }, { passive: true });
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start);
   } else {
