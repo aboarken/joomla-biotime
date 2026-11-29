@@ -64,6 +64,13 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.9 – Filter lists and the site menu
+
+1. On My Attendance (and the Manager Dashboard), open a filter list (e.g. the month), then move
+   the pointer to the site menu without choosing: the list closes and the menu opens in front.
+2. Moving the pointer within the filter bar keeps the list open; choosing an option still applies
+   it at once.
+
 ### 1.3.8 – Second audit
 
 1. **New employee:** open My Dashboard as (or the Manager Dashboard for) an employee hired this
