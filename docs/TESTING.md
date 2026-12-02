@@ -64,6 +64,10 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.11 – Job Title
+
+1. My Dashboard's first panel reads **Job Title** (not Position), with the same value as before.
+
 ### 1.3.10 – Academic year on My Dashboard
 
 1. My Dashboard's first panel shows **Period: 2026/2027** (until 31 July 2027), in place of the

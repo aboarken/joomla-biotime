@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.11] - 2026-12-02
+
+### Changed
+- My Dashboard: the label **Position** is now **Job Title** (Employee Information panel). The value is still ZKBioTime's position name.
+
 ## [1.3.10] - 2026-12-02
 
 ### Changed
