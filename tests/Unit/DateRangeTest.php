@@ -25,6 +25,16 @@ final class DateRangeTest extends TestCase
         self::assertSame('2028-07-31', DateRange::schoolYearEnd('2027-08-01'), 'from 1 August the next school year');
     }
 
+    /** 1.3.10: My Dashboard shows the academic year, which changes on 1 August. */
+    public function testTheAcademicYearChangesOnTheFirstOfAugust(): void
+    {
+        self::assertSame('2026/2027', DateRange::academicYear('2026-08-01'));
+        self::assertSame('2026/2027', DateRange::academicYear('2026-12-02'));
+        self::assertSame('2026/2027', DateRange::academicYear('2027-07-31'));
+        self::assertSame('2027/2028', DateRange::academicYear('2027-08-01'));
+        self::assertSame('2027/2028', DateRange::academicYear('2028-01-15'));
+    }
+
     public function testDatesAreTypedAsDayMonthYear(): void
     {
         self::assertSame('2026-09-03', DateRange::parse('03/09/2026'));
