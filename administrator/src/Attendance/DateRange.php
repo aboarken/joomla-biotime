@@ -28,6 +28,17 @@ final class DateRange
         return max(\sprintf('%04d-08-01', $year), AttendanceService::FIRST_YEAR . '-01-01');
     }
 
+    /**
+     * The academic year $today is in, as shown on My Dashboard (1.3.10): "2026/2027" from 1 August
+     * 2026 to 31 July 2027, then "2027/2028" from 1 August 2027.
+     */
+    public static function academicYear(string $today): string
+    {
+        $year = (int) substr($today, 0, 4) - ((int) substr($today, 5, 2) < 8 ? 1 : 0);
+
+        return \sprintf('%04d/%04d', $year, $year + 1);
+    }
+
     /** 31 July that ends the school year $today is in (1 August to 31 July). */
     public static function schoolYearEnd(string $today): string
     {

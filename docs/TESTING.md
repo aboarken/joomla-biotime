@@ -64,6 +64,11 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.10 – Academic year on My Dashboard
+
+1. My Dashboard's first panel shows **Period: 2026/2027** (until 31 July 2027), in place of the
+   dates. The cards and charts are unchanged (1 August to today).
+
 ### 1.3.9 – Filter lists and the site menu
 
 1. On My Attendance (and the Manager Dashboard), open a filter list (e.g. the month), then move
