@@ -66,8 +66,8 @@ those releases.
 
 ### 1.3.10 – Academic year on My Dashboard
 
-1. My Dashboard's first panel shows **Academic Year: 2026/2027** (until 31 July 2027), in place
-   of the Period dates. The cards and charts are unchanged (1 August to today).
+1. My Dashboard's first panel shows **Period: 2026/2027** (until 31 July 2027), in place of the
+   dates. The cards and charts are unchanged (1 August to today).
 
 ### 1.3.9 – Filter lists and the site menu
 

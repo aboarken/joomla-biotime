@@ -6,7 +6,7 @@ Versions follow the component manifest (`biotime.xml`) and use [Semantic Version
 ## [1.3.10] - 2026-12-02
 
 ### Changed
-- **My Dashboard shows the academic year** (e.g. "Academic Year: 2026/2027") instead of the dates "From 01/08/2026 to" today. It changes by itself on 1 August (2027/2028 from 1 August 2027). The figures still cover 1 August to today.
+- **My Dashboard's Period shows the academic year** (e.g. "Period: 2026/2027") instead of the dates "From 01/08/2026 to" today. It changes by itself on 1 August (2027/2028 from 1 August 2027). The figures still cover 1 August to today.
 
 ## [1.3.9] - 2026-11-29
 

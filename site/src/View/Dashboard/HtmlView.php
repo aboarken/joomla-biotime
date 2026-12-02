@@ -85,8 +85,8 @@ final class HtmlView extends BaseHtmlView
             ['COM_BIOTIME_PROFILE_POSITION', $this->profile['position'] ?? null],
             ['COM_BIOTIME_PROFILE_EMPLOYEE_ID', $model->identity()->empCode()],
             ['COM_BIOTIME_PROFILE_NAME', $this->profile['name'] ?? (string) \Joomla\CMS\Factory::getApplication()->getIdentity()?->name],
-            // The academic year (1.3.10), e.g. 2026/2027; the page still covers 1 August to today.
-            ['COM_BIOTIME_PROFILE_ACADEMIC_YEAR', \BiotimePortal\Component\Biotime\Administrator\Attendance\DateRange::academicYear($this->to)],
+            // Period: the academic year (1.3.10), e.g. 2026/2027; the page still covers 1 August to today.
+            ['COM_BIOTIME_PROFILE_PERIOD', \BiotimePortal\Component\Biotime\Administrator\Attendance\DateRange::academicYear($this->to)],
         ], static fn (array $c): bool => $c[1] !== null && trim($c[1]) !== ''));
 
         $this->preparePage($model, 'dashboard', 'COM_BIOTIME_DASHBOARD_TITLE');
