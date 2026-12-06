@@ -270,10 +270,18 @@ final class SettingsValidatorTest extends TestCase
         self::assertSame('auto', $settings->dbDurationUnit());
         self::assertSame('', $settings->dbEngine());
         self::assertSame(60, $settings->cacheMinutes());
-        self::assertSame('d/m/Y', $settings->dateFormat(), 'default: DD/MM/YYYY');
+        self::assertSame('d-m-Y', $settings->dateFormat(), 'default: DD-MM-YYYY');
         self::assertSame('', $settings->serverTimezone());
         self::assertSame('', $settings->matchField());
         self::assertSame('employeeid', (new Settings())->matchField());
+    }
+
+    public function testDateFormatsSavedWithSlashesShowDashes(): void
+    {
+        self::assertSame('d-m-Y', (new Settings(['date_format' => 'd/m/Y']))->dateFormat());
+        self::assertSame('m-d-Y', (new Settings(['date_format' => 'm/d/Y']))->dateFormat());
+        self::assertSame('d.m.Y', (new Settings(['date_format' => 'd.m.Y']))->dateFormat());
+        self::assertSame('d-m-Y', (new Settings())->dateFormat());
     }
 
     /** @return iterable<string, array{array<string, string>, string}> */

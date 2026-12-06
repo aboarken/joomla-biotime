@@ -112,7 +112,7 @@ abstract class PortalModel extends BaseModel
     }
 
     /**
-     * From date – to date from ?from=&to= (DD/MM/YYYY, or YYYY-MM-DD in links); null when neither
+     * From date – to date from ?from=&to= (DD-MM-YYYY, or YYYY-MM-DD in links); null when neither
      * is given (see DateRange::of()).
      *
      * @return array{0: string, 1: string}|null

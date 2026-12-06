@@ -1,10 +1,10 @@
 /**
  * Date picker for portal date fields (inputs marked data-bt-datepicker). The field shows and sends
- * DD/MM/YYYY; it is not typed into: a click (or Enter, Space, Arrow Down) opens a month calendar
+ * DD-MM-YYYY; it is not typed into: a click (or Enter, Space, Arrow Down) opens a month calendar
  * in the portal's design, and choosing a day fills the field and fires "change" (filters.js then
  * applies the filter). Month and weekday names come from the page (data-months, data-days), so
  * they are translated. Weeks start on Monday, as in the Attendance Calendar.
- * Without JavaScript the field stays a plain text field for DD/MM/YYYY.
+ * Without JavaScript the field stays a plain text field for DD-MM-YYYY.
  *
  * @license GNU General Public License version 2 or later
  */
@@ -12,9 +12,9 @@
   'use strict';
 
   const pad = (n) => String(n).padStart(2, '0');
-  const format = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  const format = (d) => `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`;
   const parse = (value) => {
-    const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value.trim());
+    const m = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/.exec(value.trim());
 
     if (!m) {
       return null;
@@ -31,9 +31,9 @@
     const days = (input.dataset.days || '').split(',');
     const labels = JSON.parse(input.dataset.labels || '{}');
     const min = input.dataset.min ? parse(input.dataset.min) : null;
-    // The month the page shows (data-month "MM/YYYY"): the calendar opens there when no date is set.
+    // The month the page shows (data-month "MM-YYYY"): the calendar opens there when no date is set.
     const pageMonth = (() => {
-      const m = /^(\d{1,2})\/(\d{4})$/.exec(input.dataset.month || '');
+      const m = /^(\d{1,2})[-/](\d{4})$/.exec(input.dataset.month || '');
 
       return m ? new Date(Number(m[2]), Number(m[1]) - 1, 1) : null;
     })();

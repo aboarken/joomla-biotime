@@ -27,7 +27,7 @@ final class Settings
     public const DEFAULT_CACHE_MINUTES = 5;
     public const MAX_CACHE_MINUTES     = 60;
 
-    public const DATE_FORMATS = ['Y-m-d', 'd/m/Y', 'm/d/Y', 'd.m.Y', 'd M Y'];
+    public const DATE_FORMATS = ['Y-m-d', 'd-m-Y', 'm-d-Y', 'd.m.Y', 'd M Y'];
     public const TIME_FORMATS = ['H:i', 'H:i:s', 'h:i A'];
 
     public const DEFAULTS = [
@@ -57,7 +57,7 @@ final class Settings
         // System
         'detailed_log'     => '1',
         'cache_minutes'    => '5',
-        'date_format'      => 'd/m/Y',
+        'date_format'      => 'd-m-Y',
         'time_format'      => 'H:i',
         'server_timezone'  => '',
         // Letterhead of the printed and PDF reports (1.0.11): logo (an image of the Media
@@ -210,9 +210,10 @@ final class Settings
 
     public function dateFormat(): string
     {
-        $format = $this->get('date_format');
+        // Formats saved before 1.3.12 with "/" are shown with "-" (05/11/2026 -> 05-11-2026).
+        $format = strtr($this->get('date_format'), '/', '-');
 
-        return \in_array($format, self::DATE_FORMATS, true) ? $format : 'd/m/Y';
+        return \in_array($format, self::DATE_FORMATS, true) ? $format : 'd-m-Y';
     }
 
     public function timeFormat(): string

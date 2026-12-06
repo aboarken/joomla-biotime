@@ -76,10 +76,10 @@
         </field>
         <field name="cache_minutes" type="number" label="COM_BIOTIME_SETTINGS_CACHE_MINUTES"
                description="COM_BIOTIME_SETTINGS_CACHE_MINUTES_DESC" default="5" min="0" max="60" filter="integer" required="true" />
-        <field name="date_format" type="list" label="COM_BIOTIME_SETTINGS_DATE_FORMAT" description="COM_BIOTIME_SETTINGS_DATE_FORMAT_DESC" default="d/m/Y" validate="options">
-            <option value="d/m/Y">05/11/2026</option>
+        <field name="date_format" type="list" label="COM_BIOTIME_SETTINGS_DATE_FORMAT" description="COM_BIOTIME_SETTINGS_DATE_FORMAT_DESC" default="d-m-Y" validate="options">
+            <option value="d-m-Y">05-11-2026</option>
             <option value="Y-m-d">2026-11-05</option>
-            <option value="m/d/Y">11/05/2026</option>
+            <option value="m-d-Y">11-05-2026</option>
             <option value="d.m.Y">05.11.2026</option>
             <option value="d M Y">05 Nov 2026</option>
         </field>
