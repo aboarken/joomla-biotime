@@ -29,14 +29,14 @@ final class DateRange
     }
 
     /**
-     * The academic year $today is in, as shown on My Dashboard (1.3.10): "2026/2027" from 1 August
+     * The academic year $today is in, as shown on My Dashboard (1.3.10): "2026-2027" from 1 August
      * 2026 to 31 July 2027, then "2027/2028" from 1 August 2027.
      */
     public static function academicYear(string $today): string
     {
         $year = (int) substr($today, 0, 4) - ((int) substr($today, 5, 2) < 8 ? 1 : 0);
 
-        return \sprintf('%04d/%04d', $year, $year + 1);
+        return \sprintf('%04d-%04d', $year, $year + 1);
     }
 
     /** 31 July that ends the school year $today is in (1 August to 31 July). */
@@ -47,7 +47,7 @@ final class DateRange
         return \sprintf('%04d-07-31', $year + 1);
     }
 
-    /** A date typed as DD/MM/YYYY (or D/M/YYYY, with / . or -) or YYYY-MM-DD; null when not a date. */
+    /** A date typed as DD-MM-YYYY (or D-M-YYYY, with - / or .) or YYYY-MM-DD; null when not a date. */
     public static function parse(string $value): ?string
     {
         $value = trim($value);

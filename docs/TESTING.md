@@ -64,6 +64,14 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.12 – Dates with "-"
+
+1. My Attendance, My Punches, Calendar and the Manager Dashboard show dates as **05-11-2026** (no "/").
+2. The Date filter (My Attendance, Manager Dashboard) shows **DD-MM-YYYY** and filters as before.
+3. My Dashboard's first panel shows **Period: 2026-2027**.
+4. *Integration Settings → System → Date format* offers 05-11-2026 and 11-05-2026; a site that had
+   05/11/2026 saved now shows 05-11-2026 without saving again.
+
 ### 1.3.11 – Job Title
 
 1. My Dashboard's first panel reads **Job Title** (not Position), with the same value as before.

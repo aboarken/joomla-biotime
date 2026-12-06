@@ -44,16 +44,16 @@ foreach ($filters as $value => $label) {
 }
 
 $statusSelect .= '</select>';
-// From date – to date, below the month (0.9.0). Date pickers in DD/MM/YYYY
+// From date – to date, below the month (0.9.0). Date pickers in DD-MM-YYYY
 // (media/com_biotime/js/datepicker.js); a browser date field would show the browser's own order,
-// e.g. MM/DD/YYYY. Month and weekday names are passed in translated. Choosing a month or year
+// e.g. MM-DD-YYYY. Month and weekday names are passed in translated. Choosing a month or year
 // clears them (filters.js: data-bt-range).
 $dateInput = fn (string $id, string $name, string $value): string => '<input class="bt-input" type="text" id="' . $id . '" name="' . $name . '" autocomplete="off" maxlength="10" data-bt-datepicker data-bt-range'
-    . ' pattern="\d{1,2}/\d{1,2}/\d{4}" placeholder="' . $e(Text::_('COM_BIOTIME_DATE_HINT')) . '"'
+    . ' pattern="\d{1,2}-\d{1,2}-\d{4}" placeholder="' . $e(Text::_('COM_BIOTIME_DATE_HINT')) . '"'
     . ' data-months="' . $e(implode(',', array_map([$f, 'monthName'], range(1, 12)))) . '"'
     . ' data-days="' . $e(implode(',', array_map(static fn (int $d): string => $f->weekday($d, true), range(1, 7)))) . '"'
-    . ' data-month="' . sprintf('%02d/%04d', $this->month, $this->year) . '"'
-    . ' data-min="01/01/' . \BiotimePortal\Component\Biotime\Administrator\Attendance\AttendanceService::FIRST_YEAR . '"'
+    . ' data-month="' . sprintf('%02d-%04d', $this->month, $this->year) . '"'
+    . ' data-min="01-01-' . \BiotimePortal\Component\Biotime\Administrator\Attendance\AttendanceService::FIRST_YEAR . '"'
     . ' data-labels="' . $e((string) json_encode([
         'choose' => Text::_('COM_BIOTIME_DATE_CHOOSE'),
         'prev'   => Text::_('COM_BIOTIME_PREV_MONTH'),
@@ -61,7 +61,7 @@ $dateInput = fn (string $id, string $name, string $value): string => '<input cla
         'today'  => Text::_('COM_BIOTIME_DATE_TODAY'),
         'clear'  => Text::_('COM_BIOTIME_DATE_CLEAR'),
     ])) . '"'
-    . ' value="' . $e($value !== '' ? (new DateTimeImmutable($value))->format('d/m/Y') : '') . '">';
+    . ' value="' . $e($value !== '' ? (new DateTimeImmutable($value))->format('d-m-Y') : '') . '">';
 
 // Summary cards: [label, value html, tone, filter]. Missing punches as two cards: morning (no
 // check-in) and afternoon (no check-out). 3 rows of 5.

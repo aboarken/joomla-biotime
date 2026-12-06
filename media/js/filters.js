@@ -4,7 +4,7 @@
  *  - choosing a month or year clears the From and To dates;
  *  - a new month, year, From or To date clears the Status (the chosen card);
  *  - a date is applied when it is chosen in the date picker (datepicker.js) or cleared; without
- *    JavaScript it is typed as DD/MM/YYYY.
+ *    JavaScript it is typed as DD-MM-YYYY.
  * A filter change always starts again at page 1 (the form does not send "page").
  * Without JavaScript the bar's own "Show" button (hidden by this script) submits it.
  *

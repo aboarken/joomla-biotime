@@ -51,11 +51,11 @@ foreach ($filters as $value => $label) {
 $statusSelect .= '</select>';
 
 $dateInput = fn (string $id, string $name, string $value): string => '<input class="bt-input" type="text" id="' . $id . '" name="' . $name . '" autocomplete="off" maxlength="10" data-bt-datepicker'
-    . ' pattern="\d{1,2}/\d{1,2}/\d{4}" placeholder="' . $e(Text::_('COM_BIOTIME_DATE_HINT')) . '"'
+    . ' pattern="\d{1,2}-\d{1,2}-\d{4}" placeholder="' . $e(Text::_('COM_BIOTIME_DATE_HINT')) . '"'
     . ' data-months="' . $e(implode(',', array_map([$f, 'monthName'], range(1, 12)))) . '"'
     . ' data-days="' . $e(implode(',', array_map(static fn (int $d): string => $f->weekday($d, true), range(1, 7)))) . '"'
-    . ' data-month="' . sprintf('%02d/%04d', $this->month, $this->year) . '"'
-    . ' data-min="01/01/' . AttendanceService::FIRST_YEAR . '"'
+    . ' data-month="' . sprintf('%02d-%04d', $this->month, $this->year) . '"'
+    . ' data-min="01-01-' . AttendanceService::FIRST_YEAR . '"'
     . ' data-labels="' . $e((string) json_encode([
         'choose' => Text::_('COM_BIOTIME_DATE_CHOOSE'),
         'prev'   => Text::_('COM_BIOTIME_PREV_MONTH'),
@@ -63,7 +63,7 @@ $dateInput = fn (string $id, string $name, string $value): string => '<input cla
         'today'  => Text::_('COM_BIOTIME_DATE_TODAY'),
         'clear'  => Text::_('COM_BIOTIME_DATE_CLEAR'),
     ])) . '"'
-    . ' value="' . $e((new DateTimeImmutable($value))->format('d/m/Y')) . '">';
+    . ' value="' . $e((new DateTimeImmutable($value))->format('d-m-Y')) . '">';
 
 // Cards: [label, value html, tone, filter]; '*' = every day (clears the status filter).
 $cards = $this->cards();

@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.12] - 2026-12-06
+
+### Changed
+- **Dates use "-" instead of "/".** The default date format is now DD-MM-YYYY (05-11-2026); the MM-DD-YYYY option likewise. A format saved with "/" is shown with "-" without saving the settings again. The date pickers (My Attendance, Manager Dashboard) show and send DD-MM-YYYY (dates typed with "/" are still read). My Dashboard's Period reads e.g. 2026-2027.
+
 ## [1.3.11] - 2026-12-02
 
 ### Changed
