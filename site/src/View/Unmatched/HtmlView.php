@@ -42,6 +42,10 @@ final class HtmlView extends BaseHtmlView
         $document->getWebAssetManager()->getRegistry()->addExtensionRegistryFile('com_biotime');
         $document->getWebAssetManager()->useStyle('com_biotime.portal');
 
+        if ($component instanceof \BiotimePortal\Component\Biotime\Administrator\Extension\BiotimeComponent) {
+            \BiotimePortal\Component\Biotime\Site\View\DarkMode::use($document->getWebAssetManager(), $component->getSettingsRepository()->load()->darkMode());
+        }
+
         $this->logger()?->info(\sprintf(
             'Page %s, Joomla user %d: %s',
             Factory::getApplication()->getInput()->getCmd('layout', 'default') === 'unavailable' ? 'unavailable' : 'unmatched',

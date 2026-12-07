@@ -30,6 +30,12 @@ final class Settings
     public const DATE_FORMATS = ['Y-m-d', 'd-m-Y', 'm-d-Y', 'd.m.Y', 'd M Y'];
     public const TIME_FORMATS = ['H:i', 'H:i:s', 'h:i A'];
 
+    /**
+     * Dark mode of the portal pages (1.3.15): follow the site template (dark when <html> has
+     * data-bs-theme or data-color-scheme "dark"), follow the visitor's device, or always light.
+     */
+    public const DARK_MODES = ['template', 'device', 'off'];
+
     public const DEFAULTS = [
         // Database connection and query timeouts (seconds)
         'connect_timeout'  => '5',
@@ -59,6 +65,7 @@ final class Settings
         'cache_minutes'    => '5',
         'date_format'      => 'd-m-Y',
         'time_format'      => 'H:i',
+        'dark_mode'        => 'template',
         'server_timezone'  => '',
         // Letterhead of the printed and PDF reports (1.0.11): logo (an image of the Media
         // Manager), a line of text on each side under it, the footer lines and the main colour
@@ -214,6 +221,13 @@ final class Settings
         $format = strtr($this->get('date_format'), '/', '-');
 
         return \in_array($format, self::DATE_FORMATS, true) ? $format : 'd-m-Y';
+    }
+
+    public function darkMode(): string
+    {
+        $mode = $this->get('dark_mode');
+
+        return \in_array($mode, self::DARK_MODES, true) ? $mode : 'template';
     }
 
     public function timeFormat(): string

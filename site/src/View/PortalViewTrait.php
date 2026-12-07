@@ -20,7 +20,7 @@ use Joomla\CMS\Router\Route;
  * Shared by the portal views (Joomla\CMS\MVC\View\HtmlView):
  *  - heading and browser title from the menu item (title, Page Heading, Browser Page Title,
  *    Show Page Heading), as in Joomla core;
- *  - noindex/nofollow, the portal stylesheet and the filter bar script;
+ *  - noindex/nofollow, the portal stylesheet (and its dark mode, 1.3.15) and the filter bar script;
  *  - formatter, time zone label, month navigation and error texts.
  */
 trait PortalViewTrait
@@ -68,6 +68,7 @@ trait PortalViewTrait
         $document->setMetaData('robots', 'noindex, nofollow');
         $document->getWebAssetManager()->getRegistry()->addExtensionRegistryFile('com_biotime');
         $document->getWebAssetManager()->useStyle('com_biotime.portal');
+        DarkMode::use($document->getWebAssetManager(), $model->settings()->darkMode());
         $document->getWebAssetManager()->useScript('com_biotime.filters');
         $document->getWebAssetManager()->useScript('com_biotime.datepicker');
     }

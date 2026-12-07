@@ -88,6 +88,11 @@
             <option value="H:i:s">14:05:09</option>
             <option value="h:i A">02:05 PM</option>
         </field>
+        <field name="dark_mode" type="list" label="COM_BIOTIME_SETTINGS_DARK_MODE" description="COM_BIOTIME_SETTINGS_DARK_MODE_DESC" default="template" validate="options">
+            <option value="template">COM_BIOTIME_SETTINGS_DARK_MODE_TEMPLATE</option>
+            <option value="device">COM_BIOTIME_SETTINGS_DARK_MODE_DEVICE</option>
+            <option value="off">COM_BIOTIME_SETTINGS_DARK_MODE_OFF</option>
+        </field>
         <field name="server_timezone" type="timezone" label="COM_BIOTIME_SETTINGS_SERVER_TIMEZONE" description="COM_BIOTIME_SETTINGS_SERVER_TIMEZONE_DESC">
             <option value="">COM_BIOTIME_SETTINGS_TIMEZONE_JOOMLA</option>
         </field>

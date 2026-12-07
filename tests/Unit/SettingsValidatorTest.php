@@ -284,6 +284,16 @@ final class SettingsValidatorTest extends TestCase
         self::assertSame('d-m-Y', (new Settings())->dateFormat());
     }
 
+    public function testDarkModeIsSavedOnlyAsAKnownChoice(): void
+    {
+        $settings = new Settings();
+
+        self::assertSame('device', $this->validator()->validate($this->input(['dark_mode' => 'device']), $settings)['dark_mode']);
+        self::assertSame('off', $this->validator()->validate($this->input(['dark_mode' => 'off']), $settings)['dark_mode']);
+        self::assertSame('template', $this->validator()->validate($this->input(['dark_mode' => '<script>']), $settings)['dark_mode']);
+        self::assertSame('template', $this->validator()->validate($this->input(), $settings)['dark_mode']);
+    }
+
     /** @return iterable<string, array{array<string, string>, string}> */
     public static function badSystemValues(): iterable
     {

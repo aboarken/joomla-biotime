@@ -22,6 +22,29 @@
   --bt-focus: 0 0 0 3px rgba(23, 66, 111, 0.2);
   --bt-in: #15803d;
   --bt-out: #1d4ed8;
+  /* Colours added for dark mode (1.3.15): the light values are the colours used before. */
+  --bt-accent: #17426f;
+  --bt-primary-soft: #e8eef6;
+  --bt-ink: #111827;
+  --bt-ink-2: #374151;
+  --bt-field-border: #d1d5db;
+  --bt-field-border-hover: #9ca3af;
+  --bt-subtle-bg: #f3f4f6;
+  --bt-track: #f1f3f6;
+  --bt-faint: #9ca3af;
+  --bt-disabled: #d1d5db;
+  --bt-late: #b45309;
+  --bt-late-bg: #fffbeb;
+  --bt-missing: #dc2626;
+  --bt-row-weekend: #e6edf9;
+  --bt-row-holiday: #efe9fe;
+  --bt-note: #17426f;
+  --bt-note-bg: #eef4fb;
+  --bt-note-error: #92400e;
+  --bt-note-error-bg: #fffbeb;
+  /* Light unless the chosen portal-scheme-*.css says dark (1.3.15); also when the template's own
+     color-scheme is dark and Dark mode is Off. */
+  color-scheme: light;
   overflow-wrap: anywhere;
 }
 
@@ -126,16 +149,16 @@
 }
 
 .com-biotime .bt-btn--ghost {
-  color: #374151;
+  color: var(--bt-ink-2);
   background: var(--bt-card-bg);
-  border-color: #d1d5db;
+  border-color: var(--bt-field-border);
 }
 
 .com-biotime .bt-btn--ghost:hover,
 .com-biotime .bt-btn--ghost:focus-visible {
-  color: #111827;
-  background: #f3f4f6;
-  border-color: #9ca3af;
+  color: var(--bt-ink);
+  background: var(--bt-subtle-bg);
+  border-color: var(--bt-field-border-hover);
 }
 
 .com-biotime .bt-btn--sm {
@@ -213,7 +236,7 @@
   line-height: 1.5;
   color: inherit;
   background-color: var(--bt-card-bg);
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--bt-field-border);
   border-radius: 0.5rem;
   box-shadow: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -229,7 +252,7 @@
 }
 
 .com-biotime .bt-input:focus {
-  border-color: var(--bt-primary);
+  border-color: var(--bt-accent);
   outline: 0;
   box-shadow: var(--bt-focus);
 }
@@ -488,13 +511,13 @@
 /* Weekend rows are greyed, today has a blue edge */
 .com-biotime .bt-table tr.bt-row-weekend > *,
 .com-biotime .bt-table td.bt-row-weekend {
-  background: #e6edf9;
+  background: var(--bt-row-weekend);
 }
 
 /* A holiday's whole row in the holiday colour (purple), like weekend rows. */
 .com-biotime .bt-table tr.bt-row-holiday > *,
 .com-biotime .bt-table td.bt-row-holiday {
-  background: #efe9fe;
+  background: var(--bt-row-holiday);
 }
 
 .com-biotime .bt-table tfoot tr.bt-row-total > * {
@@ -504,7 +527,7 @@
 }
 
 .com-biotime .bt-table tr.bt-row-today > :first-child {
-  box-shadow: inset 4px 0 0 var(--bt-primary);
+  box-shadow: inset 4px 0 0 var(--bt-accent);
 }
 
 /* Status badges and count pills */
@@ -590,7 +613,7 @@
   height: 0.625rem;
   margin: 0 0 1rem;
   overflow: hidden;
-  background: #f3f4f6;
+  background: var(--bt-subtle-bg);
   border-radius: 999px;
 }
 
@@ -648,17 +671,17 @@
 
 .com-biotime .bt-check-missing {
   font-size: 0.8125em;
-  color: #dc2626;
+  color: var(--bt-missing);
 }
 
 .com-biotime .bt-check-none {
-  color: #9ca3af;
+  color: var(--bt-faint);
 }
 
 /* ZKBioTime's calculation (from the database, 0.6.0): late-in / early-out and the schedule */
 .com-biotime .bt-late {
   font-weight: 600;
-  color: #b45309;
+  color: var(--bt-late);
   font-variant-numeric: tabular-nums;
 }
 
@@ -684,7 +707,7 @@
 .com-biotime .bt-today--info dd {
   font-size: 1.0625rem;
   font-weight: 600;
-  color: var(--bt-primary);
+  color: var(--bt-accent);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -728,7 +751,7 @@
 }
 
 .com-biotime .bt-chart-grid {
-  stroke: #eef0f3;
+  stroke: var(--bt-card-line);
   stroke-width: 1;
 }
 
@@ -740,7 +763,7 @@
 .com-biotime .bt-chart-value {
   font-size: 11px;
   font-weight: 600;
-  fill: #374151;
+  fill: var(--bt-ink-2);
 }
 
 .com-biotime .bt-chart-mark {
@@ -802,7 +825,7 @@
 .com-biotime .bt-donut-value {
   font-size: 30px;
   font-weight: 700;
-  fill: #111827;
+  fill: var(--bt-ink);
 }
 
 .com-biotime .bt-donut-label {
@@ -890,7 +913,7 @@
   display: block;
   width: 100%;
   height: 0.875rem;
-  background: #f1f3f6;
+  background: var(--bt-track);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -969,7 +992,7 @@
 
 .com-biotime .bt-cal a:hover,
 .com-biotime .bt-cal a:focus-visible {
-  outline: 2px solid var(--bt-primary);
+  outline: 2px solid var(--bt-accent);
   outline-offset: -2px;
 }
 
@@ -1006,7 +1029,7 @@
   margin: 0 0 0.25rem;
   font-size: 0.6875rem;
   font-weight: 600;
-  color: #b45309;
+  color: var(--bt-late);
 }
 
 .com-biotime .bt-cal-tag {
@@ -1014,7 +1037,7 @@
   margin: 0 0 0.25rem;
   font-size: 0.6875rem;
   font-weight: 600;
-  color: #b45309;
+  color: var(--bt-late);
 }
 
 .com-biotime .bt-cal-ex {
@@ -1022,11 +1045,11 @@
   top: 0.3rem;
   right: 0.45rem;
   font-weight: 700;
-  color: #b45309;
+  color: var(--bt-late);
 }
 
 .com-biotime .bt-cal-today {
-  outline: 2px solid var(--bt-primary);
+  outline: 2px solid var(--bt-accent);
   outline-offset: -1px;
 }
 
@@ -1211,15 +1234,15 @@
 
 .com-biotime .bt-datepicker-day:hover,
 .com-biotime .bt-datepicker-day:focus-visible {
-  background: #e8eef6;
+  background: var(--bt-primary-soft);
   outline: 0;
-  box-shadow: inset 0 0 0 2px var(--bt-primary);
+  box-shadow: inset 0 0 0 2px var(--bt-accent);
 }
 
 .com-biotime .bt-datepicker-day.is-today {
   font-weight: 700;
-  color: var(--bt-primary);
-  box-shadow: inset 0 0 0 1px var(--bt-primary);
+  color: var(--bt-accent);
+  box-shadow: inset 0 0 0 1px var(--bt-accent);
 }
 
 .com-biotime .bt-datepicker-day.is-selected {
@@ -1228,7 +1251,7 @@
 }
 
 .com-biotime .bt-datepicker-day:disabled {
-  color: #d1d5db;
+  color: var(--bt-disabled);
   cursor: default;
 }
 
@@ -1244,7 +1267,7 @@
   padding: 0.25rem 0.5rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--bt-primary);
+  color: var(--bt-accent);
 }
 
 /* Manager Dashboard (1.0.0): one row per employee, a column per date (scrolls sideways), the
@@ -1276,7 +1299,7 @@
 }
 
 .com-biotime .bt-table-wrap--fixed:focus-visible {
-  outline: 2px solid var(--bt-primary);
+  outline: 2px solid var(--bt-accent);
   outline-offset: -2px;
 }
 
@@ -1307,7 +1330,7 @@
 }
 
 .com-biotime .bt-manager-table td.bt-mgr-late {
-  background: #fffbeb;
+  background: var(--bt-late-bg);
 }
 
 .com-biotime .bt-mgr-mins {
@@ -1315,7 +1338,7 @@
   margin-top: 0.125rem;
   font-size: 0.75rem;
   font-weight: 700;
-  color: #b45309;
+  color: var(--bt-late);
 }
 
 /* Manager Dashboard pages of employees (1.0.4) */
@@ -1365,6 +1388,8 @@
 /* The report page (layout=print, tmpl=component): an A4 sheet on screen, the paper when printed.
    --bt-report is the letterhead colour (Integration Settings), --bt-foot-h the footer's height. */
 .com-biotime.bt-report {
+  /* Always white, also on a dark site template (whose --bs-body-bg is dark), 1.3.15 */
+  --bt-card-bg: #fff;
   --bt-report: #1d3f74;
   --bt-foot-h: 0mm;
   max-width: 210mm;
@@ -1751,7 +1776,7 @@
 
 .com-biotime .bt-stages li.is-current::marker {
   font-weight: 700;
-  color: var(--bt-primary);
+  color: var(--bt-accent);
 }
 
 .com-biotime .bt-stage-name {
@@ -1785,7 +1810,7 @@
 
 .com-biotime .bt-stage-current {
   font-weight: 400;
-  color: var(--bt-primary);
+  color: var(--bt-accent);
 }
 
 /* The report's own page (Export PDF, 1.1.2): no site template, so its own background and fonts */
@@ -1816,14 +1841,14 @@ body.bt-report-page *::after {
   margin: 0 0 1rem;
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
-  color: #17426f;
-  background: #eef4fb;
+  color: var(--bt-note);
+  background: var(--bt-note-bg);
   border-radius: 0.5rem;
 }
 
 .com-biotime .bt-refresh-note--error {
-  color: #92400e;
-  background: #fffbeb;
+  color: var(--bt-note-error);
+  background: var(--bt-note-error-bg);
 }
 
 [data-bt-root][aria-busy="true"] .bt-refresh-note::before {
@@ -1849,4 +1874,95 @@ body.bt-report-page *::after {
   [data-bt-root][aria-busy="true"] .bt-refresh-note::before {
     animation-duration: 2.5s;
   }
+}
+
+/*
+ * Dark mode (1.3.15)
+ * ---------------
+ * Every portal colour is a light-dark() pair: the first value is the light colour used before,
+ * the second its dark counterpart. Which one is used follows color-scheme, which the
+ * portal-scheme-*.css file chosen in Integration Settings (System → Dark mode) sets: following the
+ * site template (data-bs-theme / data-color-scheme="dark" on <html>, the default) or the device.
+ * Browsers without light-dark() keep the light colours. The report page (data-bt-report) and
+ * print stay light. Contrast of the pairs: docs/DARK-MODE.md.
+ */
+@supports (color: light-dark(#000, #fff)) {
+  [data-bt-root] {
+    --bt-primary: light-dark(#17426f, #2c5c99);
+    --bt-primary-hover: light-dark(#0f2f51, #244d82);
+    --bt-card-bg: light-dark(var(--bs-body-bg, #fff), #1e2532);
+    --bt-card-border: light-dark(#e5e7eb, #374151);
+    --bt-card-line: light-dark(#eef0f3, #2c3442);
+    --bt-card-hover: light-dark(#f8fafc, #263040);
+    --bt-text-muted: light-dark(#6b7280, #9ca3af);
+    --bt-in: light-dark(#15803d, #4ade80);
+    --bt-out: light-dark(#1d4ed8, #93b4fd);
+    --bt-accent: light-dark(#17426f, #93c5fd);
+    --bt-primary-soft: light-dark(#e8eef6, #26364f);
+    --bt-ink: light-dark(#111827, #f3f4f6);
+    --bt-ink-2: light-dark(#374151, #d1d5db);
+    --bt-field-border: light-dark(#d1d5db, #6b7280);
+    --bt-field-border-hover: light-dark(#9ca3af, #9ca3af);
+    --bt-subtle-bg: light-dark(#f3f4f6, #2b3341);
+    --bt-track: light-dark(#f1f3f6, #2b3341);
+    --bt-faint: light-dark(#9ca3af, #6b7280);
+    --bt-disabled: light-dark(#d1d5db, #4b5563);
+    --bt-late: light-dark(#b45309, #fbbf24);
+    --bt-late-bg: light-dark(#fffbeb, #3a2f14);
+    --bt-missing: light-dark(#dc2626, #f87171);
+    --bt-row-weekend: light-dark(#e6edf9, #1f2b45);
+    --bt-row-holiday: light-dark(#efe9fe, #2a2347);
+    --bt-note: light-dark(#17426f, #bfdbfe);
+    --bt-note-bg: light-dark(#eef4fb, #1e3a5f);
+    --bt-note-error: light-dark(#92400e, #fcd34d);
+    --bt-note-error-bg: light-dark(#fffbeb, #3a2f14);
+    --bt-focus: 0 0 0 3px light-dark(rgba(23, 66, 111, 0.2), rgba(147, 197, 253, 0.45));
+  }
+
+  .com-biotime .bt-tone-blue { --bt-tone: light-dark(#17426f, #8fb4e6); --bt-tone-soft: light-dark(#e8eef6, #303c4f); }
+  .com-biotime .bt-tone-amber { --bt-tone: light-dark(#b45309, #fbbf24); --bt-tone-soft: light-dark(#fffbeb, #413e30); }
+  .com-biotime .bt-tone-purple { --bt-tone: light-dark(#7c3aed, #c4b5fd); --bt-tone-soft: light-dark(#f5f3ff, #393c52); }
+  .com-biotime .bt-tone-green { --bt-tone: light-dark(#15803d, #4ade80); --bt-tone-soft: light-dark(#f0fdf4, #25433e); }
+  .com-biotime .bt-tone-red { --bt-tone: light-dark(#dc2626, #fc8c8c); --bt-tone-soft: light-dark(#fef2f2, #423540); }
+  .com-biotime .bt-tone-teal { --bt-tone: light-dark(#0f766e, #2dd4bf); --bt-tone-soft: light-dark(#f0fdfa, #204149); }
+  .com-biotime .bt-tone-slate { --bt-tone: light-dark(#475569, #cbd5e1); --bt-tone-soft: light-dark(#f1f5f9, #3a414e); }
+  .com-biotime .bt-tone-muted { --bt-tone: light-dark(#6b7280, #9ca3af); --bt-tone-soft: light-dark(#f3f4f6, #323946); }
+  .com-biotime .bt-tone-weekend { --bt-tone: light-dark(#3b5998, #93acdf); --bt-tone-soft: light-dark(#e6edf9, #313b4e); }
+  .com-biotime .bt-tone-sky { --bt-tone: light-dark(#0369a1, #7dd3fc); --bt-tone-soft: light-dark(#dff3fc, #2d4152); }
+  .com-biotime .bt-tone-ink { --bt-tone: light-dark(#0f172a, #f1f5f9); --bt-tone-soft: light-dark(#e2e8f0, #404652); }
+  .com-biotime .bt-tone-orange { --bt-tone: light-dark(#c2410c, #fb923c); --bt-tone-soft: light-dark(#fff7ed, #413634); }
+  .com-biotime .bt-tone-gold { --bt-tone: light-dark(#a16207, #facc15); --bt-tone-soft: light-dark(#fefce8, #41402d); }
+  .com-biotime .bt-tone-cyan { --bt-tone: light-dark(#0e7490, #67e8f9); --bt-tone-soft: light-dark(#ecfeff, #2a4452); }
+  .com-biotime .bt-tone-lime { --bt-tone: light-dark(#4d7c0f, #a3e635); --bt-tone-soft: light-dark(#f7fee7, #334432); }
+  .com-biotime .bt-tone-emerald { --bt-tone: light-dark(#047857, #34d399); --bt-tone-soft: light-dark(#ecfdf5, #224142); }
+  .com-biotime .bt-tone-indigo { --bt-tone: light-dark(#4338ca, #a5b4fc); --bt-tone-soft: light-dark(#eef2ff, #343c52); }
+  .com-biotime .bt-tone-rose { --bt-tone: light-dark(#e11d48, #fd8da2); --bt-tone-soft: light-dark(#fff1f2, #423644); }
+  .com-biotime .bt-tone-fuchsia { --bt-tone: light-dark(#a21caf, #f0abfc); --bt-tone-soft: light-dark(#fdf4ff, #403a52); }
+  .com-biotime .bt-tone-crimson { --bt-tone: light-dark(#881337, #fda4af); --bt-tone-soft: light-dark(#fff1f2, #423946); }
+  .com-biotime .bt-tone-brown { --bt-tone: light-dark(#7c2d12, #e0a37a); --bt-tone-soft: light-dark(#fef2e8, #3d393e); }
+  .com-biotime .bt-tone-stone { --bt-tone: light-dark(#57534e, #d6d3d1); --bt-tone-soft: light-dark(#f5f5f4, #3b414b); }
+
+  /* Charts (charts.php) keep their colours as SVG attributes (strict CSP); these follow the scheme. */
+  [data-bt-root] svg [fill="#15803d"] { fill: light-dark(#15803d, #4ade80); }
+  [data-bt-root] svg [stroke="#15803d"] { stroke: light-dark(#15803d, #4ade80); }
+  [data-bt-root] svg [fill="#dc2626"] { fill: light-dark(#dc2626, #f87171); }
+  [data-bt-root] svg [stroke="#dc2626"] { stroke: light-dark(#dc2626, #f87171); }
+  [data-bt-root] svg [fill="#7c3aed"] { fill: light-dark(#7c3aed, #a78bfa); }
+  [data-bt-root] svg [stroke="#7c3aed"] { stroke: light-dark(#7c3aed, #a78bfa); }
+  [data-bt-root] svg [fill="#3b5998"] { fill: light-dark(#3b5998, #7b9cdc); }
+  [data-bt-root] svg [stroke="#3b5998"] { stroke: light-dark(#3b5998, #7b9cdc); }
+  [data-bt-root] svg [fill="#d97706"] { fill: light-dark(#d97706, #fbbf24); }
+  [data-bt-root] svg [stroke="#d97706"] { stroke: light-dark(#d97706, #fbbf24); }
+  [data-bt-root] svg [fill="#be185d"] { fill: light-dark(#be185d, #f472b6); }
+  [data-bt-root] svg [stroke="#be185d"] { stroke: light-dark(#be185d, #f472b6); }
+  [data-bt-root] svg [fill="#0d9488"] { fill: light-dark(#0d9488, #2dd4bf); }
+  [data-bt-root] svg [stroke="#0d9488"] { stroke: light-dark(#0d9488, #2dd4bf); }
+  [data-bt-root] svg [fill="#4f46e5"] { fill: light-dark(#4f46e5, #818cf8); }
+  [data-bt-root] svg [stroke="#4f46e5"] { stroke: light-dark(#4f46e5, #818cf8); }
+  [data-bt-root] svg [fill="#64748b"] { fill: light-dark(#64748b, #94a3b8); }
+  [data-bt-root] svg [stroke="#64748b"] { stroke: light-dark(#64748b, #94a3b8); }
+  [data-bt-root] svg [fill="#e0e7ff"] { fill: light-dark(#e0e7ff, #2e3561); }
+  [data-bt-root] svg [stroke="#e0e7ff"] { stroke: light-dark(#e0e7ff, #2e3561); }
+  [data-bt-root] svg [fill="#eef0f3"] { fill: light-dark(#eef0f3, #2c3442); }
+  [data-bt-root] svg [stroke="#eef0f3"] { stroke: light-dark(#eef0f3, #2c3442); }
 }
