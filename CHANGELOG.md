@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.13] - 2026-12-07
+
+### Removed
+- **My Attendance and Attendance Calendar: the previous / next month buttons (← →)** beside the month name in the heading row. The month name stays; the month and year are chosen in the filter bar.
+
 ## [1.3.12] - 2026-12-06
 
 ### Changed

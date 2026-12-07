@@ -64,6 +64,11 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.13 – No month arrows
+
+1. My Attendance and Attendance Calendar show the month name in the heading row with no ← / →
+   buttons. The Month and Year filters still change the month.
+
 ### 1.3.12 – Dates with "-"
 
 1. My Attendance, My Punches, Calendar and the Manager Dashboard show dates as **05-11-2026** (no "/").

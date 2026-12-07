@@ -90,10 +90,6 @@
 }
 
 /* Keeps its room but is not shown (the month arrows at the first and the current month) */
-.com-biotime .bt-invisible {
-  visibility: hidden;
-}
-
 /* Buttons */
 .com-biotime .bt-btn {
   display: inline-flex;
@@ -148,7 +144,7 @@
   font-size: 0.875rem;
 }
 
-/* Month navigation: previous / current month / next */
+/* The month the page shows (heading row) */
 .com-biotime .bt-monthnav {
   display: inline-flex;
   align-items: center;
