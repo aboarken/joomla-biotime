@@ -64,6 +64,15 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.14 – From sets a month; no month tag
+
+1. My Attendance and Attendance Calendar: no month and year in the top corner (heading row).
+2. My Attendance: choose From 05-11-2026 → To becomes 04-12-2026 and the page shows those days.
+   From 01-11-2026 → To 30-11-2026; From 31-01-2026 → To 28-02-2026; a From less than a month
+   ago → To is today.
+3. Then choose another To date: From stays as it was.
+4. The same on the Manager Dashboard.
+
 ### 1.3.13 – No month arrows
 
 1. My Attendance and Attendance Calendar show the month name in the heading row with no ← / →

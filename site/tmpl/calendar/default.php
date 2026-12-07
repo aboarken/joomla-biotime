@@ -35,14 +35,11 @@ foreach ($this->period->days as $day) {
 }
 ?>
 <div class="com-biotime biotime-calendar" data-bt-root="calendar">
-    <div class="bt-head">
-        <?php if ($this->showPageHeading) : ?>
+    <?php if ($this->showPageHeading) : ?>
+        <div class="bt-head">
             <h1 class="h2"><?php echo $e($this->pageHeading); ?></h1>
-        <?php else : ?>
-            <span></span>
-        <?php endif; ?>
-        <?php echo LayoutHelper::render('biotime.monthnav', ['view' => 'calendar', 'year' => $this->year, 'month' => $this->month, 'today' => $this->period->today, 'f' => $f]); ?>
-    </div>
+        </div>
+    <?php endif; ?>
 
     <?php echo LayoutHelper::render('biotime.toolbar', ['view' => 'calendar', 'year' => $this->year, 'month' => $this->month, 'today' => $this->period->today, 'f' => $f]); ?>
     <?php echo $this->notices($this->period); ?>

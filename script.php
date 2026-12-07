@@ -53,6 +53,8 @@ return new class () implements ServiceProviderInterface {
                     'src/Model/DevicesModel.php',
                     'src/View/Devices',
                     'tmpl/devices',
+                    // 1.3.14: month name tag removed from My Attendance and Attendance Calendar.
+                    'layouts/biotime/monthnav.php',
                 ];
 
                 private const OBSOLETE_ADMIN = [

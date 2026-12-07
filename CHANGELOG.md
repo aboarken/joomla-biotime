@@ -3,6 +3,14 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.14] - 2026-12-07
+
+### Changed
+- **From – To dates (My Attendance, Manager Dashboard): choosing a From date sets To one month on** (e.g. From 05-11-2026 → To 04-12-2026; From 01-11-2026 → To 30-11-2026), never after today. Choosing a To date keeps From as it is.
+
+### Removed
+- **My Attendance and Attendance Calendar: the month and year tag** in the top corner (the heading row). The month and year are shown in the filter bar and above the table.
+
 ## [1.3.13] - 2026-12-07
 
 ### Removed
