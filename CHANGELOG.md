@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.16] - 2026-12-07
+
+### Fixed
+- **Dark mode: cards and tables stayed white on dark templates that do not mark the page dark.** *Follow the site template* only reacted to `data-bs-theme` / `data-color-scheme` "dark" on the page. It now also looks at what the template shows around the portal (a small script, `scheme.js`): on a dark background (or light text over a background image) the portal turns dark too. It follows the template's own dark/light switch, Joomla's colour-scheme change and the device setting while the page is open. The report page stays light.
+
 ## [1.3.15] - 2026-12-07
 
 ### Added
