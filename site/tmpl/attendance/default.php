@@ -90,14 +90,11 @@ $cards = [
 ];
 ?>
 <div class="com-biotime biotime-attendance" data-bt-root="attendance">
-    <div class="bt-head">
-        <?php if ($this->showPageHeading) : ?>
+    <?php if ($this->showPageHeading) : ?>
+        <div class="bt-head">
             <h1 class="h2"><?php echo $e($this->pageHeading); ?></h1>
-        <?php else : ?>
-            <span></span>
-        <?php endif; ?>
-        <?php echo LayoutHelper::render('biotime.monthnav', ['view' => 'attendance', 'year' => $this->year, 'month' => $this->month, 'today' => $this->period->today, 'f' => $f]); ?>
-    </div>
+        </div>
+    <?php endif; ?>
 
     <?php echo LayoutHelper::render('biotime.toolbar', [
         'view'   => 'attendance',

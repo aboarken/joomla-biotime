@@ -144,22 +144,6 @@
   font-size: 0.875rem;
 }
 
-/* The month the page shows (heading row) */
-.com-biotime .bt-monthnav {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.com-biotime .bt-monthnav-title {
-  min-width: 9rem;
-  margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  text-align: center;
-  white-space: nowrap;
-}
-
 /*
  * Filter bar: fields side by side, applied on change and on Enter (filters.js); no Search button.
  * Each list is never narrower than its longest option; fields wrap when they do not fit.
