@@ -74,6 +74,7 @@ final class SettingsValidator
         $format                = strtr(self::str($input['date_format'] ?? ''), '/', '-');
         $values['date_format'] = \in_array($format, Settings::DATE_FORMATS, true) ? $format : 'd-m-Y';
         $values['time_format'] = \in_array(self::str($input['time_format'] ?? ''), Settings::TIME_FORMATS, true) ? self::str($input['time_format']) : 'H:i';
+        $values['dark_mode']   = \in_array(self::str($input['dark_mode'] ?? ''), Settings::DARK_MODES, true) ? self::str($input['dark_mode']) : 'template';
 
         $zone = trim(self::str($input['server_timezone'] ?? ''));
 

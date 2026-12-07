@@ -74,6 +74,8 @@ one, whatever state the device recorded (a morning "Check Out" punch is a check-
 punches only in the afternoon has no check-in: both show *Missing*.
 Today shows **Checked In** (↘) after the check-in and **Checked Out** (↗) after the check-out.
 
+**Dark mode** (1.3.15): the portal pages turn dark with a dark site template, or with the visitor's device, or never (*Integration Settings → System → Dark mode*; see `docs/DARK-MODE.md`). Reports stay light.
+
 **Dates** are shown as DD-MM-YYYY by default (*Integration Settings → System → Date format*), and
 the date filter is a date picker that shows and sends DD-MM-YYYY. Year lists start at 2025.
 

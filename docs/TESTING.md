@@ -64,6 +64,18 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.15 – Dark mode
+
+1. Dark mode *Follow the site template* (default), with a light template: every portal page looks
+   as before.
+2. With a dark template (or in the browser's developer tools, `data-bs-theme="dark"` on `<html>`):
+   My Dashboard, My Attendance, Calendar, Day details, My Punches, My Leaves, My Approvals and the
+   Manager Dashboard are dark; all text, badges, the weekend/holiday rows, the charts, the filter
+   lists, the date picker and the Manager table (sticky header and first column) are readable.
+3. Export PDF → the print page stays white (also its cards); the PDF is unchanged.
+4. *Follow the device*: the device in dark mode → the portal is dark; light → light.
+5. *Off*: the portal looks as before 1.3.15 on every template.
+
 ### 1.3.14 – From sets a month; no month tag
 
 1. My Attendance and Attendance Calendar: no month and year in the top corner (heading row).

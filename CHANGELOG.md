@@ -3,6 +3,14 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.15] - 2026-12-07
+
+### Added
+- **Dark mode for the portal pages.** Every portal colour now has a dark counterpart (cards, tables, weekend and holiday rows, status badges, filters, the date picker, notices, the Manager Dashboard table and the My Dashboard charts). New setting *Integration Settings → System → Dark mode*: **Follow the site template** (default: dark when the template marks the page with `data-bs-theme` or `data-color-scheme` "dark"), **Follow the device**, or **Off**. Light mode is unchanged (same colours, checked by a test and by screenshots). Text and essential graphics meet WCAG AA contrast in dark mode (docs/DARK-MODE.md).
+
+### Fixed
+- The printable report page kept the site template's background in its summary cards; on a dark template they were dark. They are always white now.
+
 ## [1.3.14] - 2026-12-07
 
 ### Changed
