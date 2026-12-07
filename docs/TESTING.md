@@ -64,6 +64,15 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.16 – Dark mode on any dark template
+
+1. Dark mode *Follow the site template*, on a dark template that sets no `data-bs-theme` (e.g. a
+   template whose own dark style or switch only changes its colours): the cards, tables and
+   filters are dark, not white.
+2. Switch the template between dark and light (its own switch, if it has one) with a portal page
+   open: the portal follows without reloading.
+3. A light template: the portal stays light. Export PDF / print: still white.
+
 ### 1.3.15 – Dark mode
 
 1. Dark mode *Follow the site template* (default), with a light template: every portal page looks

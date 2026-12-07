@@ -91,6 +91,11 @@ final class DarkModeTest extends TestCase
 
         self::assertStringContainsString('prefers-color-scheme: dark', self::css('portal-scheme-device.css'));
         self::assertStringContainsString(':is([data-bs-theme="dark"], [data-color-scheme="dark"])', self::css('portal-scheme-template.css'));
+        // 1.3.16: templates that turn dark without marking the page (scheme.js sets data-bt-dark).
+        self::assertStringContainsString('[data-bt-root][data-bt-dark]:not([data-bt-report])', self::css('portal-scheme-template.css'));
+        $js = self::css('../js/scheme.js');
+        self::assertStringContainsString("'[data-bt-root]:not([data-bt-report])'", $js, 'the report page is never marked dark');
+        self::assertStringContainsString("toggleAttribute('data-bt-dark'", $js);
         // Light by default, also when the template's own color-scheme is dark and Dark mode is Off.
         self::assertMatchesRegularExpression('/\[data-bt-root\] \{[^}]*color-scheme: light;/s', self::css('portal.css'));
     }
@@ -112,5 +117,7 @@ final class DarkModeTest extends TestCase
         foreach (['template', 'device'] as $mode) {
             self::assertSame(['com_biotime.portal'], $names[DarkMode::asset($mode)]['dependencies'] ?? null, $mode);
         }
+
+        self::assertSame('script', $names['com_biotime.scheme']['type'] ?? null, 'scheme.js (Follow the site template)');
     }
 }

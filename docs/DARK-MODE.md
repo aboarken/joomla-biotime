@@ -10,13 +10,20 @@ The printed and PDF reports always stay light.
 
 | Choice | Dark when |
 |---|---|
-| **Follow the site template** (default) | the template marks the page dark: `data-bs-theme="dark"` (Bootstrap 5.3) or `data-color-scheme="dark"` (Joomla) on `<html>` or any element around the portal. |
+| **Follow the site template** (default) | the template is dark: it marks the page with `data-bs-theme="dark"` (Bootstrap 5.3) or `data-color-scheme="dark"` (Joomla) on `<html>` or any element around the portal, or (1.3.16) the background it shows around the portal is dark (`media/js/scheme.js`, for templates that turn dark without marking the page). |
 | **Follow the device** | the visitor's device is set to dark (`prefers-color-scheme: dark`). Choose it only when the site template also turns dark with the device; the page heading and the space around the panels keep the template's own colours. |
 | **Off (always light)** | never: the portal looks exactly as before 1.3.15. |
 
 Joomla's own Cassiopeia template has no dark mode, so with Cassiopeia the portal stays light in
 every choice except *Follow the device*. A dark child template or a dark third-party template
-that sets one of the attributes above turns the portal dark by itself.
+turns the portal dark by itself.
+
+`scheme.js` reads the first mostly opaque background colour of the elements around the portal
+(relative luminance below 0.2 = dark); when there is none (e.g. a background image), light text
+around the portal means dark. It checks again on `DOMContentLoaded`, `load`, `bt:refreshed`,
+`joomla:color-scheme-change`, a change of the device setting and a change of `class`, `style`,
+`data-bs-theme`, `data-color-scheme`, `data-theme` or `data-mode` on `<html>` or `<body>` (a
+template's own dark/light switch). Without JavaScript only the attributes above are followed.
 
 ## How it works
 
