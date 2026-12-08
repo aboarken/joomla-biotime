@@ -132,7 +132,8 @@ final class LeaveController extends BaseController
         // The PDF attached (optional, 1.3.21): checked before anything is sent.
         try {
             $file = $this->input->files->get('attachment', [], 'raw');
-            $pdf  = LeaveAttachment::fromUpload(\is_array($file) ? $file : []);
+            // Its name ends with the date and time it was sent (1.3.22), in the ZKBioTime server's time zone.
+            $pdf  = LeaveAttachment::fromUpload(\is_array($file) ? $file : [], new \DateTimeImmutable('now', $service->serverZone()));
         } catch (LeaveActionException $e) {
             $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ACTION_' . strtoupper($e->getKind())), 'warning');
 

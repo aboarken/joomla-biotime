@@ -17,7 +17,8 @@ use BiotimePortal\Component\Biotime\Administrator\Database\LeaveActionException;
  * (the name ends in .pdf and the file starts as a PDF does), at most 1 MB.
  *
  *  - Its name is made plain: lower case, each run of other characters than a–z and 0–9 becomes
- *    one "-" ("Ahmad Moussa -- 234.pdf" → "ahmad-moussa-234.pdf"). A name already taken gets
+ *    one "-", then the date and time it was sent (1.3.22): "Ahmad Moussa Leave.pdf" →
+ *    "ahmad-moussa-leave-08-12-2026-13-50-22.pdf". A name still taken (the same second) gets
  *    "-2", "-3" … before ".pdf".
  *  - It is kept in the folder of Integration Settings (Attachments folder, under the Joomla site),
  *    which the portal closes to the web (.htaccess, web.config, index.html): the files are only
@@ -34,8 +35,14 @@ final class LeaveAttachment
 
     public const DEFAULT_FOLDER = 'files/attendance';
 
-    /** Characters of a name before "-N.pdf": "portal/" + 60 + "-999" + ".pdf" fits in 100. */
+    /**
+     * Characters of a name before the date and time (1.3.22): "portal/" + 60 + "-08-12-2026-13-50-22"
+     * + "-999" + ".pdf" = 95, within att_leave.attachment's 100.
+     */
     private const NAME_MAX = 60;
+
+    /** The date and time a file was sent, at the end of its name (1.3.22): "-08-12-2026-13-50-22". */
+    private const STAMP = 'd-m-Y-H-i-s';
 
     /** Joomla's own folders, never the attachments folder (nor under them). */
     private const RESERVED = ['administrator', 'api', 'bin', 'cache', 'cli', 'components', 'includes', 'installation',
@@ -56,11 +63,12 @@ final class LeaveAttachment
      * The file posted with the request (one entry of $_FILES); null when none was chosen.
      *
      * @param array<string, mixed> $file
+     * @param \DateTimeInterface $at when it was sent, in the ZKBioTime server's time zone: added to its name
      * @param (\Closure(string, string): bool)|null $move
      *
      * @throws LeaveActionException BAD_FILE (not a PDF, not received) or FILE_TOO_BIG
      */
-    public static function fromUpload(array $file, ?\Closure $move = null): ?self
+    public static function fromUpload(array $file, \DateTimeInterface $at, ?\Closure $move = null): ?self
     {
         $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
         $name  = \is_string($file['name'] ?? null) ? $file['name'] : '';
@@ -88,18 +96,21 @@ final class LeaveAttachment
             throw new LeaveActionException(LeaveActionException::BAD_FILE);
         }
 
-        return new self($tmp, self::fileName($name), $move);
+        return new self($tmp, self::fileName($name, $at), $move);
     }
 
-    /** "Ahmad Moussa -- 234.pdf" → "ahmad-moussa-234.pdf"; a name with no a–z or 0–9 → "attachment.pdf". */
-    public static function fileName(string $original): string
+    /**
+     * "Ahmad Moussa Leave.pdf" sent on 8 December 2026 at 13:50:22 →
+     * "ahmad-moussa-leave-08-12-2026-13-50-22.pdf"; a name with no a–z or 0–9 → "attachment-…".
+     */
+    public static function fileName(string $original, \DateTimeInterface $at): string
     {
         $base = basename(str_replace('\\', '/', $original));
         $stem = preg_replace('/\.pdf$/i', '', $base) ?? '';
         $stem = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($stem)), '-');
         $stem = rtrim(substr($stem, 0, self::NAME_MAX), '-');
 
-        return ($stem !== '' ? $stem : 'attachment') . '.pdf';
+        return ($stem !== '' ? $stem : 'attachment') . '-' . $at->format(self::STAMP) . '.pdf';
     }
 
     /**
