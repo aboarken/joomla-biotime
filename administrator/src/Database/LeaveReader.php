@@ -38,6 +38,9 @@ final class LeaveReader
     public const REJECTED = 3;
     public const REVOKED  = 4;
 
+    /** att_paycode.code_type of leave types (ZKBioTime 9.5: 3; overtime codes are 2). */
+    public const LEAVE_CODE_TYPE = 3;
+
     /** A stage of a finished request that was never decided (no time; e.g. status 7 on a real server). */
     public const NOT_DECIDED = -1;
 
@@ -122,6 +125,20 @@ final class LeaveReader
                 'remark' => self::text($r['decision_remark'] ?? null, 500),
             ]];
         }, $rows));
+    }
+
+    /**
+     * ZKBioTime's leave types (pay codes of type leave), by name: Request Leave's list (1.3.20).
+     *
+     * @return list<array{id: int, name: string}>
+     *
+     * @throws DbException
+     */
+    public function leaveTypes(): array
+    {
+        $rows = $this->q()->rows('SELECT id, name FROM att_paycode WHERE code_type = :type ORDER BY name, id', [':type' => self::LEAVE_CODE_TYPE]);
+
+        return array_values(array_filter(array_map(static fn (array $r): array => ['id' => (int) $r['id'], 'name' => self::text($r['name'] ?? null) ?? ''], $rows), static fn (array $t): bool => $t['name'] !== ''));
     }
 
     /** The columns of a request; FROM: the tables they come from (decidedBy() adds columns between). */

@@ -83,7 +83,8 @@ name from the list and run it again.
 With **Integration Settings → ZKBioTime Database → Leave actions in the portal** on, approvers
 **approve or reject** leave requests on My Approvals, and employees **cancel** their own pending
 requests on My Leaves. The portal then changes the status columns of a request and its stages,
-and nothing else: grant UPDATE on exactly these columns (no INSERT, no DELETE, no other table):
+and nothing else: grant UPDATE on exactly these columns (no DELETE, no other table; INSERT only
+for Request Leave, below):
 
 ```sql
 GRANT UPDATE (approval_status, approval_time, approval_remark, approver, approver_instance)
@@ -100,8 +101,8 @@ SELECT table_name, column_name FROM information_schema.column_privileges
 WHERE grantee = 'joomla_portal' AND privilege_type = 'UPDATE' ORDER BY 1, 2;
 ```
 
-(11 rows.) Without them, a leave action is refused and nothing changes (*The portal may not record
-decisions in ZKBioTime yet*). To take the right away again: `REVOKE UPDATE ON
+(11 rows.) Without them, a leave action is refused and nothing changes (*The portal may not write
+this to ZKBioTime yet*). To take the right away again: `REVOKE UPDATE ON
 workflow_workflowinstance, workflow_nodeinstance FROM joomla_portal;`
 
 What an action changes, as ZKBioTime 9.5 stores it (seen on a 9.5.2 server, December 2026):
@@ -119,6 +120,59 @@ request is still pending, that the employee approves the stage it is at (their Z
 role, as My Approvals lists it) and that it is not their own. ZKBioTime's own notifications and
 attendance recalculation are not triggered by the portal: check one approval in ZKBioTime (the
 request's stages and the employee's time card) before staff use it.
+
+### Request Leave (1.3.20, optional)
+
+With **Integration Settings → ZKBioTime Database → Request Leave in the portal** on, employees
+**request leave** on My Leaves (*Request Leave*: leave type, From and To date, or one date with
+From and To time for part of a day, and a reason). The portal adds the request as ZKBioTime 9.5
+stores one made there: a row in `workflow_workflowinstance` (pending), its leave in `att_leave`
+and one row per approval stage in `workflow_nodeinstance` (the first one waiting). Grant, as
+`postgres`, SELECT on the workflow set-up and INSERT on exactly the columns the portal writes:
+
+```sql
+GRANT SELECT ON workflow_workflowengine, workflow_workflownode TO joomla_portal;
+GRANT INSERT (approval_status, employee_id, workflow_engine_id)
+  ON workflow_workflowinstance TO joomla_portal;
+GRANT INSERT (workflowinstance_ptr_id, start_time, end_time, apply_reason, apply_time, attachment, leave_day, pay_code_id)
+  ON att_leave TO joomla_portal;
+GRANT INSERT (node_name, order_id, approval_status, active, targeted, workflow_instance_id, workflow_node_id)
+  ON workflow_nodeinstance TO joomla_portal;
+GRANT USAGE ON SEQUENCE workflow_workflowinstance_id_seq, workflow_nodeinstance_id_seq TO joomla_portal;
+```
+
+The new rows get their ids from the tables' own sequences. If the last statement says a sequence
+does not exist, look up its name and grant USAGE on that one:
+
+```sql
+SELECT pg_get_serial_sequence('workflow_workflowinstance', 'id'), pg_get_serial_sequence('workflow_nodeinstance', 'id');
+```
+
+Still no DELETE and no other table; `default_transaction_read_only` stays on. Check: the INSERT
+grants (18 rows):
+
+```sql
+SELECT table_name, column_name FROM information_schema.column_privileges
+WHERE grantee = 'joomla_portal' AND privilege_type = 'INSERT' ORDER BY 1, 2;
+```
+
+To take the right away again: `REVOKE INSERT ON workflow_workflowinstance, att_leave,
+workflow_nodeinstance FROM joomla_portal;` (and turn the setting off).
+
+How a request is made:
+- **Leave types:** the pay codes of the leave kind (`att_paycode.code_type` 3).
+- **Days** (`leave_day`): whole days run from 00:00 on the first day to 23:59 on the last and count
+  the working days (the portal's weekend days do not); part of a day is its hours over an 8-hour
+  day, as ZKBioTime stores it (2 hours = 0.25, 2½ hours = 0.31). At most 60 days, starting at
+  most 90 days ago and a year ahead.
+- **Refused** (nothing added) when it overlaps one of the employee's pending or approved requests.
+- **Stages:** from the leave workflow (*Workflow Builder*, **Is Leave** on) for that leave type
+  (or every type), the employee's department (or every department) and position (or every
+  position), valid on the leave's first day; the most specific one wins. A step limited to a
+  number of days (from / to day) is used only for leaves of that length. Without a workflow the
+  request has no stage, and an administrator decides it in ZKBioTime.
+- **Not in the portal:** attachments, and ZKBioTime's own notifications to the approvers. Check one
+  request in ZKBioTime (*Leave*, and its approval stages) before staff use it.
 
 **Already set up with "all tables"** (before 1.0.10)? Narrow it, as `postgres`:
 

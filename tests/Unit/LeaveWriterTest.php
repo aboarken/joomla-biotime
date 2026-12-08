@@ -10,12 +10,13 @@ use BiotimePortal\Component\Biotime\Administrator\Database\DbConfig;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbConnector;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveActionException;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveReader;
+use BiotimePortal\Component\Biotime\Administrator\Database\LeaveRequest;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveWriter;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Leave actions (1.3.19) against the PostgreSQL fixture, as the portal's own database user with
- * exactly the UPDATE grants docs/DATABASE.md gives it. The requests here (9001–9006) are added and
+ * Leave actions (1.3.19) and Request Leave (1.3.20) against the PostgreSQL fixture, as the
+ * portal's own database user with exactly the grants docs/DATABASE.md gives it. The requests here (9001–9006) are added and
  * removed by the test; employees: 1 Alice (holds role 100 = stage node 900), 2 Bob, codes E1, E2.
  */
 final class LeaveWriterTest extends TestCase
@@ -28,6 +29,22 @@ final class LeaveWriterTest extends TestCase
     private const REVOKES = [
         'REVOKE UPDATE (approval_status, approval_time, approval_remark, approver, approver_instance) ON workflow_workflowinstance FROM joomla_portal',
         'REVOKE UPDATE (approval_status, approval_time, approval_remark, active, targeted, approver_employee_id) ON workflow_nodeinstance FROM joomla_portal',
+    ];
+
+    /** Request Leave (1.3.20): INSERT on exactly the columns the portal writes, and the two id sequences. */
+    private const REQUEST_GRANTS = [
+        'GRANT INSERT (approval_status, employee_id, workflow_engine_id) ON workflow_workflowinstance TO joomla_portal',
+        'GRANT INSERT (workflowinstance_ptr_id, start_time, end_time, apply_reason, apply_time, attachment, leave_day, pay_code_id) ON att_leave TO joomla_portal',
+        'GRANT INSERT (node_name, order_id, approval_status, active, targeted, workflow_instance_id, workflow_node_id) ON workflow_nodeinstance TO joomla_portal',
+        'GRANT USAGE ON SEQUENCE workflow_workflowinstance_id_seq, workflow_nodeinstance_id_seq TO joomla_portal',
+    ];
+
+    private const REQUEST_REVOKES = [
+        'REVOKE INSERT ON workflow_workflowinstance, att_leave, workflow_nodeinstance FROM joomla_portal',
+        'REVOKE INSERT (approval_status, employee_id, workflow_engine_id) ON workflow_workflowinstance FROM joomla_portal',
+        'REVOKE INSERT (workflowinstance_ptr_id, start_time, end_time, apply_reason, apply_time, attachment, leave_day, pay_code_id) ON att_leave FROM joomla_portal',
+        'REVOKE INSERT (node_name, order_id, approval_status, active, targeted, workflow_instance_id, workflow_node_id) ON workflow_nodeinstance FROM joomla_portal',
+        'REVOKE USAGE ON SEQUENCE workflow_workflowinstance_id_seq, workflow_nodeinstance_id_seq FROM joomla_portal',
     ];
 
     private ?\PDO $admin = null;
@@ -80,11 +97,13 @@ final class LeaveWriterTest extends TestCase
 
     private function clean(): void
     {
-        $this->admin?->exec('DELETE FROM workflow_nodeinstance WHERE workflow_instance_id BETWEEN 9001 AND 9099');
-        $this->admin?->exec('DELETE FROM att_leave WHERE workflowinstance_ptr_id BETWEEN 9001 AND 9099');
-        $this->admin?->exec('DELETE FROM workflow_workflowinstance WHERE id BETWEEN 9001 AND 9099');
+        // 9001-9099 are added here; from 1001 on, by Request Leave (the sequences start again at 1001).
+        $this->admin?->exec('DELETE FROM workflow_nodeinstance WHERE workflow_instance_id > 1000');
+        $this->admin?->exec('DELETE FROM att_leave WHERE workflowinstance_ptr_id > 1000');
+        $this->admin?->exec('DELETE FROM workflow_workflowinstance WHERE id > 1000');
+        $this->admin?->exec("SELECT setval('workflow_workflowinstance_id_seq', 1000), setval('workflow_nodeinstance_id_seq', 1000)");
 
-        foreach (self::REVOKES as $sql) {
+        foreach ([...self::REVOKES, ...self::REQUEST_REVOKES] as $sql) {
             $this->admin?->exec($sql);
         }
     }
@@ -199,5 +218,87 @@ final class LeaveWriterTest extends TestCase
         self::assertNull(LeaveWriter::remark("  \n\t "));
         self::assertSame('a b', LeaveWriter::remark("a\nb"));
         self::assertSame(LeaveWriter::REMARK_MAX, mb_strlen((string) LeaveWriter::remark(str_repeat('é', 300))));
+    }
+
+    private function leave(int $payCode, string $from, string $to = '', string $fromTime = '', string $toTime = '', string $reason = ''): LeaveRequest
+    {
+        // Friday and Saturday are the weekend; "today" is Tuesday 8 December 2026.
+        return LeaveRequest::from($payCode, $from, $to, $fromTime, $toTime, $reason, new \DateTimeZone('Asia/Riyadh'), [5, 6], '2026-12-08');
+    }
+
+    private function grantRequests(): void
+    {
+        foreach (self::REQUEST_GRANTS as $sql) {
+            $this->admin->exec($sql);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function added(int $id): array
+    {
+        return $this->admin->query("SELECT w.approval_status, w.employee_id, w.workflow_engine_id, w.approval_time, to_char(l.start_time AT TIME ZONE 'Asia/Riyadh', 'YYYY-MM-DD HH24:MI') AS start_time,
+            to_char(l.end_time AT TIME ZONE 'Asia/Riyadh', 'YYYY-MM-DD HH24:MI') AS end_time, l.apply_reason, l.attachment, l.leave_day::text AS leave_day, l.pay_code_id, l.apply_time IS NOT NULL AS applied
+            FROM workflow_workflowinstance w JOIN att_leave l ON l.workflowinstance_ptr_id = w.id WHERE w.id = " . $id)->fetch(\PDO::FETCH_ASSOC);
+    }
+
+    public function testARequestIsAddedWithTheStagesOfItsLeaveWorkflow(): void
+    {
+        $this->grantRequests();
+
+        // Bob (department 11), Annual Leave, Monday 14 to Thursday 17 December: workflow 9, two steps.
+        $added = $this->writer()->submit(2, $this->leave(30, '14-12-2026', '17-12-2026', '', '', '  Family <i>visit</i> '));
+        self::assertSame(['id' => 1001, 'stages' => 2], $added);
+        self::assertSame([
+            'approval_status' => 1, 'employee_id' => 2, 'workflow_engine_id' => 9, 'approval_time' => null,
+            'start_time' => '2026-12-14 00:00', 'end_time' => '2026-12-17 23:59', 'apply_reason' => 'Family visit', 'attachment' => '',
+            'leave_day' => '4', 'pay_code_id' => 30, 'applied' => true,
+        ], $this->added(1001));
+        self::assertSame([[1, false, true, true, null, null], [1, false, false, false, null, null]], $this->stages(1001), 'the first stage waits, the second comes next');
+
+        // It is now on Alice's My Approvals, and she can approve it as one made in ZKBioTime.
+        self::assertSame(LeaveWriter::STAGE_APPROVED, $this->writer()->decide(1001, 1, 'E1', true, ''));
+
+        // Sick Leave: its only workflow (7) ended in August, so the request has no stage.
+        self::assertSame(['id' => 1002, 'stages' => 0], $this->writer()->submit(2, $this->leave(31, '21-12-2026')));
+        self::assertNull($this->added(1002)['workflow_engine_id']);
+
+        // Alice (department 10): no workflow either. Part of a day: 2½ hours = 0.31 days.
+        self::assertSame(['id' => 1003, 'stages' => 0], $this->writer()->submit(1, $this->leave(30, '2026-12-22', '', '10:00', '12:30')));
+        self::assertSame(['2026-12-22 10:00', '2026-12-22 12:30', '0.31'], [$this->added(1003)['start_time'], $this->added(1003)['end_time'], $this->added(1003)['leave_day']]);
+    }
+
+    public function testARequestIsRefusedWhenItOverlapsOrIsNoLeaveTypeAndNothingIsAdded(): void
+    {
+        $this->grantRequests();
+        $count = fn (): int => (int) $this->admin->query('SELECT count(*) FROM workflow_workflowinstance')->fetchColumn();
+        $before = $count();
+
+        // 9001 (pending, 8 December 10:00-12:30 UTC) and 501 (approved) are Bob's.
+        $this->refused(LeaveActionException::OVERLAP, fn () => $this->writer()->submit(2, $this->leave(30, '08-12-2026')));
+        // Normal OT is an overtime code, not a leave type.
+        $this->refused(LeaveActionException::BAD_TYPE, fn () => $this->writer()->submit(2, $this->leave(5, '14-12-2026')));
+        $this->refused(LeaveActionException::NOT_FOUND, fn () => $this->writer()->submit(99, $this->leave(30, '14-12-2026')));
+        self::assertSame($before, $count());
+
+        // Two requests on one day: the second overlaps, until the first is cancelled.
+        self::assertSame(1001, $this->writer()->submit(2, $this->leave(30, '14-12-2026'))['id']);
+        $this->refused(LeaveActionException::OVERLAP, fn () => $this->writer()->submit(2, $this->leave(31, '13-12-2026', '15-12-2026')));
+        $this->writer()->cancel(1001, 2, 'E2', '');
+        self::assertSame(1002, $this->writer()->submit(2, $this->leave(31, '13-12-2026', '15-12-2026'))['id']);
+    }
+
+    public function testWithoutTheInsertGrantsNoRequestIsAdded(): void
+    {
+        $this->refused(LeaveActionException::NOT_GRANTED, fn () => $this->writer()->submit(2, $this->leave(30, '14-12-2026')));
+        self::assertSame(0, (int) $this->admin->query('SELECT count(*) FROM workflow_workflowinstance WHERE id BETWEEN 1001 AND 9000')->fetchColumn());
+    }
+
+    public function testAWorkflowStepAppliesToTheDaysItIsSetFor(): void
+    {
+        self::assertTrue(LeaveWriter::nodeApplies(0, 0, 0.25), 'from 0 to 0: every leave');
+        self::assertTrue(LeaveWriter::nodeApplies(3, 0, 5.0), 'from 3 days, no upper limit');
+        self::assertFalse(LeaveWriter::nodeApplies(3, 0, 2.0));
+        self::assertTrue(LeaveWriter::nodeApplies(1, 2, 2.0));
+        self::assertFalse(LeaveWriter::nodeApplies(1, 2, 2.5));
     }
 }

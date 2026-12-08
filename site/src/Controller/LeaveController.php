@@ -13,7 +13,9 @@ namespace BiotimePortal\Component\Biotime\Site\Controller;
 use BiotimePortal\Component\Biotime\Administrator\Audit\AuditLogInterface;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbException;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveActionException;
+use BiotimePortal\Component\Biotime\Administrator\Database\LeaveRequest;
 use BiotimePortal\Component\Biotime\Administrator\Support\SourceException;
+use BiotimePortal\Component\Biotime\Site\Model\LeavesModel;
 use Joomla\CMS\Access\Exception\NotAllowed;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
@@ -22,7 +24,8 @@ use Joomla\CMS\Uri\Uri;
 
 /**
  * Leave actions (1.3.19): Approve and Reject on My Approvals, Cancel on My Leaves. Only when the
- * administrator turned *Leave actions in the portal* on. Each action:
+ * administrator turned *Leave actions in the portal* on. Request Leave (1.3.20) on My Leaves,
+ * when *Request Leave in the portal* is on, see request(). Each action:
  *  1. POST with the form token, by a logged-in user with the page's Joomla permission;
  *  2. the employee is the server-side mapping (never from the form): only the request's id and
  *     the remark come from the form;
@@ -37,6 +40,9 @@ final class LeaveController extends BaseController
 
     /** Actions per user and hour (each one that reached ZKBioTime's database counts). */
     public const PER_HOUR = 60;
+
+    /** Leave requests per user and hour (1.3.20). */
+    public const REQUESTS_PER_HOUR = 10;
 
     /** The cached lists a leave action changes (LeavesModel, ApprovalsModel). */
     public const CACHED_LISTS = ['leaves:mine', 'leaves:waiting', 'leaves:decided'];
@@ -56,52 +62,97 @@ final class LeaveController extends BaseController
         $this->act('leave.cancel', 'zkb.leaves.view', 'leaves');
     }
 
-    private function act(string $action, string $permission, string $view): void
+    /**
+     * Request Leave (1.3.20): the employee's own leave request, added in ZKBioTime with the stages
+     * of the leave workflow that applies. Only when the administrator turned *Request Leave in the
+     * portal* on. The employee is the server-side mapping; the form only sends the leave type, the
+     * dates (and times for part of a day) and the reason.
+     */
+    public function request(): void
     {
-        $this->noCache();
+        $action = 'leave.request';
+        $guard  = $this->guard('zkb.leaves.view', 'leaves', static fn ($settings): bool => $settings->leaveRequests(), 'COM_BIOTIME_LEAVE_REQUEST_OFF');
 
-        if (!$this->requireLogin()) {
+        if ($guard === null) {
             return;
         }
 
-        $back = $this->back($view);
-        $this->setRedirect($back);
+        [$userId, $component, $identity] = $guard;
+        $audit   = $component->getAuditLog();
+        $post    = $this->input->post;
+        $service = $component->getAttendanceService();
+        $typed   = [
+            'pay_code'  => (string) $post->getInt('pay_code', 0),
+            'from'      => mb_substr($post->getString('from', ''), 0, 10),
+            'to'        => mb_substr($post->getString('to', ''), 0, 10),
+            'from_time' => mb_substr($post->getString('from_time', ''), 0, 5),
+            'to_time'   => mb_substr($post->getString('to_time', ''), 0, 5),
+            'reason'    => mb_substr($post->getString('reason', ''), 0, LeaveRequest::REASON_MAX),
+        ];
+        // Shown again on the form if the request is refused; cleared once it is added.
+        $this->app->setUserState(LeavesModel::REQUEST_FORM_STATE, $typed);
 
-        if (!$this->checkToken('post', false)) {
-            $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ACTION_EXPIRED'), 'warning');
+        try {
+            $leave = LeaveRequest::from(
+                (int) $typed['pay_code'],
+                $typed['from'],
+                $typed['to'],
+                $typed['from_time'],
+                $typed['to_time'],
+                $typed['reason'],
+                $service->serverZone(),
+                $service->weekendDays(),
+                $service->today()
+            );
+        } catch (LeaveActionException $e) {
+            // Nothing was sent to ZKBioTime: not counted, not recorded.
+            $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ACTION_' . strtoupper($e->getKind())), 'warning');
 
             return;
         }
 
-        $user = $this->app->getIdentity();
-
-        if (!$user->authorise($permission, 'com_biotime')) {
-            throw new NotAllowed(Text::_('COM_BIOTIME_NOT_AUTHORISED'), 403);
-        }
-
-        $component = $this->biotime();
-
-        if (!$component->getSettingsRepository()->load()->leaveActions()) {
-            $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ACTION_OFF'), 'warning');
+        if (!$component->getRateLimiter()->allow($userId, $action, self::REQUESTS_PER_HOUR)) {
+            $audit->record($userId, $action, AuditLogInterface::RESULT_DENIED, 'hourly limit');
+            $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ACTION_LIMIT'), 'warning');
 
             return;
         }
 
         try {
-            $identity = $this->currentIdentity();
-        } catch (SourceException) {
+            $added = $component->getLeaveWriter()->submit((int) $identity->employeeId(), $leave);
+        } catch (LeaveActionException $e) {
+            $audit->record($userId, $action, AuditLogInterface::RESULT_DENIED, $e->getKind());
+            $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ACTION_' . strtoupper($e->getKind())), 'warning');
+
+            return;
+        } catch (DbException $e) {
+            $audit->record($userId, $action, AuditLogInterface::RESULT_ERROR, $e->getKind() . ($e->sqlState() !== '' ? ' ' . $e->sqlState() : ''));
+            $component->getLogger()->warning('Leave request failed (' . $e->getKind() . ($e->sqlState() !== '' ? ', SQLSTATE ' . $e->sqlState() : '') . ')');
             $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ACTION_FAILED'), 'error');
 
             return;
         }
 
-        if (!$identity->isMatched()) {
-            throw new NotAllowed(Text::_('COM_BIOTIME_UNMATCHED'), 403);
+        $this->app->setUserState(LeavesModel::REQUEST_FORM_STATE, null);
+        $outcome = 'request ' . $added['id'] . ': requested, ' . $added['stages'] . ' stage(s)';
+        $audit->record($userId, $action, AuditLogInterface::RESULT_OK, $outcome);
+        $component->getLogger()->info('Leave action ' . $action . ', Joomla user ' . $userId . ': ' . $outcome);
+        $this->forgetLists();
+        $this->setMessage(Text::_($added['stages'] > 0 ? 'COM_BIOTIME_LEAVE_DONE_REQUESTED' : 'COM_BIOTIME_LEAVE_DONE_REQUESTED_NO_STAGE'), 'success');
+    }
+
+    private function act(string $action, string $permission, string $view): void
+    {
+        $guard = $this->guard($permission, $view, static fn ($settings): bool => $settings->leaveActions(), 'COM_BIOTIME_LEAVE_ACTION_OFF');
+
+        if ($guard === null) {
+            return;
         }
+
+        [$userId, $component, $identity] = $guard;
 
         $requestId = $this->input->post->getInt('id', 0);
         $remark    = $this->input->post->getString('remark', '');
-        $userId    = (int) $user->id;
         $audit     = $component->getAuditLog();
 
         if ($requestId <= 0) {
@@ -145,6 +196,60 @@ final class LeaveController extends BaseController
         $component->getLogger()->info('Leave action ' . $action . ', Joomla user ' . $userId . ': request ' . $requestId . ' ' . $outcome);
         $this->forgetLists();
         $this->setMessage(Text::_('COM_BIOTIME_LEAVE_DONE_' . strtoupper($outcome)), 'success');
+    }
+
+    /**
+     * The checks every leave action starts with: logged in, the form token, the page's Joomla
+     * permission, the administrator's setting and a matched employee. Sets the redirect back to
+     * the page; null (with a message) when the action must stop.
+     *
+     * @param \Closure(\BiotimePortal\Component\Biotime\Administrator\Settings\Settings): bool $enabled
+     *
+     * @return array{0: int, 1: \BiotimePortal\Component\Biotime\Administrator\Extension\BiotimeComponent, 2: \BiotimePortal\Component\Biotime\Administrator\Identity\Identity}|null
+     */
+    private function guard(string $permission, string $view, \Closure $enabled, string $offMessage): ?array
+    {
+        $this->noCache();
+
+        if (!$this->requireLogin()) {
+            return null;
+        }
+
+        $this->setRedirect($this->back($view));
+
+        if (!$this->checkToken('post', false)) {
+            $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ACTION_EXPIRED'), 'warning');
+
+            return null;
+        }
+
+        $user = $this->app->getIdentity();
+
+        if (!$user->authorise($permission, 'com_biotime')) {
+            throw new NotAllowed(Text::_('COM_BIOTIME_NOT_AUTHORISED'), 403);
+        }
+
+        $component = $this->biotime();
+
+        if (!$enabled($component->getSettingsRepository()->load())) {
+            $this->setMessage(Text::_($offMessage), 'warning');
+
+            return null;
+        }
+
+        try {
+            $identity = $this->currentIdentity();
+        } catch (SourceException) {
+            $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ACTION_FAILED'), 'error');
+
+            return null;
+        }
+
+        if (!$identity->isMatched()) {
+            throw new NotAllowed(Text::_('COM_BIOTIME_UNMATCHED'), 403);
+        }
+
+        return [(int) $user->id, $component, $identity];
     }
 
     /** Everyone's My Leaves and My Approvals are read again: the request's employee and its next approvers too. */

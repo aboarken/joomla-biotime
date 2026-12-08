@@ -65,6 +65,8 @@ final class Settings
         // Leave actions in the portal (1.3.19): approve and reject in My Approvals, cancel in My
         // Leaves. Off by default: it needs UPDATE grants on two ZKBioTime tables (docs/DATABASE.md).
         'leave_actions'    => '0',
+        // Request Leave on My Leaves (1.3.20): off by default, it adds rows to three ZKBioTime tables.
+        'leave_requests'   => '0',
         // System
         'detailed_log'     => '1',
         'cache_minutes'    => '5',
@@ -232,6 +234,12 @@ final class Settings
     public function leaveActions(): bool
     {
         return $this->get('leave_actions') === '1' && $this->readsDatabase();
+    }
+
+    /** Employees send leave requests from My Leaves (1.3.20); off by default. */
+    public function leaveRequests(): bool
+    {
+        return $this->get('leave_requests') === '1' && $this->readsDatabase();
     }
 
     public function darkMode(): string

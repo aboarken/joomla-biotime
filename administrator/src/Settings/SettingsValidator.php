@@ -115,6 +115,8 @@ final class SettingsValidator
 
         // Leave actions in the portal (1.3.19): off unless switched on.
         $values['leave_actions'] = self::flag($input['leave_actions'] ?? '0') ? '1' : '0';
+        // Request Leave (1.3.20): off unless switched on.
+        $values['leave_requests'] = self::flag($input['leave_requests'] ?? '0') ? '1' : '0';
 
         // Overtime pay codes (1.3.18): ZKBioTime's names or symbols, comma-separated; none = no overtime.
         $values['overtime_codes'] = implode(', ', Settings::parseCodes(self::str($input['overtime_codes'] ?? Settings::DEFAULTS['overtime_codes'])));

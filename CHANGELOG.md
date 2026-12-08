@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.20] - 2026-12-08
+
+### Added
+- **Request Leave on My Leaves.** New setting *Integration Settings → ZKBioTime Database → Request Leave in the portal* (off by default). On: My Leaves shows a **Request Leave** panel (closed until opened): leave type (ZKBioTime's leave pay codes), From and To date, or one date with From and To time for part of a day, and a reason. The request is added to ZKBioTime as one made there: the request (pending), its leave and one approval stage per step of the matching leave workflow (*Is Leave*; by leave type, department and position, valid on the first day; the most specific wins), the first stage waiting, so it appears on the approvers' My Approvals and in ZKBioTime at once. Days: whole days count working days only (the portal's weekend days do not); part of a day is its hours over an 8-hour day (2 hours = 0.25). Refused, with nothing added, when it overlaps a pending or approved request, has no working day, is longer than 60 days, or starts more than 90 days ago or a year ahead; the form then keeps what was typed. One transaction, recorded in the audit log (request id and number of stages only), at most 10 requests an hour per user. Needs SELECT on `workflow_workflowengine` and `workflow_workflownode`, INSERT on the written columns of `workflow_workflowinstance`, `att_leave` and `workflow_nodeinstance`, and USAGE on their two id sequences (docs/DATABASE.md, *Request Leave*). No attachments; ZKBioTime's notifications are not sent.
+
 ## [1.3.19] - 2026-12-08
 
 ### Added

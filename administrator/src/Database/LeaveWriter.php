@@ -12,7 +12,8 @@ namespace BiotimePortal\Component\Biotime\Administrator\Database;
 
 /**
  * Leave actions in the portal (1.3.19): an approver approves or rejects the stage a request is at
- * (My Approvals), an employee cancels their own pending request (My Leaves). Off unless the
+ * (My Approvals), an employee cancels their own pending request (My Leaves). Request Leave
+ * (1.3.20, submit()): an employee adds a leave request, see submit(). Off unless the
  * administrator turns on *Leave actions in the portal* and grants the portal's database user
  * UPDATE on exactly these columns (docs/DATABASE.md):
  *
@@ -20,7 +21,8 @@ namespace BiotimePortal\Component\Biotime\Administrator\Database;
  *  - workflow_nodeinstance:     approval_status, approval_time, approval_remark, active, targeted,
  *                               approver_employee_id
  *
- * Nothing is ever added or deleted, and no other column or table is changed. Each action is one
+ * Approve, reject and cancel never add or delete anything, and no other column or table is
+ * changed; only Request Leave adds rows (INSERT on three tables, see docs/DATABASE.md). Each action is one
  * transaction: the request and its stages are locked (FOR UPDATE), checked again (still pending,
  * the stage still waiting, the employee still its approver), then changed as ZKBioTime 9.5 does:
  *
@@ -167,6 +169,107 @@ final class LeaveWriter
 
             return self::CANCELLED;
         });
+    }
+
+    /**
+     * Request Leave (1.3.20): adds the employee's leave request as ZKBioTime 9.5 stores one made
+     * there: the request (pending), its leave, and one stage per step of the approval workflow
+     * that applies (the first one waiting). The workflow is ZKBioTime's leave workflow (Is Leave)
+     * for this leave type (or every type), the employee's department (or every department) and
+     * position (or every position), valid on the leave's first day; the most specific one wins.
+     * Without one the request has no stage, and an administrator decides it in ZKBioTime.
+     *
+     * @return array{id: int, stages: int}
+     *
+     * @throws LeaveActionException BAD_TYPE, OVERLAP, NOT_FOUND, NOT_GRANTED (nothing was added)
+     * @throws DbException
+     */
+    public function submit(int $employeeId, LeaveRequest $leave): array
+    {
+        return $this->transaction(function (\PDO $pdo) use ($employeeId, $leave): array {
+            $employee = $this->rows($pdo, 'SELECT id, department_id, position_id FROM personnel_employee WHERE id = :id', [':id' => $employeeId])[0] ?? null;
+
+            if ($employee === null) {
+                throw new LeaveActionException(LeaveActionException::NOT_FOUND);
+            }
+
+            if ($this->rows($pdo, 'SELECT 1 FROM att_paycode WHERE id = :id AND code_type = :type', [':id' => $leave->payCodeId, ':type' => LeaveReader::LEAVE_CODE_TYPE]) === []) {
+                throw new LeaveActionException(LeaveActionException::BAD_TYPE);
+            }
+
+            // Two requests sent at once by the same employee are added one after the other.
+            $this->rows($pdo, 'SELECT pg_advisory_xact_lock(:key)', [':key' => 0x6274000000 + $employeeId]);
+
+            $start = $leave->start->format('Y-m-d H:i:sP');
+            $end   = $leave->end->format('Y-m-d H:i:sP');
+
+            if ($this->rows($pdo, 'SELECT 1 FROM att_leave l JOIN workflow_workflowinstance w ON w.id = l.workflowinstance_ptr_id
+                WHERE w.employee_id = :emp AND w.approval_status IN (:pending, :approved) AND l.start_time < :end AND l.end_time > :start LIMIT 1',
+                [':emp' => $employeeId, ':pending' => LeaveReader::PENDING, ':approved' => LeaveReader::APPROVED, ':end' => $end, ':start' => $start]) !== []) {
+                throw new LeaveActionException(LeaveActionException::OVERLAP);
+            }
+
+            $engine = $this->rows($pdo, 'SELECT id FROM workflow_workflowengine
+                WHERE is_leave = TRUE
+                  AND (leave_type_id = :pay OR leave_type_id IS NULL)
+                  AND (departments_id = :dept OR departments_id IS NULL)
+                  AND (applicant_position_id = :pos OR applicant_position_id IS NULL)
+                  AND (start_date IS NULL OR start_date <= CAST(:day AS date))
+                  AND (end_date IS NULL OR end_date >= CAST(:day2 AS date))
+                ORDER BY (leave_type_id IS NULL), (applicant_position_id IS NULL), (departments_id IS NULL), id DESC
+                LIMIT 1', [
+                ':pay'  => $leave->payCodeId,
+                ':dept' => $employee['department_id'] === null ? null : (int) $employee['department_id'],
+                ':pos'  => $employee['position_id'] === null ? null : (int) $employee['position_id'],
+                ':day'  => $leave->start->format('Y-m-d'),
+                ':day2' => $leave->start->format('Y-m-d'),
+            ])[0]['id'] ?? null;
+            $engine = $engine === null ? null : (int) $engine;
+
+            $id = (int) $this->rows($pdo, 'INSERT INTO workflow_workflowinstance (approval_status, employee_id, workflow_engine_id)
+                VALUES (:pending, :emp, :engine) RETURNING id', [':pending' => LeaveReader::PENDING, ':emp' => $employeeId, ':engine' => $engine])[0]['id'];
+
+            // As ZKBioTime stores a request made there: an empty reason or attachment is '' (not NULL).
+            $this->run($pdo, 'INSERT INTO att_leave (workflowinstance_ptr_id, start_time, end_time, apply_reason, apply_time, attachment, leave_day, pay_code_id)
+                VALUES (:id, :start, :end, :reason, now(), \'\', :days, :pay)', [
+                ':id' => $id, ':start' => $start, ':end' => $end, ':reason' => $leave->reason, ':days' => $leave->days, ':pay' => $leave->payCodeId,
+            ]);
+
+            $stages = 0;
+
+            if ($engine !== null) {
+                $nodes = $this->rows($pdo, 'SELECT id, node_name, order_id, from_day, to_day FROM workflow_workflownode
+                    WHERE workflow_engine_id = :engine ORDER BY order_id, id', [':engine' => $engine]);
+
+                foreach ($nodes as $node) {
+                    if (!self::nodeApplies((int) ($node['from_day'] ?? 0), (int) ($node['to_day'] ?? 0), $leave->days)) {
+                        continue;
+                    }
+
+                    $first = $stages === 0;
+                    $this->run($pdo, 'INSERT INTO workflow_nodeinstance (node_name, order_id, approval_status, active, targeted, workflow_instance_id, workflow_node_id)
+                        VALUES (:name, :order, :pending, ' . ($first ? 'TRUE, TRUE' : 'FALSE, FALSE') . ', :id, :node)', [
+                        ':name' => (string) $node['node_name'], ':order' => (int) $node['order_id'], ':pending' => LeaveReader::PENDING, ':id' => $id, ':node' => (int) $node['id'],
+                    ]);
+                    $stages++;
+                }
+            }
+
+            return ['id' => $id, 'stages' => $stages];
+        });
+    }
+
+    /**
+     * Whether a workflow step applies to a leave of this many days. ZKBioTime lets a step apply
+     * from / to a number of days; 0 and 0 (as on the server tested) means every leave.
+     */
+    public static function nodeApplies(int $fromDay, int $toDay, float $days): bool
+    {
+        if ($fromDay <= 0 && $toDay <= 0) {
+            return true;
+        }
+
+        return $days >= $fromDay && ($toDay <= 0 || $days <= $toDay);
     }
 
     /** @return array<string, mixed>|null */
