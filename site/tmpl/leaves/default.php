@@ -8,6 +8,7 @@
 
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveReader;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveRequest;
+use BiotimePortal\Component\Biotime\Site\View\Ui;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
@@ -141,7 +142,7 @@ $cards = [
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_TYPE'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_FROM'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_TO'); ?></th>
-                                <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_LEAVE_DAYS'); ?></th>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_DURATION'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_PUNCHES'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_COL_STATUS'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_STAGES'); ?></th>
@@ -156,7 +157,7 @@ $cards = [
                                 <th scope="row"><?php echo $e($r['leave'] !== '' ? $r['leave'] : '—'); ?></th>
                                 <td class="bt-nowrap"><?php echo $e($at($r['from'])); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['to'])); ?></td>
-                                <td class="bt-num"><?php echo $e($days($r['days'])); ?></td>
+                                <td class="bt-nowrap"><?php echo $e(Ui::leaveDuration($r)); ?></td>
                                 <td><?php echo LayoutHelper::render('biotime.leavepunches', ['request' => $r, 'f' => $f]); ?></td>
                                 <td><?php echo LayoutHelper::render('biotime.leavestatus', ['status' => $r['status']]); ?></td>
                                 <td><?php echo LayoutHelper::render('biotime.leavestages', ['stages' => $r['stages'], 'f' => $f]); ?></td>

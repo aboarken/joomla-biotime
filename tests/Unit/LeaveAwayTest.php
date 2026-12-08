@@ -62,4 +62,13 @@ final class LeaveAwayTest extends TestCase
         self::assertFalse(LeaveAway::isPart(['from' => '2026-11-24 08:00', 'to' => '2026-11-24 16:00', 'days' => 1.0]));
         self::assertFalse(LeaveAway::isPart($whole));
     }
+
+    public function testTheDurationIsHoursForPartOfADayElseDays(): void
+    {
+        self::assertSame(['minutes', 150.0], LeaveAway::duration(['from' => '2026-12-08 13:00', 'to' => '2026-12-08 15:30', 'days' => 0.31]), 'Early Leave 13:00-15:30');
+        self::assertSame(['minutes', 300.0], LeaveAway::duration(['from' => '2026-12-08 08:00', 'to' => '2026-12-08 13:00', 'days' => 0.63]));
+        self::assertSame(['days', 1.0], LeaveAway::duration(['from' => '2026-12-01 04:00', 'to' => '2026-12-01 21:00', 'days' => 1]), 'a whole day stored with times');
+        self::assertSame(['days', 5.0], LeaveAway::duration(['from' => '2026-12-13 00:00', 'to' => '2026-12-17 23:59', 'days' => 5.0]));
+        self::assertNull(LeaveAway::duration(['from' => null, 'to' => null, 'days' => null]));
+    }
 }

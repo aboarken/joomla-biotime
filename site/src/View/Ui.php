@@ -11,6 +11,7 @@ namespace BiotimePortal\Component\Biotime\Site\View;
 // phpcs:enable PSR1.Files.SideEffects
 
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveReader;
+use Joomla\CMS\Language\Text;
 
 /**
  * Small helpers shared by the portal templates: the colour ("tone") and symbol of each day status, in the portal's own design (media/com_biotime/css/portal.css, .bt-tone-*).
@@ -97,6 +98,38 @@ final class Ui
     public static function countTone(int $value, string $tone): string
     {
         return $value > 0 ? $tone : 'muted';
+    }
+
+    /**
+     * A leave's Duration (1.3.20): "1 day", "2.5 days" for whole days; "5 hours", "2 h 30 min",
+     * "45 min" for part of a day; "—" when unknown.
+     *
+     * @param array<string, mixed> $request
+     */
+    public static function leaveDuration(array $request): string
+    {
+        $duration = \BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAway::duration($request);
+
+        if ($duration === null) {
+            return '—';
+        }
+
+        [$unit, $value] = $duration;
+
+        if ($unit === 'days') {
+            $number = rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.');
+
+            return Text::sprintf($number === '1' ? 'COM_BIOTIME_LEAVE_N_DAYS_1' : 'COM_BIOTIME_LEAVE_N_DAYS', $number);
+        }
+
+        $hours   = intdiv((int) $value, 60);
+        $minutes = (int) $value % 60;
+
+        return match (true) {
+            $hours === 0   => Text::sprintf('COM_BIOTIME_LEAVE_N_MINUTES', $minutes),
+            $minutes === 0 => Text::sprintf($hours === 1 ? 'COM_BIOTIME_LEAVE_N_HOURS_1' : 'COM_BIOTIME_LEAVE_N_HOURS', $hours),
+            default        => Text::sprintf('COM_BIOTIME_LEAVE_HOURS_MINUTES', $hours, $minutes),
+        };
     }
 
     /**

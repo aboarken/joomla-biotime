@@ -73,6 +73,27 @@ final class LeaveAway
     }
 
     /**
+     * How long the leave is, for its Duration (1.3.20): part of a day in minutes (From to To),
+     * else in days (ZKBioTime's leave_day); null when unknown.
+     *
+     * @param array<string, mixed> $request
+     *
+     * @return array{0: string, 1: float}|null ['minutes', 150.0] or ['days', 2.0]
+     */
+    public static function duration(array $request): ?array
+    {
+        if (self::isPart($request)) {
+            $minutes = self::minutes(substr((string) $request['to'], 11, 5)) - self::minutes(substr((string) $request['from'], 11, 5));
+
+            if ($minutes > 0) {
+                return ['minutes', (float) $minutes];
+            }
+        }
+
+        return is_numeric($request['days'] ?? null) ? ['days', (float) $request['days']] : null;
+    }
+
+    /**
      * @param list<string> $times "H:i", in order
      *
      * @return array{date: string, times: list<string>, kind: string, left: ?string, back: ?string, early: int, late: int, noLeft: bool, noReturn: bool}
