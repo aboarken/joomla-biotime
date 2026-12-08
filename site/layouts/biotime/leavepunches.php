@@ -4,8 +4,7 @@
  * When the employee left and came back on a leave request (1.3.20, LeaveAway): for part of a day,
  * Left and Back with a warning when they left before or came back after the approved time, or did
  * not punch on leaving or on return; under it, all that day's punches. For whole days, the punches
- * of any leave day (they punched while on leave), or "Whole day, no punches". "—" when they could
- * not be read.
+ * of any leave day (they punched while on leave). "—" without punches, and when they could not be read.
  *
  * @license GNU General Public License version 2 or later
  */
@@ -21,17 +20,11 @@ $days  = LeaveAway::days($displayData['request']);
 $e     = static fn (?string $t): string => htmlspecialchars((string) $t, ENT_QUOTES, 'UTF-8');
 $time  = static fn (?string $t): string => $t === null ? '—' : $f->time($t . ':00');
 $many  = count($days) > 1;
-$read  = is_array($displayData['request']['punches'] ?? null);
-$part  = LeaveAway::isPart($displayData['request']);
 $badge = static fn (string $tone, string $text): string => '<span class="bt-badge bt-tone-' . $tone . '"><span class="bt-dot" aria-hidden="true"></span>' . $text . '</span>';
 ?>
-<?php if (!$read) : ?>
+<?php if ($days === []) : ?>
     <span class="bt-check-none">—</span>
-<?php elseif ($days === []) : ?>
-    <span class="bt-leave-kind"><?php echo Text::_($part ? 'COM_BIOTIME_LEAVE_PART_DAY' : 'COM_BIOTIME_LEAVE_WHOLE_DAY'); ?></span>
-    <span class="bt-sub"><?php echo Text::_($part ? 'COM_BIOTIME_LEAVE_NO_PUNCHES_DAY' : 'COM_BIOTIME_LEAVE_NO_PUNCHES'); ?></span>
 <?php else : ?>
-    <?php if (!$part) : ?><span class="bt-leave-kind"><?php echo Text::_('COM_BIOTIME_LEAVE_WHOLE_DAY'); ?></span><?php endif; ?>
     <ul class="bt-leave-punches">
         <?php foreach ($days as $d) : ?>
             <li>

@@ -1904,11 +1904,6 @@
   margin-top: 0.5rem;
 }
 
-.com-biotime .bt-leave-kind {
-  display: block;
-  font-weight: 600;
-}
-
 .com-biotime .bt-away {
   display: flex;
   gap: 0.75rem;
