@@ -64,6 +64,13 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.17 – Overtime from Normal OT
+
+1. An employee with overtime in ZKBioTime (pay code *Normal OT* on a calculated day): My Dashboard
+   and My Attendance → **Overtime** shows the total; the day's details show the day's overtime.
+2. The Manager Dashboard's Overtime card and the PDF report show the same total.
+3. A day with only overtime (no leave): it is not shown as a leave.
+
 ### 1.3.16 – Dark mode on any dark template
 
 1. Dark mode *Follow the site template*, on a dark template that sets no `data-bs-theme` (e.g. a
