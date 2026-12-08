@@ -45,6 +45,22 @@ final class AttendanceReader
         'regular' => ['P', 'regular'],
     ];
 
+    /**
+     * Overtime pay codes (1.3.17): ZKBioTime 9.5 puts a day's overtime in pay codes such as
+     * "Normal OT", "Weekend OT", "Holiday OT" or "OT1", not in att_payloadovertime. Recognised by
+     * the word "OT" or "Overtime" in the name (any case), the Arabic "إضافي" (as in "عمل إضافي"), or a
+     * symbol such as OT, NOT, WOT, OT1. Their minutes add up to the day's overtime.
+     */
+    public static function isOvertimeCode(mixed $symbol, mixed $name): bool
+    {
+        $name   = trim((string) $name);
+        $symbol = trim((string) $symbol);
+
+        return preg_match('/(?<![\p{L}\p{N}])(?:ot|overtime|over\s*time)(?![\p{L}])/iu', $name) === 1
+            || str_contains($name, 'إضافي')
+            || preg_match('/^[A-Z]{0,2}OT\d*$/i', $symbol) === 1;
+    }
+
     /** The attendance code holding the worked time of a calculated day (att_payloadattcode). */
     private const WORKED_CODE = 'worked hours';
 
@@ -343,6 +359,8 @@ final class AttendanceReader
                 $matches(self::PAY_CODES['holiday'], $r['symbol'], $r['name']) => $d['holiday'] ??= 'Holiday',
                 $matches(self::PAY_CODES['weekend'], $r['symbol'], $r['name']) => $d['off'] = true,
                 $matches(self::PAY_CODES['regular'], $r['symbol'], $r['name']) => null,
+                // 1.3.17: overtime ("Normal OT", …) is overtime, not a leave type.
+                self::isOvertimeCode($r['symbol'], $r['name'])                   => $d['overtime'] = ($d['overtime'] ?? 0) + $minutes,
                 // Any other pay code with time is a leave type defined in ZKBioTime, whatever its
                 // name or language (1.3.7 audit: only names containing the English word "leave" were
                 // recognised, so e.g. "إجازة سنوية" showed as Absent). Used only on days without punches.

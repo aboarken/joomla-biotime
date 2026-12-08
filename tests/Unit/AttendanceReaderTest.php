@@ -166,6 +166,10 @@ final class AttendanceReaderTest extends TestCase
             ['d' => '2026-11-08', 'name' => 'HOLIDAY', 'symbol' => 'H', 'minutes' => '0.0'],
             // 1.3.7: a leave type named in another language is leave, not absent.
             ['d' => '2026-11-11', 'name' => 'إجازة سنوية', 'symbol' => 'AL', 'minutes' => '480.0'],
+            // 1.3.17: overtime pay codes are overtime, not leave.
+            ['d' => '2026-11-02', 'name' => 'Normal OT', 'symbol' => 'NOT', 'minutes' => '30.0'],
+            ['d' => '2026-11-06', 'name' => 'Weekend OT', 'symbol' => 'WOT', 'minutes' => '45.0'],
+            ['d' => '2026-11-06', 'name' => 'عمل إضافي', 'symbol' => null, 'minutes' => '15.0'],
         ];
         $answers['FROM att_payloadattcode'] = [['d' => '2026-11-02', 'minutes' => '443.0']];
 
@@ -198,6 +202,11 @@ final class AttendanceReaderTest extends TestCase
         self::assertSame(['other', 'إجازة سنوية'], [$period->day('2026-11-11')->status, $period->day('2026-11-11')->statusRaw], 'leave in any language');
         self::assertSame('regular', $days['2026-11-02']['leave_name'] ?? 'regular', 'Regular is not leave');
         self::assertSame([12, 25], [$period->summary()->lateMinutes, $period->summary()->earlyMinutes]);
+        // 1.3.17: overtime from the overtime pay codes (Normal OT 30 + Weekend OT 45 + عمل إضافي 15).
+        self::assertSame([30, 60], [$days['2026-11-02']['overtime'], $days['2026-11-06']['overtime']]);
+        self::assertArrayNotHasKey('leave_name', $days['2026-11-06'], 'overtime is not leave');
+        self::assertSame(30, $period->day('2026-11-02')->overtime);
+        self::assertSame(90, $period->summary()->overtimeMinutes);
     }
 
     public function testEveryDeviceTheEmployeeUsesIsListed(): void
@@ -393,5 +402,32 @@ final class AttendanceReaderTest extends TestCase
         self::assertSame(['name' => null, 'start' => null, 'end' => null, 'cutoff' => null], $entry->invoke(null, null, '00:00:00', null, 0, 0));
         self::assertSame('08:00:00', $entry->invoke(null, 'Night', '00:00:00', null, 480, 0)['end'], 'a real night shift from midnight keeps its times');
         self::assertSame('00:00:00', $entry->invoke(null, 'Night', '00:00:00', null, 480, 0)['start']);
+    }
+
+    /** @return iterable<string, array{mixed, mixed, bool}> */
+    public static function overtimeCodes(): iterable
+    {
+        yield 'Normal OT' => ['NOT', 'Normal OT', true];
+        yield 'Weekend OT' => [null, 'Weekend OT', true];
+        yield 'Holiday OT' => ['', 'Holiday OT', true];
+        yield 'OT1' => ['OT1', 'OT Level 1', true];
+        yield 'Overtime' => [null, 'Overtime', true];
+        yield 'over time' => [null, 'Over Time', true];
+        yield 'lower case' => [null, 'normal ot', true];
+        yield 'Arabic' => [null, 'عمل إضافي', true];
+        yield 'symbol only' => ['OT', 'Custom', true];
+        yield 'Late In' => ['L', 'Late In', false];
+        yield 'Annual Leave' => ['AL', 'Annual Leave', false];
+        yield 'Hotel Leave' => ['HL', 'Hotel Leave', false];
+        yield 'Lot' => [null, 'Lot', false];
+        yield 'Absence' => ['A', 'Absence', false];
+        yield 'Regular' => ['P', 'Regular', false];
+        yield 'empty' => [null, null, false];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('overtimeCodes')]
+    public function testOvertimePayCodesAreRecognised(mixed $symbol, mixed $name, bool $overtime): void
+    {
+        self::assertSame($overtime, \BiotimePortal\Component\Biotime\Administrator\Database\AttendanceReader::isOvertimeCode($symbol, $name));
     }
 }

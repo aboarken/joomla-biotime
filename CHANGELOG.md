@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.17] - 2026-12-08
+
+### Fixed
+- **Overtime showed no value on ZKBioTime 9.5.** The portal read overtime only from `att_payloadovertime`, which ZKBioTime 9.5 leaves empty: it keeps overtime in pay codes such as *Normal OT*. Those are now read: every pay code named with "OT" or "Overtime" (e.g. *Normal OT*, *Weekend OT*, *Holiday OT*, *OT1*; also the Arabic "إضافي") or with a symbol like OT / NOT / WOT counts as overtime. This fills the Overtime card (My Dashboard, My Attendance, Manager Dashboard, reports) and the day's overtime. Before, such a code could even be taken for a leave type on a day without punches.
+
 ## [1.3.16] - 2026-12-07
 
 ### Fixed
