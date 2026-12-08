@@ -17,21 +17,23 @@ use PHPUnit\Framework\TestCase;
  */
 final class LeaveRequestTest extends TestCase
 {
-    private static function from(string $from, string $to = '', string $fromTime = '', string $toTime = '', string $reason = '', int $type = 30): LeaveRequest
+    /** To defaults to From (one day) and the reason to "Visit": both are required since 1.3.21. */
+    private static function from(string $from, ?string $to = null, string $fromTime = '', string $toTime = '', string $reason = 'Visit', int $type = 30): LeaveRequest
     {
-        return LeaveRequest::from($type, $from, $to, $fromTime, $toTime, $reason, new \DateTimeZone('Asia/Riyadh'), [5, 6], '2026-12-08');
+        return LeaveRequest::from($type, $from, $to ?? $from, $fromTime, $toTime, $reason, new \DateTimeZone('Asia/Riyadh'), [5, 6], '2026-12-08');
     }
 
-    public function testWholeDaysRunFromMidnightToTheLastMinuteAndCountWorkingDaysOnly(): void
+    public function testWholeDaysRunFromMidnightToTheLastMinuteAndCountCalendarDays(): void
     {
-        // Sunday 13 to Saturday 19 December: five working days.
+        // Sunday 13 to Saturday 19 December: seven days, weekend included, as ZKBioTime counts.
         $leave = self::from('13-12-2026', '19-12-2026');
         self::assertSame('2026-12-13 00:00:00+03:00', $leave->start->format('Y-m-d H:i:sP'));
         self::assertSame('2026-12-19 23:59:00+03:00', $leave->end->format('Y-m-d H:i:sP'));
-        self::assertSame(5.0, $leave->days);
+        self::assertSame(7.0, $leave->days);
+        self::assertSame(2.0, self::from('10-12-2026', '11-12-2026')->days, 'Thursday and Friday: a weekend day counts too');
         self::assertFalse($leave->partDay);
 
-        // To left empty: one day.
+        // To the same as From: one day.
         self::assertSame([1.0, '2026-12-14 23:59'], [self::from('2026-12-14')->days, self::from('2026-12-14')->end->format('Y-m-d H:i')]);
     }
 
@@ -39,8 +41,8 @@ final class LeaveRequestTest extends TestCase
     {
         $leave = self::from('14-12-2026', '14-12-2026', '10:00', '12:30');
         self::assertSame(['2026-12-14 10:00', '2026-12-14 12:30', 0.31, true], [$leave->start->format('Y-m-d H:i'), $leave->end->format('Y-m-d H:i'), $leave->days, $leave->partDay]);
-        self::assertSame(0.25, self::from('14-12-2026', '', '08:00', '10:00')->days, 'as ZKBioTime: 2 hours = 0.25');
-        self::assertSame(1.0, self::from('14-12-2026', '', '07:00', '15:00')->days);
+        self::assertSame(0.25, self::from('14-12-2026', null, '08:00', '10:00')->days, 'as ZKBioTime: 2 hours = 0.25');
+        self::assertSame(1.0, self::from('14-12-2026', null, '07:00', '15:00')->days);
     }
 
     public function testTheReasonIsPlainTextAndShortened(): void
@@ -49,25 +51,28 @@ final class LeaveRequestTest extends TestCase
         self::assertSame(LeaveRequest::REASON_MAX, mb_strlen(self::from('14-12-2026', reason: str_repeat('é', 600))->reason));
     }
 
-    /** @return iterable<string, array{0: string, 1: list<string|int>}> */
+    /** @return iterable<string, array{0: string, 1: list<string|int|null>}> */
     public static function refused(): iterable
     {
-        yield 'no leave type' => [LeaveActionException::BAD_TYPE, ['14-12-2026', '', '', '', '', 0]];
-        yield 'no From date' => [LeaveActionException::BAD_DATES, ['']];
+        yield 'no leave type' => [LeaveActionException::BAD_TYPE, ['14-12-2026', null, '', '', 'Visit', 0]];
+        yield 'no From date' => [LeaveActionException::REQUIRED, ['', '14-12-2026']];
+        yield 'no To date' => [LeaveActionException::REQUIRED, ['14-12-2026', '']];
+        yield 'no reason' => [LeaveActionException::REQUIRED, ['14-12-2026', null, '', '', '  ']];
+        yield 'a reason of tags only' => [LeaveActionException::REQUIRED, ['14-12-2026', null, '', '', '<b></b>']];
         yield 'not a date' => [LeaveActionException::BAD_DATES, ['31-02-2026']];
         yield 'To before From' => [LeaveActionException::BAD_DATES, ['15-12-2026', '14-12-2026']];
         yield 'more than 60 days' => [LeaveActionException::BAD_DATES, ['01-01-2027', '02-03-2027']];
         yield 'too long ago' => [LeaveActionException::BAD_DATES, ['01-09-2026']];
         yield 'too far ahead' => [LeaveActionException::BAD_DATES, ['10-12-2027']];
-        yield 'one time only' => [LeaveActionException::BAD_DATES, ['14-12-2026', '', '10:00']];
+        yield 'one time only' => [LeaveActionException::BAD_DATES, ['14-12-2026', null, '10:00']];
         yield 'times over two dates' => [LeaveActionException::BAD_DATES, ['14-12-2026', '15-12-2026', '10:00', '12:00']];
-        yield 'To time before From time' => [LeaveActionException::BAD_DATES, ['14-12-2026', '', '12:00', '10:00']];
-        yield 'not a time' => [LeaveActionException::BAD_DATES, ['14-12-2026', '', '9am', '10:00']];
+        yield 'To time before From time' => [LeaveActionException::BAD_DATES, ['14-12-2026', null, '12:00', '10:00']];
+        yield 'not a time' => [LeaveActionException::BAD_DATES, ['14-12-2026', null, '9am', '10:00']];
         yield 'weekend only' => [LeaveActionException::NO_WORKING_DAY, ['11-12-2026', '12-12-2026']];
-        yield 'part of a weekend day' => [LeaveActionException::NO_WORKING_DAY, ['11-12-2026', '', '10:00', '12:00']];
+        yield 'part of a weekend day' => [LeaveActionException::NO_WORKING_DAY, ['11-12-2026', null, '10:00', '12:00']];
     }
 
-    /** @param list<string|int> $args */
+    /** @param list<string|int|null> $args */
     #[DataProvider('refused')]
     public function testWhatCannotBeRequestedIsRefused(string $kind, array $args): void
     {

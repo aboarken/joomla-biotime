@@ -67,6 +67,10 @@ final class Settings
         'leave_actions'    => '0',
         // Request Leave on My Leaves (1.3.20): off by default, it adds rows to three ZKBioTime tables.
         'leave_requests'   => '0',
+        // Folder of Request Leave's PDF attachments (1.3.21), under the Joomla site, closed to the web.
+        'attachment_folder' => 'files/attendance',
+        // Leave types Request Leave offers (1.3.21): ZKBioTime pay code ids, comma-separated; '' = all.
+        'request_leave_types' => '',
         // System
         'detailed_log'     => '1',
         'cache_minutes'    => '5',
@@ -240,6 +244,62 @@ final class Settings
     public function leaveRequests(): bool
     {
         return $this->get('leave_requests') === '1' && $this->readsDatabase();
+    }
+
+    /**
+     * Folder of Request Leave's PDF attachments (1.3.21), relative to the Joomla site; the
+     * default when the stored one is not a safe folder.
+     */
+    public function attachmentFolder(): string
+    {
+        return \BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachment::folder($this->get('attachment_folder'))
+            ?? \BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachment::DEFAULT_FOLDER;
+    }
+
+    /**
+     * The leave types employees may choose in Request Leave (1.3.21): ZKBioTime's pay code ids, as
+     * ticked in Integration Settings. Empty: every leave type.
+     *
+     * @return list<int>
+     */
+    public function requestLeaveTypes(): array
+    {
+        return self::parseIds($this->get('request_leave_types'));
+    }
+
+    /**
+     * Whether Request Leave offers this leave type (1.3.21): every type when none is chosen.
+     */
+    public function offersLeaveType(int $payCodeId): bool
+    {
+        $types = $this->requestLeaveTypes();
+
+        return $types === [] || \in_array($payCodeId, $types, true);
+    }
+
+    /**
+     * Positive ids from "30,31" or ['30', '31'], without duplicates, in order; at most 100.
+     *
+     * @param string|array<mixed> $value
+     *
+     * @return list<int>
+     */
+    public static function parseIds(string|array $value): array
+    {
+        $ids = [];
+
+        foreach (\is_array($value) ? $value : explode(',', $value) as $item) {
+            $item = \is_scalar($item) ? trim((string) $item) : '';
+
+            if (preg_match('/^[1-9]\d{0,9}$/', $item) === 1 && (int) $item <= 2147483647) {
+                $ids[] = (int) $item;
+            }
+        }
+
+        $ids = array_values(array_unique($ids));
+        sort($ids);
+
+        return \array_slice($ids, 0, 100);
     }
 
     public function darkMode(): string

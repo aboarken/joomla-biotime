@@ -71,4 +71,16 @@ final class LeaveAwayTest extends TestCase
         self::assertSame(['days', 5.0], LeaveAway::duration(['from' => '2026-12-13 00:00', 'to' => '2026-12-17 23:59', 'days' => 5.0]));
         self::assertNull(LeaveAway::duration(['from' => null, 'to' => null, 'days' => null]));
     }
+
+    public function testTheIdShowsADotWhenThePunchesNeedALook(): void
+    {
+        $part = static fn (array $times): array => ['from' => '2026-12-14 10:00', 'to' => '2026-12-14 12:30', 'days' => 0.31, 'punches' => [['date' => '2026-12-14', 'times' => $times]]];
+
+        self::assertFalse(LeaveAway::hasWarning($part(['07:28', '10:05', '12:25', '15:30'])), 'left and back on time');
+        self::assertTrue(LeaveAway::hasWarning($part(['07:28', '10:05', '12:45', '15:30'])), 'back late');
+        self::assertTrue(LeaveAway::hasWarning($part(['07:28', '15:30'])), 'no punch on leaving');
+        self::assertFalse(LeaveAway::hasWarning($part([]) + ['punches' => []]), 'no punches');
+        self::assertTrue(LeaveAway::hasWarning(['from' => '2026-12-14 00:00', 'to' => '2026-12-14 23:59', 'days' => 1.0, 'punches' => [['date' => '2026-12-14', 'times' => ['07:30']]]]), 'punched on a whole leave day');
+        self::assertFalse(LeaveAway::hasWarning(['punches' => null]), 'not read');
+    }
 }

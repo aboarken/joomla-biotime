@@ -10,6 +10,8 @@ namespace BiotimePortal\Component\Biotime\Administrator\Database;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachment;
+
 /**
  * My Leaves and My Approvals (1.1.0): leave requests and their approval stages, read from
  * ZKBioTime's database (read-only; the requests are made and approved in ZKBioTime).
@@ -89,7 +91,7 @@ final class LeaveReader
     public function waitingFor(int $employeeId): array
     {
         $rows = $this->q()->rows(
-            self::SELECT . self::FROM . '
+            self::SELECT . ', ni.id AS approval_id' . self::FROM . '
              JOIN workflow_nodeinstance ni ON ni.workflow_instance_id = w.id
             WHERE ni.active = TRUE AND ni.approval_time IS NULL
               AND w.approval_status NOT IN (' . implode(',', self::FINISHED) . ')
@@ -102,7 +104,7 @@ final class LeaveReader
             [':emp' => $employeeId, ':self' => $employeeId, ':role_emp' => $employeeId]
         );
 
-        return $this->withPunches($this->withStages($this->unique(array_map(fn (array $r): array => $this->request($r), $rows))));
+        return $this->withPunches($this->withStages($this->unique(array_map(fn (array $r): array => $this->request($r) + ['approval_id' => (int) $r['approval_id']], $rows))));
     }
 
     /**
@@ -124,13 +126,41 @@ final class LeaveReader
         );
 
         return $this->withPunches($this->withStages(array_map(function (array $r): array {
-            return $this->request($r) + ['decision' => [
+            return $this->request($r) + ['approval_id' => (int) $r['decision_id'], 'decision' => [
                 'stage'  => self::text($r['decision_stage'] ?? null) ?? '',
                 'status' => (int) ($r['decision_status'] ?? -1),
                 'time'   => $this->time($r['decision_time'] ?? null),
                 'remark' => self::text($r['decision_remark'] ?? null, 500),
             ]];
         }, $rows)));
+    }
+
+    /**
+     * The portal's attachment of a request (1.3.21), for the employee who sent it and its
+     * approvers: whoever decided or was sent one of its stages, and the approver roles of the stage
+     * it is waiting at (as My Approvals lists it). Null for anyone else, or when the request has no
+     * attachment of the portal.
+     *
+     * @return string|null the file's name in the attachments folder
+     *
+     * @throws DbException
+     */
+    public function attachmentFor(int $requestId, int $employeeId): ?string
+    {
+        $rows = $this->q()->rows(
+            'SELECT l.attachment FROM att_leave l
+               JOIN workflow_workflowinstance w ON w.id = l.workflowinstance_ptr_id
+              WHERE w.id = :id
+                AND (w.employee_id = :owner
+                     OR EXISTS (SELECT 1 FROM workflow_nodeinstance ni WHERE ni.workflow_instance_id = w.id AND ni.approver_employee_id = :emp)
+                     OR EXISTS (SELECT 1 FROM workflow_nodeinstance ni
+                                  JOIN workflow_workflownode_approver a ON a.workflownode_id = ni.workflow_node_id
+                                  JOIN personnel_employee_flow_role f ON f.workflowrole_id = a.workflowrole_id
+                                 WHERE ni.workflow_instance_id = w.id AND ni.active = TRUE AND ni.approval_time IS NULL AND f.employee_id = :role_emp))',
+            [':id' => $requestId, ':owner' => $employeeId, ':emp' => $employeeId, ':role_emp' => $employeeId]
+        );
+
+        return LeaveAttachment::stored(self::text($rows[0]['attachment'] ?? null, 255));
     }
 
     /**
@@ -299,8 +329,10 @@ final class LeaveReader
             'to'          => $this->time($r['end_time'] ?? null),
             'applied'     => $this->time($r['apply_time'] ?? null),
             'reason'      => self::text($r['apply_reason'] ?? null, 500),
-            // Only the file's name: the file itself stays on the ZKBioTime server.
+            // Only the file's name: ZKBioTime's own files stay on the ZKBioTime server.
             'attachment'  => $attachment !== null ? basename(str_replace('\\', '/', $attachment)) : null,
+            // A PDF sent with Request Leave (1.3.21): the portal gives it (LeaveController::attachment()).
+            'portal_file' => LeaveAttachment::stored($attachment) !== null,
             'days'        => is_numeric($r['leave_day'] ?? null) ? (float) $r['leave_day'] : null,
             'leave'       => self::text($r['leave_name'] ?? null) ?? '',
             'emp_code'    => self::text($r['emp_code'] ?? null) ?? '',

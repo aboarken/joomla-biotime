@@ -73,6 +73,9 @@ final class HtmlView extends BaseHtmlView
         }
         $model->logPage('leaves', 'requests=' . \count($this->requests));
 
+        // The ID opens the request's details (1.3.21).
+        $this->getDocument()->getWebAssetManager()->useScript('com_biotime.leaves');
+
         parent::display($tpl);
     }
 

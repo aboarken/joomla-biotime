@@ -75,12 +75,33 @@ final class LeaveReaderTest extends TestCase
         // 500: stage 1 lists Alice's role; 503: stage 2 was sent to Alice; 502 is her own; 501 and
         // 504 are decided; 505 is approved although its stage row is still active.
         self::assertSame([503, 500], array_column($waiting, 'id'), 'the longest waiting first');
+        // 1.3.21: the Approval ID is the stage waiting for Alice (503: stage 2 = row 7; 500: row 1).
+        self::assertSame([7, 1], array_column($waiting, 'approval_id'));
         self::assertSame(['Bob B', 'E2', 'Human Resources'], [$waiting[0]['employee'], $waiting[0]['emp_code'], $waiting[0]['department']]);
         self::assertSame([], $this->real()->waitingFor(2), 'Bob approves nothing');
 
         $decided = $this->real()->decidedBy(1);
+        self::assertSame([6, 8, 4, 3], array_column($decided, 'approval_id'), 'the stage Alice decided');
         self::assertSame([[503, 'Head of Department', 2], [504, 'Head of Department', 3], [501, 'HR', 2], [501, 'Head of Department', 2]], array_map(static fn (array $r): array => [$r['id'], $r['decision']['stage'], $r['decision']['status']], $decided));
         self::assertSame('No cover', $decided[1]['decision']['remark']);
+    }
+
+    /** 1.3.21: the portal's attachment, only for the employee who sent the request and its approvers. */
+    public function testAnAttachmentIsOnlyForTheEmployeeAndTheApprovers(): void
+    {
+        $reader = $this->real();
+
+        self::assertSame('trip-booking.pdf', $reader->attachmentFor(503, 2), 'Bob\'s own request');
+        self::assertSame('trip-booking.pdf', $reader->attachmentFor(503, 1), 'Alice: a stage sent to her');
+        self::assertSame('doctor-note.pdf', $reader->attachmentFor(502, 1), 'Alice\'s own request');
+        self::assertNull($reader->attachmentFor(502, 2), 'Bob neither sent nor approves it');
+        self::assertNull($reader->attachmentFor(500, 2), 'ZKBioTime keeps its own files');
+        self::assertNull($reader->attachmentFor(501, 2), 'no attachment');
+        self::assertNull($reader->attachmentFor(9999, 2));
+
+        $bob = array_column($reader->requestsOf(2), null, 'id');
+        self::assertSame(['trip-booking.pdf', true], [$bob[503]['attachment'], $bob[503]['portal_file']]);
+        self::assertSame(['ticket.pdf', false], [$bob[500]['attachment'], $bob[500]['portal_file']]);
     }
 
     public function testWithoutTheGrantTheErrorSaysSo(): void

@@ -42,8 +42,15 @@ final class LeaveActionException extends \RuntimeException
     /** Request Leave: the employee already has a pending or approved leave at that time. */
     public const OVERLAP = 'overlap';
 
+    /** Request Leave (1.3.21): a field that must be filled in is empty (dates, reason). */
+    public const REQUIRED = 'required';
+    /** Request Leave (1.3.21): the attachment is not a PDF, or was not received whole. */
+    public const BAD_FILE = 'bad_file';
+    /** Request Leave (1.3.21): the attachment is larger than 1 MB. */
+    public const FILE_TOO_BIG = 'file_too_big';
+
     public const KINDS = [self::NOT_FOUND, self::NOT_PENDING, self::NO_STAGE, self::NOT_YOUR_STAGE, self::OWN_REQUEST, self::STARTED, self::REMARK_REQUIRED, self::NOT_GRANTED,
-        self::BAD_TYPE, self::BAD_DATES, self::NO_WORKING_DAY, self::OVERLAP];
+        self::BAD_TYPE, self::BAD_DATES, self::NO_WORKING_DAY, self::OVERLAP, self::REQUIRED, self::BAD_FILE, self::FILE_TOO_BIG];
 
     public function __construct(private readonly string $kind)
     {

@@ -28,12 +28,13 @@ final class LeavesModel extends PortalModel
      */
     public function requests(): array
     {
-        return $this->cachedList('leaves:mine', fn (): array => $this->biotime()->getLeaveReader()->requestsOf((int) $this->identity()->employeeId()));
+        return $this->cachedList('leaves2:mine', fn (): array => $this->biotime()->getLeaveReader()->requestsOf((int) $this->identity()->employeeId()));
     }
 
     /**
      * The leave types (ZKBioTime pay codes of the leave kind) for Request Leave (1.3.20). The same
-     * for everyone; cached with the employee's other lists.
+     * for everyone; cached with the employee's other lists. 1.3.21: only those ticked in
+     * Integration Settings (Leave types in Request Leave), every one when none is.
      *
      * @return list<array{id: int, name: string}>
      *
@@ -41,7 +42,10 @@ final class LeavesModel extends PortalModel
      */
     public function leaveTypes(): array
     {
-        return $this->cachedList('leaves:types', fn (): array => $this->biotime()->getLeaveReader()->leaveTypes());
+        $settings = $this->settings();
+        $types    = $this->cachedList('leaves:types', fn (): array => $this->biotime()->getLeaveReader()->leaveTypes());
+
+        return array_values(array_filter($types, static fn (array $t): bool => $settings->offersLeaveType((int) $t['id'])));
     }
 
     /**
