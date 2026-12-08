@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.23] - 2026-12-08
+
+### Changed
+- **Rejected and revoked requests: no punches and no red dot.** A leave that was rejected or revoked (cancelled) was never taken, so its details show **Punches: —** and its Leave ID has no red dot. Pending and approved requests are checked as before.
+
 ## [1.3.22] - 2026-12-08
 
 ### Changed

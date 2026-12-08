@@ -7,6 +7,7 @@
 namespace BiotimePortal\Component\Biotime\Tests\Unit;
 
 use BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAway;
+use BiotimePortal\Component\Biotime\Administrator\Database\LeaveReader;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -82,5 +83,20 @@ final class LeaveAwayTest extends TestCase
         self::assertFalse(LeaveAway::hasWarning($part([]) + ['punches' => []]), 'no punches');
         self::assertTrue(LeaveAway::hasWarning(['from' => '2026-12-14 00:00', 'to' => '2026-12-14 23:59', 'days' => 1.0, 'punches' => [['date' => '2026-12-14', 'times' => ['07:30']]]]), 'punched on a whole leave day');
         self::assertFalse(LeaveAway::hasWarning(['punches' => null]), 'not read');
+    }
+
+    /** 1.3.23: a rejected or revoked request was never taken: no punches ("—") and no dot. */
+    public function testARejectedOrRevokedRequestShowsNoPunchesAndNoDot(): void
+    {
+        $late = ['from' => '2026-12-14 10:00', 'to' => '2026-12-14 12:30', 'days' => 0.31, 'punches' => [['date' => '2026-12-14', 'times' => ['07:28', '10:05', '12:45', '15:30']]]];
+
+        foreach ([LeaveReader::REJECTED, LeaveReader::REVOKED] as $status) {
+            self::assertSame([], LeaveAway::days($late + ['status' => $status]));
+            self::assertFalse(LeaveAway::hasWarning($late + ['status' => $status]));
+        }
+
+        foreach ([LeaveReader::PENDING, LeaveReader::APPROVED] as $status) {
+            self::assertTrue(LeaveAway::hasWarning($late + ['status' => $status]), 'pending and approved are checked');
+        }
     }
 }
