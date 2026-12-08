@@ -10,6 +10,8 @@ namespace BiotimePortal\Component\Biotime\Administrator\Attendance;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use BiotimePortal\Component\Biotime\Administrator\Database\LeaveReader;
+
 /**
  * When an employee left and came back on a leave (1.3.20), from their punches that day, so an
  * approver sees it next to the request (My Approvals) and the employee on My Leaves.
@@ -31,15 +33,21 @@ final class LeaveAway
     public const WHOLE = 'whole';
 
     /**
-     * @param array<string, mixed> $request LeaveReader's request: 'from', 'to' ("Y-m-d H:i"), 'days', 'punches'
+     * A rejected or revoked request was never taken (1.3.23): no punches to check, no warning.
+     */
+    private const NOT_TAKEN = [LeaveReader::REJECTED, LeaveReader::REVOKED];
+
+    /**
+     * @param array<string, mixed> $request LeaveReader's request: 'from', 'to' ("Y-m-d H:i"), 'days', 'punches', 'status'
      *
      * @return list<array{date: string, times: list<string>, kind: string, left: ?string, back: ?string, early: int, late: int, noLeft: bool, noReturn: bool}>
+     *         none for a rejected or revoked request (1.3.23)
      */
     public static function days(array $request): array
     {
         $punches = $request['punches'] ?? null;
 
-        if (!\is_array($punches)) {
+        if (!\is_array($punches) || \in_array((int) ($request['status'] ?? 0), self::NOT_TAKEN, true)) {
             return [];
         }
 

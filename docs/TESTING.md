@@ -69,6 +69,11 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.23 – Rejected and revoked requests
+
+1. Open the Leave ID of a rejected or revoked request: Punches shows **—**, and the ID has no red dot,
+   even if the employee punched on that day. A pending or approved request is checked as before.
+
 ### 1.3.21 – Leave ID, Approval ID and the details
 
 1. My Leaves: the first column is the **Leave ID**; My Approvals: **Approval ID**, then **Leave ID**.
