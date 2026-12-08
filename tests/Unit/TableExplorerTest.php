@@ -46,7 +46,8 @@ final class TableExplorerTest extends TestCase
         self::assertNotNull($leave);
         self::assertStringContainsString('My Leaves', $leave['portal']);
         self::assertFalse($leave['planned']);
-        self::assertTrue(TableCatalog::find('workflow_workflownode')['planned'] ?? false);
+        self::assertTrue(TableCatalog::find('workflow_workflowrole')['planned'] ?? false);
+        self::assertFalse(TableCatalog::find('workflow_workflownode')['planned'], 'read by Request Leave (1.3.20)');
         self::assertNull(TableCatalog::find('nothing'));
         self::assertSame(\count(TableCatalog::all()), \count(array_unique(array_column(TableCatalog::all(), 'name'))));
 
@@ -83,7 +84,7 @@ final class TableExplorerTest extends TestCase
         self::assertSame([null], array_values(array_unique(array_map(static fn ($v) => $v, $people))), 'no value of an employee is shown');
 
         self::assertNull($x->describe('no_such_table'));
-        self::assertSame(['iclock_transaction.punch_state' => [['0', 4], ['1', 1]]], $x->codeValues([['iclock_transaction', 'punch_state'], ['missing_table', 'status'], ['bad name', 'x']]));
+        self::assertSame(['iclock_transaction.punch_state' => [['0', 9], ['1', 3]]], $x->codeValues([['iclock_transaction', 'punch_state'], ['missing_table', 'status'], ['bad name', 'x']]));
     }
 
     /**
@@ -121,7 +122,7 @@ final class TableExplorerTest extends TestCase
         self::assertStringContainsString('Safe for the portal: yes', $report);
         self::assertMatchesRegularExpression('/\[ok\]\s+att_leave\s/', $report);
         self::assertMatchesRegularExpression('/\[some columns\]\s+auth_user\s/', $report);
-        self::assertMatchesRegularExpression('/\[missing\]\s+workflow_workflownode\s.*Leave Request \(planned\)/', $report);
+        self::assertMatchesRegularExpression('/\[missing\]\s+workflow_workflowrole\s.*Leave Request \(planned\)/', $report);
         self::assertStringContainsString('workflow_workflowinstance.approval_status: 1 ×3 · 2 ×2 · 3 ×1', $report);
 
         foreach (['Alice', 'Bob', 'E1', 'a@example.com', 'portal-pass', 'joomla_portal', '127.0.0.1'] as $private) {

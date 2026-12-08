@@ -13,8 +13,8 @@ use Joomla\CMS\Language\Text;
 /**
  * A leave action form (1.3.19), sent with the form token to the page itself (LeaveController):
  *  - decide (My Approvals): a remark (needed to reject), Approve and Reject;
- *  - cancel (My Leaves): behind "Cancel request", a remark and the confirming button, so one click
- *    alone never cancels a request.
+ *  - cancel (My Leaves): behind a small "Cancel request", a box asking to confirm, with a remark,
+ *    "Yes, cancel request" and "Keep request" (closes it), so one click alone never cancels a request.
  * No script: it works the same without JavaScript and under a strict Content Security Policy.
  *
  * @var array{mode: string, id: int, action: string, return: string} $displayData
@@ -40,9 +40,13 @@ $field  = 'bt-remark-' . $mode . '-' . $id;
         <?php echo $hidden; ?>
     </form>
 <?php else : ?>
-    <details class="bt-leave-cancel">
-        <summary class="bt-btn bt-btn--sm bt-btn--ghost"><?php echo Text::_('COM_BIOTIME_LEAVE_CANCEL'); ?></summary>
-        <form class="bt-leave-action" method="post" action="<?php echo $e($displayData['action']); ?>">
+    <details class="bt-leave-cancel bt-tone-red">
+        <summary class="bt-leave-cancel-toggle">
+            <span class="bt-when-closed"><?php echo Text::_('COM_BIOTIME_LEAVE_CANCEL'); ?></span>
+            <span class="bt-when-open"><?php echo Text::_('COM_BIOTIME_LEAVE_CANCEL_KEEP'); ?></span>
+        </summary>
+        <form class="bt-leave-action bt-leave-cancel-form" method="post" action="<?php echo $e($displayData['action']); ?>">
+            <p class="bt-leave-cancel-question"><?php echo Text::_('COM_BIOTIME_LEAVE_CANCEL_QUESTION'); ?></p>
             <label class="visually-hidden" for="<?php echo $field; ?>"><?php echo Text::_('COM_BIOTIME_LEAVE_REMARK'); ?></label>
             <input class="bt-input bt-leave-remark" type="text" id="<?php echo $field; ?>" name="remark" maxlength="<?php echo LeaveWriter::REMARK_MAX; ?>"
                    placeholder="<?php echo $e(Text::_('COM_BIOTIME_LEAVE_CANCEL_HINT')); ?>" autocomplete="off">

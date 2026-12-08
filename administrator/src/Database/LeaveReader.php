@@ -38,6 +38,9 @@ final class LeaveReader
     public const REJECTED = 3;
     public const REVOKED  = 4;
 
+    /** att_paycode.code_type of leave types (ZKBioTime 9.5: 3; overtime codes are 2). */
+    public const LEAVE_CODE_TYPE = 3;
+
     /** A stage of a finished request that was never decided (no time; e.g. status 7 on a real server). */
     public const NOT_DECIDED = -1;
 
@@ -50,6 +53,12 @@ final class LeaveReader
      * @param \Closure(): Query $connect   opens the connection when first needed
      * @param string            $timezone  the ZKBioTime server's time zone: dates are shown in it
      */
+    /** Punches of at most this many days per request (a long leave: the first ones with punches). */
+    public const PUNCH_DAYS = 7;
+
+    /** At most this many punches a day. */
+    public const PUNCH_MAX = 12;
+
     public function __construct(private readonly \Closure $connect, private readonly string $timezone = 'UTC')
     {
     }
@@ -65,7 +74,7 @@ final class LeaveReader
     {
         $rows = $this->q()->rows(self::SELECT . self::FROM . ' WHERE w.employee_id = :emp ORDER BY l.apply_time DESC, w.id DESC LIMIT ' . self::MAX_ROWS, [':emp' => $employeeId]);
 
-        return $this->withStages(array_map(fn (array $r): array => $this->request($r), $rows));
+        return $this->withPunches($this->withStages(array_map(fn (array $r): array => $this->request($r), $rows)));
     }
 
     /**
@@ -93,7 +102,7 @@ final class LeaveReader
             [':emp' => $employeeId, ':self' => $employeeId, ':role_emp' => $employeeId]
         );
 
-        return $this->withStages($this->unique(array_map(fn (array $r): array => $this->request($r), $rows)));
+        return $this->withPunches($this->withStages($this->unique(array_map(fn (array $r): array => $this->request($r), $rows))));
     }
 
     /**
@@ -114,14 +123,28 @@ final class LeaveReader
             [':emp' => $employeeId]
         );
 
-        return $this->withStages(array_map(function (array $r): array {
+        return $this->withPunches($this->withStages(array_map(function (array $r): array {
             return $this->request($r) + ['decision' => [
                 'stage'  => self::text($r['decision_stage'] ?? null) ?? '',
                 'status' => (int) ($r['decision_status'] ?? -1),
                 'time'   => $this->time($r['decision_time'] ?? null),
                 'remark' => self::text($r['decision_remark'] ?? null, 500),
             ]];
-        }, $rows));
+        }, $rows)));
+    }
+
+    /**
+     * ZKBioTime's leave types (pay codes of type leave), by name: Request Leave's list (1.3.20).
+     *
+     * @return list<array{id: int, name: string}>
+     *
+     * @throws DbException
+     */
+    public function leaveTypes(): array
+    {
+        $rows = $this->q()->rows('SELECT id, name FROM att_paycode WHERE code_type = :type ORDER BY name, id', [':type' => self::LEAVE_CODE_TYPE]);
+
+        return array_values(array_filter(array_map(static fn (array $r): array => ['id' => (int) $r['id'], 'name' => self::text($r['name'] ?? null) ?? ''], $rows), static fn (array $t): bool => $t['name'] !== ''));
     }
 
     /** The columns of a request; FROM: the tables they come from (decidedBy() adds columns between). */
@@ -179,6 +202,72 @@ final class LeaveReader
             }
 
             return $r + ['stages' => $list];
+        }, $requests);
+    }
+
+    /**
+     * The employee's punches on each day of the leave (1.3.20), in the ZKBioTime server's time
+     * zone and in order, so LeaveAway can tell when they left and came back. Only days with
+     * punches, at most PUNCH_DAYS days and PUNCH_MAX punches a day per request. 'punches' is null
+     * when they could not be read (the list is still shown).
+     *
+     * @param list<array<string, mixed>> $requests
+     *
+     * @return list<array<string, mixed>> each with 'punches' => list<array{date: string, times: list<string>}>|null
+     */
+    private function withPunches(array $requests): array
+    {
+        $ids = array_values(array_unique(array_map(static fn (array $r): int => $r['id'], $requests)));
+
+        if ($ids === []) {
+            return $requests;
+        }
+
+        try {
+            // Integers only (cast in request()), so the list is safe in the statement.
+            $rows = $this->q()->rows(
+                "SELECT w.id, to_char(t.punch_time AT TIME ZONE :tz1, 'YYYY-MM-DD HH24:MI') AS punch
+                   FROM workflow_workflowinstance w
+                   JOIN att_leave l ON l.workflowinstance_ptr_id = w.id
+                   JOIN personnel_employee e ON e.id = w.employee_id
+                   JOIN iclock_transaction t ON t.emp_code = e.emp_code
+                    AND t.punch_time >= (date_trunc('day', l.start_time AT TIME ZONE :tz2) AT TIME ZONE :tz3)
+                    AND t.punch_time < ((date_trunc('day', l.end_time AT TIME ZONE :tz4) + INTERVAL '1 day') AT TIME ZONE :tz5)
+                  WHERE w.id IN (" . implode(',', $ids) . ')
+                  ORDER BY w.id, t.punch_time',
+                [':tz1' => $this->timezone, ':tz2' => $this->timezone, ':tz3' => $this->timezone, ':tz4' => $this->timezone, ':tz5' => $this->timezone]
+            );
+        } catch (DbException) {
+            return array_map(static fn (array $r): array => $r + ['punches' => null], $requests);
+        }
+
+        $days = [];
+
+        foreach ($rows as $r) {
+            $id   = (int) $r['id'];
+            $date = substr((string) $r['punch'], 0, 10);
+            $time = substr((string) $r['punch'], 11, 5);
+
+            if (!isset($days[$id][$date]) && \count($days[$id] ?? []) >= self::PUNCH_DAYS) {
+                continue;
+            }
+
+            // Two punches in the same minute (a double press) count once.
+            $day = $days[$id][$date] ?? [];
+
+            if (\count($day) < self::PUNCH_MAX && ($day === [] || $day[\count($day) - 1] !== $time)) {
+                $days[$id][$date][] = $time;
+            }
+        }
+
+        return array_map(static function (array $r) use ($days): array {
+            $list = [];
+
+            foreach ($days[$r['id']] ?? [] as $date => $times) {
+                $list[] = ['date' => (string) $date, 'times' => $times];
+            }
+
+            return $r + ['punches' => $list];
         }, $requests);
     }
 

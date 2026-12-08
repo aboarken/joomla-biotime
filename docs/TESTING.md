@@ -41,6 +41,8 @@ The GitHub workflow does the same with the runner's own PostgreSQL (SSL on), so 
 | Ownership and IDOR: only the mapped employee and the month are queried, punches of other employees hidden and logged; ZKBioTime's schedule and calculation per day (late-in, early-out, worked time, overtime, holidays, days off); day statuses from the punches (present with or without a missing punch, checked in, checked out, absent, weekend; check-in before the timetable's cut-off or 12:00); My Punches counts by fingerprint / face, month and device; configurable weekend days; month summaries; punch details; exceptions; cache per user and employee, past months kept a day; one failing part does not hide the others; database errors shown as portal messages; ranges over two months | `tests/Unit/AttendanceServiceTest.php` |
 | The reader's queries (one employee, read only), units, time cards and pay codes of ZKBioTime 9.5, schedules from shifts and temporary schedules, holidays, devices | `tests/Unit/AttendanceReaderTest.php` |
 | Leave actions (1.3.19), against the PostgreSQL fixture as the portal's user with the column grants: approve moves to the next stage and the last stage approves the request; reject needs a remark and closes the other stages; never one's own request, a stage of someone else's role or a request without stages; cancel only one's own request before any stage is decided; without the grants nothing changes; the other connections stay read only | `tests/Unit/LeaveWriterTest.php` |
+| Request Leave (1.3.20), against the PostgreSQL fixture with the INSERT column grants: the request, its leave and the stages of the matching leave workflow (the first waiting; an approver can then approve it); no stage without a valid workflow; overlapping requests, non-leave pay codes and unknown employees refused with nothing added; without the grants nothing is added; a step's from / to days. The form's values: whole days 00:00–23:59 counting working days only, part of a day over an 8-hour day (2 h = 0.25), the reason as plain text, and every refused date or time | `tests/Unit/LeaveWriterTest.php`, `tests/Unit/LeaveRequestTest.php` |
+| Left and Back (1.3.20): the punches of a leave's days (local time, in order, a double press once, not the days around it); left = the punch nearest the leave's start other than the first and last of the day, back = the next one; leave at the start or end of the day; left early, back late, no punch on leaving or return; whole days and part days; the Duration (minutes of a part day, else days) | `tests/Unit/LeaveAwayTest.php`, `tests/Unit/LeaveReaderTest.php` |
 | Every `COM_BIOTIME_` string used exists in the right language file (site, administrator, menu items); run-time keys; every error kind has a portal message naming ZKBioTime | `tests/Unit/LanguageTest.php` |
 
 The GitHub workflow runs PHP lint and these tests on every pull request before building the package.
@@ -64,6 +66,23 @@ those releases.
 ### Before the first test
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
+
+### 1.3.20 – Request Leave in the portal
+
+1. Grant the SELECT and INSERT statements (`docs/DATABASE.md`, *Request Leave*) and turn on
+   **Integration Settings → Request Leave in the portal**.
+2. As an employee of a department with a leave workflow (*Is Leave* on), My Leaves → **Request
+   Leave**: choose the leave type and one working day, send. *Your leave request was sent*; the
+   list shows it Pending at stage 1. In ZKBioTime (*Leave*) the same request, with its stages.
+3. As the stage 1 approver, My Approvals lists it; approve it in the portal or in ZKBioTime.
+4. Request part of a day (one date, 10:00–12:30): 0.31 days, as ZKBioTime stores it.
+5. Request the same dates again: refused (*already have a pending or approved leave request*).
+6. Weekend days only: refused. To before From: refused; the form keeps what was typed.
+7. Turn the setting off: the panel disappears.
+8. **Left and Back:** for an approved early leave (e.g. 13:00–15:30), punch out at 12:50: My Leaves and
+   My Approvals show *Left 12:50* and *Left 10 min early*. For a leave in the middle of the day,
+   punch out and back in: Left and Back match those punches; back after the leave's end shows
+   *Back … min late*; no punch on return shows *No punch on return*.
 
 ### 1.3.19 – Approve, reject and cancel in the portal
 

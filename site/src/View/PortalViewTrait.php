@@ -121,11 +121,12 @@ trait PortalViewTrait
      * Leave actions (1.3.19): on when the administrator turned them on. The forms are sent to this
      * page's own address (the task is in the form), and the controller comes back to it.
      */
-    protected function prepareLeaveActions(PortalModel $model): void
+    protected function prepareLeaveActions(PortalModel $model, bool $requests = false): void
     {
         $this->leaveActions = $model->settings()->leaveActions();
 
-        if (!$this->leaveActions) {
+        // Request Leave (1.3.20) is sent to the page too, also with the other actions off.
+        if (!$this->leaveActions && !$requests) {
             return;
         }
 

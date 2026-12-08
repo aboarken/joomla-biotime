@@ -11,7 +11,7 @@ namespace BiotimePortal\Component\Biotime\Administrator\Database;
 // phpcs:enable PSR1.Files.SideEffects
 
 /**
- * A leave action (1.3.19: approve, reject, cancel) was refused before anything was changed. The
+ * A leave action (1.3.19: approve, reject, cancel; 1.3.20: request) was refused before anything was changed. The
  * kind decides the message the employee sees; nothing personal is in it.
  */
 final class LeaveActionException extends \RuntimeException
@@ -33,7 +33,17 @@ final class LeaveActionException extends \RuntimeException
     /** The portal's database user may not record the decision (UPDATE not granted, see docs/DATABASE.md). */
     public const NOT_GRANTED = 'not_granted';
 
-    public const KINDS = [self::NOT_FOUND, self::NOT_PENDING, self::NO_STAGE, self::NOT_YOUR_STAGE, self::OWN_REQUEST, self::STARTED, self::REMARK_REQUIRED, self::NOT_GRANTED];
+    /** Request Leave (1.3.20): the leave type is not one of ZKBioTime's leave types. */
+    public const BAD_TYPE = 'bad_type';
+    /** Request Leave: the dates or times are not valid (order, range, format). */
+    public const BAD_DATES = 'bad_dates';
+    /** Request Leave: the dates are all weekend days. */
+    public const NO_WORKING_DAY = 'no_working_day';
+    /** Request Leave: the employee already has a pending or approved leave at that time. */
+    public const OVERLAP = 'overlap';
+
+    public const KINDS = [self::NOT_FOUND, self::NOT_PENDING, self::NO_STAGE, self::NOT_YOUR_STAGE, self::OWN_REQUEST, self::STARTED, self::REMARK_REQUIRED, self::NOT_GRANTED,
+        self::BAD_TYPE, self::BAD_DATES, self::NO_WORKING_DAY, self::OVERLAP];
 
     public function __construct(private readonly string $kind)
     {

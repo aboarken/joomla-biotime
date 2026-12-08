@@ -48,13 +48,13 @@ final class TableCatalog
         'workflow_nodeinstance'          => ['Leave', 'Approval stages of each request: who, when, status', 'My Leaves, My Approvals'],
         'workflow_workflownode_approver' => ['Leave', 'Approver roles of each workflow stage', 'My Approvals'],
         'personnel_employee_flow_role'   => ['Leave', 'Approver roles held by employees', 'My Approvals'],
-        'workflow_workflowengine'        => ['Leave', 'Approval workflows (which requests use which stages)', ''],
-        'workflow_workflownode'          => ['Leave', 'Stages of each approval workflow', ''],
+        'workflow_workflowengine'        => ['Leave', 'Approval workflows (which requests use which stages)', 'Request Leave'],
+        'workflow_workflownode'          => ['Leave', 'Stages of each approval workflow', 'Request Leave'],
         'workflow_workflowrole'          => ['Leave', 'Approver roles', ''],
     ];
 
-    /** Tables no page reads yet, which the planned Leave Request (writing to ZKBioTime) will need. */
-    private const PLANNED = ['workflow_workflowengine', 'workflow_workflownode', 'workflow_workflowrole'];
+    /** Tables no page reads yet (1.3.20: Request Leave reads the workflows and their steps). */
+    private const PLANNED = ['workflow_workflowrole'];
 
     /**
      * @return list<array{name: string, section: string, summary: string, portal: string, planned: bool}>

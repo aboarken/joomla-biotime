@@ -18,6 +18,9 @@ use BiotimePortal\Component\Biotime\Administrator\Database\DbException;
  */
 final class LeavesModel extends PortalModel
 {
+    /** The session key of a refused request's form (Request Leave, 1.3.20). */
+    public const REQUEST_FORM_STATE = 'com_biotime.leave_request';
+
     /**
      * @return list<array<string, mixed>>
      *
@@ -26,5 +29,33 @@ final class LeavesModel extends PortalModel
     public function requests(): array
     {
         return $this->cachedList('leaves:mine', fn (): array => $this->biotime()->getLeaveReader()->requestsOf((int) $this->identity()->employeeId()));
+    }
+
+    /**
+     * The leave types (ZKBioTime pay codes of the leave kind) for Request Leave (1.3.20). The same
+     * for everyone; cached with the employee's other lists.
+     *
+     * @return list<array{id: int, name: string}>
+     *
+     * @throws DbException
+     */
+    public function leaveTypes(): array
+    {
+        return $this->cachedList('leaves:types', fn (): array => $this->biotime()->getLeaveReader()->leaveTypes());
+    }
+
+    /**
+     * What the employee typed in a request that was refused (LeaveController::request()), once:
+     * the form shows it again so nothing has to be typed twice.
+     *
+     * @return array<string, string>
+     */
+    public function takeRequestForm(): array
+    {
+        $app  = \Joomla\CMS\Factory::getApplication();
+        $form = $app->getUserState(self::REQUEST_FORM_STATE, []);
+        $app->setUserState(self::REQUEST_FORM_STATE, null);
+
+        return \is_array($form) ? array_map('strval', array_filter($form, 'is_scalar')) : [];
     }
 }

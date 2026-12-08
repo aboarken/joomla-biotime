@@ -72,7 +72,16 @@ INSERT INTO iclock_transaction (emp_code, punch_time, punch_state, verify_type, 
   ('E1', '2026-11-02 15:05:00+03', '1', 1, 'Main Gate', 'HQ', 1),
   ('E1', '2026-11-03 07:31:00+03', '0', 15, 'Main Gate', 'HQ', 1),
   ('E2', '2026-11-02 07:00:00+03', '0', 1, 'Main Gate', 'HQ', 2),
-  ('E1', '2026-10-31 23:59:00+03', '0', 1, 'Main Gate', 'HQ', 1);
+  ('E1', '2026-10-31 23:59:00+03', '0', 1, 'Main Gate', 'HQ', 1),
+  -- Bob on his leave day 24 November (request 500, 1.3.20): arrived (pressed twice), left, came
+  -- back, went home; and one punch on each side of that day, which are not that leave's.
+  ('E2', '2026-11-24 07:25:10+03', '0', 1, 'Main Gate', 'HQ', 2),
+  ('E2', '2026-11-24 07:25:40+03', '0', 1, 'Main Gate', 'HQ', 2),
+  ('E2', '2026-11-24 10:05:00+03', '1', 1, 'Main Gate', 'HQ', 2),
+  ('E2', '2026-11-24 12:40:00+03', '0', 1, 'Main Gate', 'HQ', 2),
+  ('E2', '2026-11-24 15:30:00+03', '1', 1, 'Main Gate', 'HQ', 2),
+  ('E2', '2026-11-23 23:50:00+03', '0', 1, 'Main Gate', 'HQ', 2),
+  ('E2', '2026-11-26 00:05:00+03', '0', 1, 'Main Gate', 'HQ', 2);
 INSERT INTO att_payloadovertime VALUES ('ot-1', 1800);
 -- Durations in seconds (480 min = 28800 s), as the unit check expects; late 12 min, early 25 min.
 INSERT INTO att_payloadbase (uuid, att_date, check_in, check_out, duration, clock_in, clock_out, total_worked, late, early_leave, absent, leave, day_off, emp_id, overtime_id, timetable_id) VALUES
@@ -125,8 +134,22 @@ CREATE TABLE workflow_nodeinstance (id integer PRIMARY KEY, node_name varchar(10
   workflow_instance_id integer, workflow_node_id integer);
 CREATE TABLE workflow_workflownode_approver (id integer PRIMARY KEY, workflownode_id integer NOT NULL, workflowrole_id integer NOT NULL);
 CREATE TABLE personnel_employee_flow_role (id integer PRIMARY KEY, employee_id integer NOT NULL, workflowrole_id integer NOT NULL);
+-- The approval workflows and their steps (1.3.20, Request Leave), columns as on a ZKBioTime 9.5 server.
+CREATE TABLE workflow_workflowengine (id integer PRIMARY KEY, workflow_code varchar(50), workflow_name varchar(100), start_date date, end_date date,
+  description text, workflow_type smallint, is_leave boolean NOT NULL, applicant_position_id integer, company_id integer, content_type_id integer,
+  departments_id integer, leave_type_id integer);
+CREATE TABLE workflow_workflownode (id integer PRIMARY KEY, node_name varchar(100) NOT NULL, order_id integer NOT NULL, approver_by_overall boolean,
+  notify_by_overall boolean, from_day integer, to_day integer, workflow_engine_id integer);
 
-INSERT INTO att_paycode VALUES (30, 'AL', 'Annual Leave', 2), (31, 'SL', 'Sick Leave', 2);
+-- Leave types are code type 3 on ZKBioTime 9.5 (overtime codes such as Normal OT are 2).
+INSERT INTO att_paycode VALUES (30, 'AL', 'Annual Leave', 3), (31, 'SL', 'Sick Leave', 3), (5, 'NOT', 'Normal OT', 2);
+-- Workflow 9: Annual Leave for Bob's department (11), two steps (node 900, then 901). Workflow 8: the
+-- same department, but for Manual Log (not a leave workflow). Workflow 7: Sick Leave, every department, expired.
+INSERT INTO workflow_workflowengine VALUES
+  (7, 'SL', 'Sick Leave - old', '2025-09-01', '2026-08-31', '', 1, true, NULL, 1, 82, NULL, 31),
+  (8, 'ML', 'Manual Log - HR', '2026-09-01', '2036-08-31', '', 1, false, NULL, 1, 77, 11, 30),
+  (9, 'AL-HR', 'Annual Leave - HR', '2026-09-01', '2036-08-31', '', 1, true, NULL, 1, 82, 11, 30);
+INSERT INTO workflow_workflownode VALUES (900, '0', 1, false, false, 0, 0, 9), (901, '1', 2, false, false, 0, 0, 9), (902, '0', 1, false, false, 0, 0, 7);
 -- Stage 1 (node 900) is approved by role 100, held by Alice; stage 2 (node 901) by role 101, held by nobody.
 INSERT INTO personnel_employee_flow_role VALUES (1, 1, 100);
 INSERT INTO workflow_workflownode_approver VALUES (1, 900, 100), (2, 901, 101);
@@ -159,6 +182,14 @@ INSERT INTO workflow_nodeinstance VALUES
   (8, 'Head of Department', 1, 3, '2026-11-06 07:00+00', 'No cover', false, false, 1, 504, 900),
   -- As on a real server: an approved request whose stage row is still active, without a time (status 7).
   (9, 'Head of Department', 1, 7, NULL, NULL, true, false, NULL, 505, 900);
+
+-- Ids from sequences, as Django creates them (a request made in the portal takes the next one).
+CREATE SEQUENCE workflow_workflowinstance_id_seq OWNED BY workflow_workflowinstance.id;
+ALTER TABLE workflow_workflowinstance ALTER COLUMN id SET DEFAULT nextval('workflow_workflowinstance_id_seq');
+SELECT setval('workflow_workflowinstance_id_seq', 1000);
+CREATE SEQUENCE workflow_nodeinstance_id_seq OWNED BY workflow_nodeinstance.id;
+ALTER TABLE workflow_nodeinstance ALTER COLUMN id SET DEFAULT nextval('workflow_nodeinstance_id_seq');
+SELECT setval('workflow_nodeinstance_id_seq', 1000);
 
 -- Foreign keys as on a real ZKBioTime server (Find Tables, 1.3.0): a leave is a workflow instance
 -- (att_leave.workflowinstance_ptr_id), and each approval stage belongs to one.

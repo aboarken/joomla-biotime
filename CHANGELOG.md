@@ -3,6 +3,17 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.20] - 2026-12-08
+
+### Added
+- **Request Leave on My Leaves.** New setting *Integration Settings → ZKBioTime Database → Request Leave in the portal* (off by default). On: My Leaves shows a **Request Leave** panel (closed until opened): leave type (ZKBioTime's leave pay codes), From and To date, or one date with From and To time for part of a day, and a reason. The request is added to ZKBioTime as one made there: the request (pending), its leave and one approval stage per step of the matching leave workflow (*Is Leave*; by leave type, department and position, valid on the first day; the most specific wins), the first stage waiting, so it appears on the approvers' My Approvals and in ZKBioTime at once. Days: whole days count working days only (the portal's weekend days do not); part of a day is its hours over an 8-hour day (2 hours = 0.25). Refused, with nothing added, when it overlaps a pending or approved request, has no working day, is longer than 60 days, or starts more than 90 days ago or a year ahead; the form then keeps what was typed. One transaction, recorded in the audit log (request id and number of stages only), at most 10 requests an hour per user. Needs SELECT on `workflow_workflowengine` and `workflow_workflownode`, INSERT on the written columns of `workflow_workflowinstance`, `att_leave` and `workflow_nodeinstance`, and USAGE on their two id sequences (docs/DATABASE.md, *Request Leave*). No attachments; ZKBioTime's notifications are not sent.
+
+- **Left and Back on My Leaves and My Approvals.** A new column shows, from the employee's punches on the leave's day, when they **left** and **came back**: the day's first punch (arriving) and last punch (going home) are not counted; of the punches in between, the one nearest the leave's start is when they left and the next one when they came back. For a leave at the start of the day, the first punch is when they came; for an early leave to the end of the day, the last punch is when they left. Badges show **Left … min early**, **Back … min late**, **No punch on leaving** and **No punch on return**; under them, all that day's punches. Whole-day leaves show **Punched on a leave day** with the punches when there are any. Approvers see it before they decide. Read from `iclock_transaction` (already granted), in the server's time zone; a double press in the same minute counts once.
+
+### Changed
+- **My Leaves: Cancel request looks cleaner.** A small red "× Cancel request" under the request; opened, a tinted box asks *Cancel this leave request? This cannot be undone.* with the remark and **Yes, cancel request** on one line and **Keep request** in its corner to close it (no script; phones and dark mode too).
+- **My Leaves and My Approvals: the Days column is now Duration**, in words: **1 day**, **5 days** for whole days, and the hours for part of a day: **5 hours**, **2 h 30 min**, **45 min** (from the leave's From and To times; before, ZKBioTime's fraction such as 0.31).
+
 ## [1.3.19] - 2026-12-08
 
 ### Added

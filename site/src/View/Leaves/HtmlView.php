@@ -19,7 +19,7 @@ use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 
 /**
  * My Leaves (1.1.0): the employee's own leave requests from ZKBioTime, newest first, with the
- * status and every approval stage. Read only.
+ * status and every approval stage. 1.3.19: Cancel; 1.3.20: Request Leave (when turned on).
  */
 final class HtmlView extends BaseHtmlView
 {
@@ -27,6 +27,18 @@ final class HtmlView extends BaseHtmlView
 
     /** @var list<array<string, mixed>> */
     public array $requests = [];
+
+    /** Request Leave (1.3.20): on when the administrator turned it on. */
+    public bool $leaveRequests = false;
+
+    /** @var list<array{id: int, name: string}> The leave types an employee may choose (Request Leave). */
+    public array $leaveTypes = [];
+
+    /** Today (Y-m-d) in the ZKBioTime server's time zone: the month the date pickers open at. */
+    public string $today = '';
+
+    /** @var array<string, string> What the employee typed in a request ZKBioTime refused (the form shows it again). */
+    public array $requestForm = [];
 
     /** Why nothing can be shown ('' when it can): 'notgranted' or a database error kind. */
     public string $problem = '';
@@ -46,7 +58,19 @@ final class HtmlView extends BaseHtmlView
         }
 
         $this->preparePage($model, 'leaves', 'COM_BIOTIME_LEAVES_TITLE');
-        $this->prepareLeaveActions($model);
+        $this->leaveRequests = $this->problem === '' && $model->settings()->leaveRequests();
+        $this->prepareLeaveActions($model, $this->leaveRequests);
+
+        if ($this->leaveRequests) {
+            $this->requestForm = $model->takeRequestForm();
+            $this->today       = $model->attendance()->today();
+
+            try {
+                $this->leaveTypes = $model->leaveTypes();
+            } catch (DbException $e) {
+                $model->logger()->warning('My Leaves: leave types could not be read (' . $e->getKind() . ')');
+            }
+        }
         $model->logPage('leaves', 'requests=' . \count($this->requests));
 
         parent::display($tpl);
