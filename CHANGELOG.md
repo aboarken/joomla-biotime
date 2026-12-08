@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.18] - 2026-12-08
+
+### Fixed
+- **Overtime showed the worked time** (1.3.17). 1.3.17 counted every pay code with "OT" in its name or symbol as overtime, which also caught a code holding the day's worked time, so Overtime equalled Worked Time. Overtime now comes only from the pay codes named in the new setting **Integration Settings → Overtime pay codes**, matched exactly by name or symbol (ignoring case). Default: **Normal OT**; add others separated by commas (e.g. `Normal OT, Weekend OT, Holiday OT`). Changing the setting empties the portal's cache, and the cache version is raised so months cached by 1.3.17 are read again.
+
 ## [1.3.17] - 2026-12-08
 
 ### Fixed

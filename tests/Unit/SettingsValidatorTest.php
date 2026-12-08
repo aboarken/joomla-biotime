@@ -284,6 +284,19 @@ final class SettingsValidatorTest extends TestCase
         self::assertSame('d-m-Y', (new Settings())->dateFormat());
     }
 
+    public function testOvertimePayCodesAreCleanedAndNormalOtByDefault(): void
+    {
+        $settings = new Settings();
+        $save     = fn (array $input): string => $this->validator()->validate($this->input($input), $settings)['overtime_codes'];
+
+        self::assertSame(['Normal OT'], $settings->overtimeCodes(), 'default');
+        self::assertSame('Normal OT', $save([]));
+        self::assertSame('Normal OT, Weekend OT', $save(['overtime_codes' => ' Normal OT ,, Weekend OT, normal ot ']));
+        self::assertSame('', $save(['overtime_codes' => '']), 'none: no overtime');
+        self::assertSame('NOT', $save(['overtime_codes' => "N\x00OT"]), 'control characters removed');
+        self::assertSame(['Normal OT', 'Holiday OT'], (new Settings(['overtime_codes' => 'Normal OT, Holiday OT']))->overtimeCodes());
+    }
+
     public function testDarkModeIsSavedOnlyAsAKnownChoice(): void
     {
         $settings = new Settings();

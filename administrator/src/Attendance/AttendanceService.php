@@ -61,9 +61,10 @@ final class AttendanceService
      * Part of every database cache key. Raised whenever the rows read from the database change
      * shape (0.6.3: late-in and early-out from ZKBioTime 9.5's pay codes), so an update never shows
      * months cached by an older version (past months are kept a day). 5 (1.3.7): every leave pay
-     * code is recognised, whatever its name.
+     * code is recognised, whatever its name. 7 (1.3.18): overtime only from the overtime pay codes
+     * of the settings (1.3.17 also counted codes holding the worked time).
      */
-    public const CACHE_VERSION = 6;
+    public const CACHE_VERSION = 7;
 
     /** The first year the portal offers (year lists, month navigation). */
     public const FIRST_YEAR = 2025;

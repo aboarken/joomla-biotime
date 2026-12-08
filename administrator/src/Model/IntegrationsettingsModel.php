@@ -95,7 +95,7 @@ final class IntegrationsettingsModel extends FormModel
         // Cached months were read from the old server, or shaped by the old time zone or unit
         // (1.3.8): they are dropped, so nobody is shown them for up to a day (and a week more while
         // a page updates).
-        if (array_intersect($changed, ['db_engine', 'db_host', 'db_port', 'db_name', 'db_connect_via', 'server_timezone', 'db_duration_unit']) !== []) {
+        if (array_intersect($changed, ['db_engine', 'db_host', 'db_port', 'db_name', 'db_connect_via', 'server_timezone', 'db_duration_unit', 'overtime_codes']) !== []) {
             try {
                 $db = Factory::getContainer()->get(DatabaseInterface::class);
                 $db->setQuery($db->createQuery()->delete($db->quoteName('#__biotime_cache')))->execute();

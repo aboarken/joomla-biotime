@@ -46,19 +46,26 @@ final class AttendanceReader
     ];
 
     /**
-     * Overtime pay codes (1.3.17): ZKBioTime 9.5 puts a day's overtime in pay codes such as
-     * "Normal OT", "Weekend OT", "Holiday OT" or "OT1", not in att_payloadovertime. Recognised by
-     * the word "OT" or "Overtime" in the name (any case), the Arabic "إضافي" (as in "عمل إضافي"), or a
-     * symbol such as OT, NOT, WOT, OT1. Their minutes add up to the day's overtime.
+     * Is this pay code overtime? 1.3.18: only the codes named in Integration Settings (Overtime pay
+     * codes, "Normal OT" by default), by name or symbol, exactly, ignoring case. 1.3.17 took any
+     * code with "OT" in its name or symbol, which also caught codes holding the worked time.
+     *
+     * @param list<string> $codes
      */
-    public static function isOvertimeCode(mixed $symbol, mixed $name): bool
+    public static function isOvertimeCode(mixed $symbol, mixed $name, array $codes): bool
     {
-        $name   = trim((string) $name);
-        $symbol = trim((string) $symbol);
+        $symbol = mb_strtolower(trim((string) $symbol));
+        $name   = mb_strtolower(trim((string) $name));
 
-        return preg_match('/(?<![\p{L}\p{N}])(?:ot|overtime|over\s*time)(?![\p{L}])/iu', $name) === 1
-            || str_contains($name, 'إضافي')
-            || preg_match('/^[A-Z]{0,2}OT\d*$/i', $symbol) === 1;
+        foreach ($codes as $code) {
+            $code = mb_strtolower(trim($code));
+
+            if ($code !== '' && ($code === $name || $code === $symbol)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** The attendance code holding the worked time of a calculated day (att_payloadattcode). */
@@ -93,7 +100,9 @@ final class AttendanceReader
     public function __construct(
         private readonly \Closure $connect,
         private readonly string $timezone,
-        private readonly string $unit = 'auto'
+        private readonly string $unit = 'auto',
+        /** @var list<string> ZKBioTime's overtime pay codes (Settings::overtimeCodes(), 1.3.18) */
+        private readonly array $overtimeCodes = ['Normal OT']
     ) {
         // A named zone PHP knows, aliases included (1.3.8: the list of identifiers has no aliases
         // such as Asia/Calcutta, which the service provider passes on since 1.3.7).
@@ -359,8 +368,8 @@ final class AttendanceReader
                 $matches(self::PAY_CODES['holiday'], $r['symbol'], $r['name']) => $d['holiday'] ??= 'Holiday',
                 $matches(self::PAY_CODES['weekend'], $r['symbol'], $r['name']) => $d['off'] = true,
                 $matches(self::PAY_CODES['regular'], $r['symbol'], $r['name']) => null,
-                // 1.3.17: overtime ("Normal OT", …) is overtime, not a leave type.
-                self::isOvertimeCode($r['symbol'], $r['name'])                   => $d['overtime'] = ($d['overtime'] ?? 0) + $minutes,
+                // Overtime ("Normal OT", 1.3.17; only the codes of the settings, 1.3.18), not leave.
+                self::isOvertimeCode($r['symbol'], $r['name'], $this->overtimeCodes) => $d['overtime'] = ($d['overtime'] ?? 0) + $minutes,
                 // Any other pay code with time is a leave type defined in ZKBioTime, whatever its
                 // name or language (1.3.7 audit: only names containing the English word "leave" were
                 // recognised, so e.g. "إجازة سنوية" showed as Absent). Used only on days without punches.
