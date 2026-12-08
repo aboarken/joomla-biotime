@@ -3,7 +3,8 @@
 /**
  * A leave request's details (1.3.21), opened from its ID on My Leaves and My Approvals: when the
  * employee left and came back (with that day's punches), when it was applied for, the reason, the
- * attachment's name and the remark the request was decided with.
+ * attachment's name (a PDF sent with Request Leave is a download, 1.3.21) and the remark the
+ * request was decided with.
  *
  * @license GNU General Public License version 2 or later
  */
@@ -12,6 +13,7 @@
 
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
+use Joomla\CMS\Router\Route;
 
 /** @var array{request: array<string, mixed>, f: \BiotimePortal\Component\Biotime\Administrator\Support\Formatter, id: string} $displayData */
 $r  = $displayData['request'];
@@ -34,7 +36,16 @@ $at = static fn (?string $t): string => $t === null ? '—' : $f->date(substr($t
     </div>
     <div class="bt-leave-detail">
         <dt><?php echo Text::_('COM_BIOTIME_LEAVE_ATTACHMENT'); ?></dt>
-        <dd><?php echo ($r['attachment'] ?? null) !== null ? '<span class="bt-attachment">' . $e($r['attachment']) . '</span>' : '—'; ?></dd>
+        <dd>
+            <?php if (($r['attachment'] ?? null) === null) : ?>
+                —
+            <?php elseif (!empty($r['portal_file'])) : ?>
+                <a class="bt-attachment-link" href="<?php echo $e(Route::_('index.php?option=com_biotime&task=leave.attachment&id=' . (int) $r['id'])); ?>"
+                   download aria-label="<?php echo $e(Text::sprintf('COM_BIOTIME_LEAVE_ATTACHMENT_DOWNLOAD', $r['attachment'])); ?>"><?php echo $e($r['attachment']); ?></a>
+            <?php else : ?>
+                <span class="bt-attachment"><?php echo $e($r['attachment']); ?></span>
+            <?php endif; ?>
+        </dd>
     </div>
     <?php if (($r['remark'] ?? null) !== null) : ?>
         <div class="bt-leave-detail bt-leave-detail--wide">

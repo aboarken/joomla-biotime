@@ -86,6 +86,24 @@ final class LeaveReaderTest extends TestCase
         self::assertSame('No cover', $decided[1]['decision']['remark']);
     }
 
+    /** 1.3.21: the portal's attachment, only for the employee who sent the request and its approvers. */
+    public function testAnAttachmentIsOnlyForTheEmployeeAndTheApprovers(): void
+    {
+        $reader = $this->real();
+
+        self::assertSame('trip-booking.pdf', $reader->attachmentFor(503, 2), 'Bob\'s own request');
+        self::assertSame('trip-booking.pdf', $reader->attachmentFor(503, 1), 'Alice: a stage sent to her');
+        self::assertSame('doctor-note.pdf', $reader->attachmentFor(502, 1), 'Alice\'s own request');
+        self::assertNull($reader->attachmentFor(502, 2), 'Bob neither sent nor approves it');
+        self::assertNull($reader->attachmentFor(500, 2), 'ZKBioTime keeps its own files');
+        self::assertNull($reader->attachmentFor(501, 2), 'no attachment');
+        self::assertNull($reader->attachmentFor(9999, 2));
+
+        $bob = array_column($reader->requestsOf(2), null, 'id');
+        self::assertSame(['trip-booking.pdf', true], [$bob[503]['attachment'], $bob[503]['portal_file']]);
+        self::assertSame(['ticket.pdf', false], [$bob[500]['attachment'], $bob[500]['portal_file']]);
+    }
+
     public function testWithoutTheGrantTheErrorSaysSo(): void
     {
         $q      = new CatalogueQuery('pgsql', ['FROM att_leave' => static fn (): array => throw new DbException(DbException::QUERY, 'permission denied for table att_leave')]);

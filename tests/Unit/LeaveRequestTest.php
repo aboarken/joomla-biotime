@@ -23,13 +23,14 @@ final class LeaveRequestTest extends TestCase
         return LeaveRequest::from($type, $from, $to ?? $from, $fromTime, $toTime, $reason, new \DateTimeZone('Asia/Riyadh'), [5, 6], '2026-12-08');
     }
 
-    public function testWholeDaysRunFromMidnightToTheLastMinuteAndCountWorkingDaysOnly(): void
+    public function testWholeDaysRunFromMidnightToTheLastMinuteAndCountCalendarDays(): void
     {
-        // Sunday 13 to Saturday 19 December: five working days.
+        // Sunday 13 to Saturday 19 December: seven days, weekend included, as ZKBioTime counts.
         $leave = self::from('13-12-2026', '19-12-2026');
         self::assertSame('2026-12-13 00:00:00+03:00', $leave->start->format('Y-m-d H:i:sP'));
         self::assertSame('2026-12-19 23:59:00+03:00', $leave->end->format('Y-m-d H:i:sP'));
-        self::assertSame(5.0, $leave->days);
+        self::assertSame(7.0, $leave->days);
+        self::assertSame(2.0, self::from('10-12-2026', '11-12-2026')->days, 'Thursday and Friday: a weekend day counts too');
         self::assertFalse($leave->partDay);
 
         // To the same as From: one day.

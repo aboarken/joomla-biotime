@@ -156,7 +156,8 @@ INSERT INTO workflow_workflownode_approver VALUES (1, 900, 100), (2, 901, 101);
 -- 500: Bob, Annual Leave, waiting at stage 1 (Alice). 501: Bob, Sick Leave, approved by Alice at
 -- both stages. 502: Alice's own request at stage 1 (she does not approve her own). 503: Bob,
 -- stage 2 sent to Alice (targeted). 504: Bob, rejected by Alice at stage 1. 505: Bob, approved as
--- a whole, its stage row left active (it is not waiting).
+-- a whole, its stage row left active (it is not waiting). 502 and 503 have a PDF sent with the
+-- portal's Request Leave (1.3.21: "portal/<name>"), 500 one ZKBioTime keeps itself.
 INSERT INTO workflow_workflowinstance VALUES
   (500, NULL, 1, NULL, NULL, NULL, 2, 1),
   (501, '2026-11-03 09:00+00', 2, 'OK', NULL, NULL, 2, 1),
@@ -167,8 +168,8 @@ INSERT INTO workflow_workflowinstance VALUES
 INSERT INTO att_leave VALUES
   (500, '2026-11-24 05:00+00', '2026-11-24 13:00+00', 'Family <b>event</b>', '2026-11-10 06:30+00', 'att/leave/2026/11/ticket.pdf', 1, 30),
   (501, '2026-11-04 05:00+00', '2026-11-05 13:00+00', 'Flu', '2026-11-02 05:00+00', NULL, 2, 31),
-  (502, '2026-12-01 05:00+00', '2026-12-01 13:00+00', NULL, '2026-11-12 08:00+00', NULL, 1, 30),
-  (503, '2026-12-10 05:00+00', '2026-12-11 13:00+00', 'Trip', '2026-11-08 08:00+00', NULL, 2, 30),
+  (502, '2026-12-01 05:00+00', '2026-12-01 13:00+00', NULL, '2026-11-12 08:00+00', 'portal/doctor-note.pdf', 1, 30),
+  (503, '2026-12-10 05:00+00', '2026-12-11 13:00+00', 'Trip', '2026-11-08 08:00+00', 'portal/trip-booking.pdf', 2, 30),
   (504, '2026-11-20 05:00+00', '2026-11-20 13:00+00', NULL, '2026-11-05 08:00+00', NULL, 1, 30),
   (505, '2026-11-25 05:00+00', '2026-11-25 13:00+00', NULL, '2026-11-01 08:00+00', NULL, 1, 31);
 INSERT INTO workflow_nodeinstance VALUES

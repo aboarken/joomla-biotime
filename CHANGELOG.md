@@ -9,8 +9,13 @@ Versions follow the component manifest (`biotime.xml`) and use [Semantic Version
 - **Leave ID and Approval ID columns.** My Leaves starts with the **Leave ID** (ZKBioTime's request number, e.g. #811); My Approvals (waiting and decided) with the **Approval ID** (the approval stage the approver decides or decided) and the **Leave ID**.
 - **The Leave ID opens the request's details** in the row under it: **Punches** (when the employee left and came back, with that day's punches), applied on, reason, attachment and the decision remark. A red dot on the ID shows that the punches need a look (left early, back late, a missing punch, or punches on a whole leave day). Without JavaScript the details are always shown.
 
+- **Request Leave: a PDF attachment (optional).** The employee can attach one PDF (the name ends in .pdf and the file is a PDF; at most 1 MB). Its name is made plain: lower case, each run of spaces or other characters becomes one "-" (`Ahmad Moussa -- 234.pdf` → `ahmad-moussa-234.pdf`; a name already taken gets `-2`, `-3`). It is kept in the new setting *Integration Settings → ZKBioTime Database → Attachments folder* (default `files/attendance`, under the Joomla site), which the portal makes and closes to the web (`.htaccess`, `web.config`, `index.html`). ZKBioTime's `att_leave.attachment` holds `portal/<name>`. The file is a download in the request's details (Leave ID), only for the employee who sent it and the request's approvers, recorded in the audit log (request id only). If the request is refused, the file is deleted again.
+- **Request Leave: Whole day or Specific time.** A choice on the form: **Whole day** asks for the From and To date (00:00 on the first day to 23:59 on the last, as ZKBioTime stores whole days); **Specific time** asks for one date with the From and To time, both required. The other choice's fields are hidden.
+
 ### Changed
 - **Left and Back is now called Punches**, and moved with Applied, Reason and Attachment into the details, so the tables are narrower (fewer columns to scroll on phones).
+- **Request Leave: every field is required** (leave type, dates or date and times, reason); only the attachment is optional.
+- **Request Leave counts calendar days, as ZKBioTime does.** A whole-day request's days now include the weekend days in between (12 July – 1 August = 21, as ZKBioTime stored its own requests); 1.3.20 counted working days only. A request of weekend days only is still refused.
 
 ## [1.3.20] - 2026-12-08
 

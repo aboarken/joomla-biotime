@@ -297,6 +297,19 @@ final class SettingsValidatorTest extends TestCase
         self::assertSame(['Normal OT', 'Holiday OT'], (new Settings(['overtime_codes' => 'Normal OT, Holiday OT']))->overtimeCodes());
     }
 
+    public function testTheAttachmentsFolderIsASafeFolderUnderTheSite(): void
+    {
+        $settings = new Settings([]);
+        $save     = fn (array $input): string => $this->validator()->validate($this->input($input), $settings)['attachment_folder'];
+
+        self::assertSame('files/attendance', $save([]), 'the default');
+        self::assertSame('files/attendance', $save(['attachment_folder' => '']));
+        self::assertSame('hr/leave', $save(['attachment_folder' => '\\hr\\leave\\']));
+        self::assertContains('COM_BIOTIME_SETTINGS_ERR_ATTACHMENT_FOLDER', $this->errors(['attachment_folder' => '../outside']));
+        self::assertContains('COM_BIOTIME_SETTINGS_ERR_ATTACHMENT_FOLDER', $this->errors(['attachment_folder' => 'administrator/files']));
+        self::assertSame('files/attendance', (new Settings(['attachment_folder' => '../x']))->attachmentFolder(), 'a stored unsafe folder is never used');
+    }
+
     public function testDarkModeIsSavedOnlyAsAKnownChoice(): void
     {
         $settings = new Settings();

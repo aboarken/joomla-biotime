@@ -6,6 +6,7 @@
 
 \defined('_JEXEC') or die;
 
+use BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachment;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveReader;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveRequest;
 use BiotimePortal\Component\Biotime\Site\View\Ui;
@@ -21,6 +22,7 @@ use Joomla\CMS\Layout\LayoutHelper;
  * Cancel on a pending request no stage has decided yet. 1.3.20: with Request Leave on, the
  * Request Leave panel (closed until opened, or open again with what was typed when ZKBioTime
  * refused it): leave type, From and To date, From and To time (part of a day), reason.
+ * 1.3.21: Whole days or Specific time, every field required, an optional PDF attachment.
  */
 
 $f    = $this->f;
@@ -29,7 +31,12 @@ $at   = static fn (?string $t): string => $t === null ? '—' : $f->date(substr(
 $days = static fn (?float $d): string => $d === null ? '—' : rtrim(rtrim(number_format($d, 2, '.', ''), '0'), '.');
 
 $typed     = $this->requestForm;
-$dateField = function (string $id, string $name) use ($e, $f, $typed): string {
+// Whole days (From and To date) or a specific time (one date, both times), 1.3.21: the fields of
+// the other choice are hidden and not sent (leaves.js switches them; the page opens on the last one).
+$span      = ($typed['span'] ?? 'days') === 'time' ? 'time' : 'days';
+$only      = static fn (string $for): string => ' data-bt-span="' . $for . '"' . ($for !== $span ? ' hidden' : '');
+$off       = static fn (string $for): string => $for !== $span ? ' disabled' : '';
+$dateField = function (string $id, string $name) use ($e, $f, $typed, $off): string {
     return '<input class="bt-input" type="text" id="' . $id . '" name="' . $name . '" autocomplete="off" maxlength="10" data-bt-datepicker'
         . ' pattern="\d{1,2}-\d{1,2}-\d{4}" placeholder="' . $e(Text::_('COM_BIOTIME_DATE_HINT')) . '"'
         . ' data-months="' . $e(implode(',', array_map([$f, 'monthName'], range(1, 12)))) . '"'
@@ -42,7 +49,7 @@ $dateField = function (string $id, string $name) use ($e, $f, $typed): string {
             'today'  => Text::_('COM_BIOTIME_DATE_TODAY'),
             'clear'  => Text::_('COM_BIOTIME_DATE_CLEAR'),
         ])) . '"'
-        . ($name === 'from' ? ' required' : '')
+        . ' required' . ($name === 'to' ? $off('days') : '')
         . ' value="' . $e($typed[$name] ?? '') . '">';
 };
 
@@ -83,7 +90,7 @@ $cards = [
                 <?php if ($this->leaveTypes === []) : ?>
                     <p class="bt-panel-body bt-empty"><?php echo Text::_('COM_BIOTIME_LEAVE_REQUEST_NO_TYPES'); ?></p>
                 <?php else : ?>
-                    <form class="bt-request-form" method="post" action="<?php echo $e($this->actionUrl); ?>">
+                    <form class="bt-request-form" method="post" enctype="multipart/form-data" action="<?php echo $e($this->actionUrl); ?>">
                         <div class="bt-request-grid">
                             <div class="bt-request-field bt-request-field--wide">
                                 <label class="bt-label" for="bt-request-type"><?php echo Text::_('COM_BIOTIME_LEAVE_TYPE'); ?></label>
@@ -94,28 +101,42 @@ $cards = [
                                     <?php endforeach; ?>
                                 </select>
                             </div>
-                            <div class="bt-request-field">
-                                <label class="bt-label" for="bt-request-from"><?php echo Text::_('COM_BIOTIME_DATE_FROM'); ?></label>
+                            <fieldset class="bt-request-field bt-request-field--wide bt-request-span">
+                                <legend class="bt-label"><?php echo Text::_('COM_BIOTIME_LEAVE_REQUEST_SPAN'); ?></legend>
+                                <div class="bt-segmented">
+                                    <label class="bt-segment"><input type="radio" name="span" value="days"<?php echo $span === 'days' ? ' checked' : ''; ?>> <span><?php echo Text::_('COM_BIOTIME_LEAVE_REQUEST_SPAN_DAYS'); ?></span></label>
+                                    <label class="bt-segment"><input type="radio" name="span" value="time"<?php echo $span === 'time' ? ' checked' : ''; ?>> <span><?php echo Text::_('COM_BIOTIME_LEAVE_REQUEST_SPAN_TIME'); ?></span></label>
+                                </div>
+                            </fieldset>
+                            <div class="bt-request-field bt-request-field--row">
+                                <label class="bt-label" for="bt-request-from"><span<?php echo $only('days'); ?>><?php echo Text::_('COM_BIOTIME_DATE_FROM'); ?></span><span<?php echo $only('time'); ?>><?php echo Text::_('COM_BIOTIME_LEAVE_REQUEST_DATE'); ?></span></label>
                                 <?php echo $dateField('bt-request-from', 'from'); ?>
                             </div>
-                            <div class="bt-request-field">
+                            <div class="bt-request-field"<?php echo $only('days'); ?>>
                                 <label class="bt-label" for="bt-request-to"><?php echo Text::_('COM_BIOTIME_DATE_TO'); ?></label>
                                 <?php echo $dateField('bt-request-to', 'to'); ?>
                             </div>
-                            <div class="bt-request-field">
+                            <div class="bt-request-field"<?php echo $only('time'); ?>>
                                 <label class="bt-label" for="bt-request-from-time"><?php echo Text::_('COM_BIOTIME_LEAVE_REQUEST_FROM_TIME'); ?></label>
-                                <input class="bt-input" type="time" id="bt-request-from-time" name="from_time" value="<?php echo $e($typed['from_time'] ?? ''); ?>">
+                                <input class="bt-input" type="time" id="bt-request-from-time" name="from_time" required<?php echo $off('time'); ?> value="<?php echo $e($typed['from_time'] ?? ''); ?>">
                             </div>
-                            <div class="bt-request-field">
+                            <div class="bt-request-field"<?php echo $only('time'); ?>>
                                 <label class="bt-label" for="bt-request-to-time"><?php echo Text::_('COM_BIOTIME_LEAVE_REQUEST_TO_TIME'); ?></label>
-                                <input class="bt-input" type="time" id="bt-request-to-time" name="to_time" value="<?php echo $e($typed['to_time'] ?? ''); ?>">
+                                <input class="bt-input" type="time" id="bt-request-to-time" name="to_time" required<?php echo $off('time'); ?> value="<?php echo $e($typed['to_time'] ?? ''); ?>">
                             </div>
                             <div class="bt-request-field bt-request-field--full">
                                 <label class="bt-label" for="bt-request-reason"><?php echo Text::_('COM_BIOTIME_LEAVE_REASON'); ?></label>
-                                <textarea class="bt-input" id="bt-request-reason" name="reason" rows="2" maxlength="<?php echo LeaveRequest::REASON_MAX; ?>"><?php echo $e($typed['reason'] ?? ''); ?></textarea>
+                                <textarea class="bt-input" id="bt-request-reason" name="reason" rows="2" required maxlength="<?php echo LeaveRequest::REASON_MAX; ?>"><?php echo $e($typed['reason'] ?? ''); ?></textarea>
+                            </div>
+                            <div class="bt-request-field bt-request-field--full">
+                                <label class="bt-label" for="bt-request-file"><?php echo Text::_('COM_BIOTIME_LEAVE_ATTACHMENT'); ?> <span class="bt-optional"><?php echo Text::_('COM_BIOTIME_LEAVE_REQUEST_OPTIONAL'); ?></span></label>
+                                <input class="bt-input bt-file" type="file" id="bt-request-file" name="attachment" accept=".pdf,application/pdf"
+                                       data-max="<?php echo LeaveAttachment::MAX_BYTES; ?>" data-bad-file="<?php echo $e(Text::_('COM_BIOTIME_LEAVE_ACTION_BAD_FILE')); ?>"
+                                       data-too-big="<?php echo $e(Text::_('COM_BIOTIME_LEAVE_ACTION_FILE_TOO_BIG')); ?>" aria-describedby="bt-request-file-hint">
+                                <p class="bt-request-hint" id="bt-request-file-hint"><?php echo Text::_($typed !== [] ? 'COM_BIOTIME_LEAVE_REQUEST_FILE_AGAIN' : 'COM_BIOTIME_LEAVE_REQUEST_FILE_HINT'); ?></p>
                             </div>
                         </div>
-                        <p class="bt-request-hint"><?php echo Text::_('COM_BIOTIME_LEAVE_REQUEST_HINT'); ?></p>
+                        <p class="bt-request-hint"><span<?php echo $only('days'); ?>><?php echo Text::_('COM_BIOTIME_LEAVE_REQUEST_HINT_DAYS'); ?></span><span<?php echo $only('time'); ?>><?php echo Text::_('COM_BIOTIME_LEAVE_REQUEST_HINT_TIME'); ?></span></p>
                         <div class="bt-request-actions">
                             <button type="submit" class="bt-btn" name="task" value="leave.request"><?php echo Text::_('COM_BIOTIME_LEAVE_REQUEST_SEND'); ?></button>
                         </div>

@@ -17,8 +17,9 @@ use BiotimePortal\Component\Biotime\Administrator\Attendance\DateRange;
  * ZKBioTime 9.5 stores (att_leave): start and end time in the ZKBioTime server's time zone, and
  * the days (leave_day).
  *
- *  - Whole days (no times): from 00:00 on the first day to 23:59 on the last; the days are the
- *    working days in between (the portal's weekend days do not count).
+ *  - Whole days (no times): from 00:00 on the first day to 23:59 on the last, as ZKBioTime stores
+ *    them; the days are calendar days, weekend days included, as ZKBioTime counts them (1.3.21).
+ *    Weekend days only are refused.
  *  - Part of a day (both times, one date): the hours divided by an 8-hour day, two decimals, as
  *    ZKBioTime stored 2 hours as 0.25 and 2½ hours as 0.31.
  */
@@ -100,13 +101,17 @@ final class LeaveRequest
             return new self($payCodeId, $from, $to, max(0.01, round($minutes / (self::DAY_HOURS * 60), 2)), $reason, true);
         }
 
-        $days = 0;
+        // Calendar days, weekend days included, as ZKBioTime counts them (1.3.21: its own requests
+        // on the server tested, e.g. 12 July – 1 August = 21). Only weekend days: refused.
+        $days    = 0;
+        $working = false;
 
         for ($d = $start; $d <= $end; $d = $d->modify('+1 day')) {
-            $days += \in_array((int) $d->format('N'), $weekend, true) ? 0 : 1;
+            $days++;
+            $working = $working || !\in_array((int) $d->format('N'), $weekend, true);
         }
 
-        if ($days === 0) {
+        if (!$working) {
             throw new LeaveActionException(LeaveActionException::NO_WORKING_DAY);
         }
 

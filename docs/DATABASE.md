@@ -161,17 +161,28 @@ workflow_nodeinstance FROM joomla_portal;` (and turn the setting off).
 
 How a request is made:
 - **Leave types:** the pay codes of the leave kind (`att_paycode.code_type` 3).
-- **Days** (`leave_day`): whole days run from 00:00 on the first day to 23:59 on the last and count
-  the working days (the portal's weekend days do not); part of a day is its hours over an 8-hour
-  day, as ZKBioTime stores it (2 hours = 0.25, 2½ hours = 0.31). At most 60 days, starting at
-  most 90 days ago and a year ahead.
+- **Whole day or Specific time** (1.3.21): a whole day runs from 00:00 on the first day to 23:59
+  on the last, as ZKBioTime stores its own whole-day requests; a specific time is one date with
+  both times. Every field is required except the attachment.
+- **Days** (`leave_day`): whole days count calendar days, weekend days included, as ZKBioTime
+  counts them (1.3.21; 1.3.20 counted working days only); weekend days only are refused. Part of a
+  day is its hours over an 8-hour day, as ZKBioTime stores it (2 hours = 0.25, 2½ hours = 0.31).
+  At most 60 days, starting at most 90 days ago and a year ahead.
+- **Attachment** (1.3.21, optional): one PDF of at most 1 MB, renamed plainly
+  (`Ahmad Moussa -- 234.pdf` → `ahmad-moussa-234.pdf`) and kept on the **Joomla** server in
+  *Integration Settings → Attachments folder* (default `files/attendance`), which the portal closes
+  to the web (`.htaccess` for Apache, `web.config` for IIS; on nginx add
+  `location ^~ /files/attendance/ { deny all; }` for that folder). `att_leave.attachment` holds
+  `portal/<name>`; the column was already in the INSERT grant above. The file is given only through
+  the portal, to the employee and the request's approvers. ZKBioTime's own screen shows the name
+  but cannot open the file, which is not on the ZKBioTime server.
 - **Refused** (nothing added) when it overlaps one of the employee's pending or approved requests.
 - **Stages:** from the leave workflow (*Workflow Builder*, **Is Leave** on) for that leave type
   (or every type), the employee's department (or every department) and position (or every
   position), valid on the leave's first day; the most specific one wins. A step limited to a
   number of days (from / to day) is used only for leaves of that length. Without a workflow the
   request has no stage, and an administrator decides it in ZKBioTime.
-- **Not in the portal:** attachments, and ZKBioTime's own notifications to the approvers. Check one
+- **Not in the portal:** ZKBioTime's own notifications to the approvers. Check one
   request in ZKBioTime (*Leave*, and its approval stages) before staff use it.
 
 **Already set up with "all tables"** (before 1.0.10)? Narrow it, as `postgres`:

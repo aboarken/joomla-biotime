@@ -10,6 +10,7 @@ namespace BiotimePortal\Component\Biotime\Site\Controller;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachment;
 use BiotimePortal\Component\Biotime\Administrator\Audit\AuditLogInterface;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbException;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveActionException;
@@ -84,22 +85,31 @@ final class LeaveController extends BaseController
         $audit   = $component->getAuditLog();
         $post    = $this->input->post;
         $service = $component->getAttendanceService();
+        // Whole days (From and To date) or a specific time (one date, From and To time), 1.3.21.
+        $span    = $post->getCmd('span', 'days') === 'time' ? 'time' : 'days';
         $typed   = [
+            'span'      => $span,
             'pay_code'  => (string) $post->getInt('pay_code', 0),
             'from'      => mb_substr($post->getString('from', ''), 0, 10),
-            'to'        => mb_substr($post->getString('to', ''), 0, 10),
-            'from_time' => mb_substr($post->getString('from_time', ''), 0, 5),
-            'to_time'   => mb_substr($post->getString('to_time', ''), 0, 5),
+            'to'        => $span === 'days' ? mb_substr($post->getString('to', ''), 0, 10) : '',
+            'from_time' => $span === 'time' ? mb_substr($post->getString('from_time', ''), 0, 5) : '',
+            'to_time'   => $span === 'time' ? mb_substr($post->getString('to_time', ''), 0, 5) : '',
             'reason'    => mb_substr($post->getString('reason', ''), 0, LeaveRequest::REASON_MAX),
         ];
         // Shown again on the form if the request is refused; cleared once it is added.
         $this->app->setUserState(LeavesModel::REQUEST_FORM_STATE, $typed);
 
         try {
+            // A specific time needs both times; whole days are 00:00 to 23:59 (no times).
+            if ($span === 'time' && ($typed['from_time'] === '' || $typed['to_time'] === '')) {
+                throw new LeaveActionException(LeaveActionException::REQUIRED);
+            }
+
             $leave = LeaveRequest::from(
                 (int) $typed['pay_code'],
                 $typed['from'],
-                $typed['to'],
+                // A specific time is on one date: To is From.
+                $span === 'time' ? $typed['from'] : $typed['to'],
                 $typed['from_time'],
                 $typed['to_time'],
                 $typed['reason'],
@@ -114,6 +124,16 @@ final class LeaveController extends BaseController
             return;
         }
 
+        // The PDF attached (optional, 1.3.21): checked before anything is sent.
+        try {
+            $file = $this->input->files->get('attachment', [], 'raw');
+            $pdf  = LeaveAttachment::fromUpload(\is_array($file) ? $file : []);
+        } catch (LeaveActionException $e) {
+            $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ACTION_' . strtoupper($e->getKind())), 'warning');
+
+            return;
+        }
+
         if (!$component->getRateLimiter()->allow($userId, $action, self::REQUESTS_PER_HOUR)) {
             $audit->record($userId, $action, AuditLogInterface::RESULT_DENIED, 'hourly limit');
             $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ACTION_LIMIT'), 'warning');
@@ -121,14 +141,31 @@ final class LeaveController extends BaseController
             return;
         }
 
+        $folder   = JPATH_ROOT . '/' . $component->getSettingsRepository()->load()->attachmentFolder();
+        $attached = '';
+
+        if ($pdf !== null) {
+            try {
+                $attached = $pdf->store($folder);
+            } catch (\RuntimeException $e) {
+                $audit->record($userId, $action, AuditLogInterface::RESULT_ERROR, 'attachment not saved');
+                $component->getLogger()->warning('Leave request: the attachment could not be saved in the attachments folder (' . $e->getMessage() . ')');
+                $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ATTACHMENT_NOT_SAVED'), 'error');
+
+                return;
+            }
+        }
+
         try {
-            $added = $component->getLeaveWriter()->submit((int) $identity->employeeId(), $leave);
+            $added = $component->getLeaveWriter()->submit((int) $identity->employeeId(), $leave, $attached);
         } catch (LeaveActionException $e) {
+            LeaveAttachment::remove($folder, $attached);
             $audit->record($userId, $action, AuditLogInterface::RESULT_DENIED, $e->getKind());
             $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ACTION_' . strtoupper($e->getKind())), 'warning');
 
             return;
         } catch (DbException $e) {
+            LeaveAttachment::remove($folder, $attached);
             $audit->record($userId, $action, AuditLogInterface::RESULT_ERROR, $e->getKind() . ($e->sqlState() !== '' ? ' ' . $e->sqlState() : ''));
             $component->getLogger()->warning('Leave request failed (' . $e->getKind() . ($e->sqlState() !== '' ? ', SQLSTATE ' . $e->sqlState() : '') . ')');
             $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ACTION_FAILED'), 'error');
@@ -137,11 +174,72 @@ final class LeaveController extends BaseController
         }
 
         $this->app->setUserState(LeavesModel::REQUEST_FORM_STATE, null);
-        $outcome = 'request ' . $added['id'] . ': requested, ' . $added['stages'] . ' stage(s)';
+        $outcome = 'request ' . $added['id'] . ': requested, ' . $added['stages'] . ' stage(s)' . ($attached !== '' ? ', with attachment' : '');
         $audit->record($userId, $action, AuditLogInterface::RESULT_OK, $outcome);
         $component->getLogger()->info('Leave action ' . $action . ', Joomla user ' . $userId . ': ' . $outcome);
         $this->forgetLists();
         $this->setMessage(Text::_($added['stages'] > 0 ? 'COM_BIOTIME_LEAVE_DONE_REQUESTED' : 'COM_BIOTIME_LEAVE_DONE_REQUESTED_NO_STAGE'), 'success');
+    }
+
+    /**
+     * A request's PDF attachment (1.3.21), as a download: only to the employee who sent it and its
+     * approvers (LeaveReader::attachmentFor()), from the attachments folder, which the web cannot
+     * open itself. Recorded in the audit log (the request id; no names).
+     */
+    public function attachment(): void
+    {
+        $this->noCache();
+
+        if (!$this->requireLogin()) {
+            return;
+        }
+
+        $user = $this->app->getIdentity();
+
+        if (!$user->authorise('zkb.leaves.view', 'com_biotime') && !$user->authorise('zkb.approvals.view', 'com_biotime')) {
+            throw new NotAllowed(Text::_('COM_BIOTIME_NOT_AUTHORISED'), 403);
+        }
+
+        $component = $this->biotime();
+        $requestId = $this->input->getInt('id', 0);
+
+        try {
+            $identity = $this->currentIdentity();
+        } catch (SourceException) {
+            throw new \RuntimeException(Text::_('COM_BIOTIME_LEAVE_ATTACHMENT_MISSING'), 404);
+        }
+
+        if (!$identity->isMatched()) {
+            throw new NotAllowed(Text::_('COM_BIOTIME_UNMATCHED'), 403);
+        }
+
+        try {
+            $name = $requestId > 0 ? $component->getLeaveReader()->attachmentFor($requestId, (int) $identity->employeeId()) : null;
+        } catch (DbException) {
+            $name = null;
+        }
+
+        $path = $name !== null ? JPATH_ROOT . '/' . $component->getSettingsRepository()->load()->attachmentFolder() . '/' . $name : '';
+
+        if ($name === null || !is_file($path)) {
+            // The same answer whether there is no such file or it is someone else's.
+            throw new \RuntimeException(Text::_('COM_BIOTIME_LEAVE_ATTACHMENT_MISSING'), 404);
+        }
+
+        $component->getAuditLog()->record((int) $user->id, 'leave.attachment', AuditLogInterface::RESULT_OK, 'request ' . $requestId);
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        $this->app->setHeader('Content-Type', 'application/pdf', true);
+        $this->app->setHeader('Content-Length', (string) filesize($path), true);
+        $this->app->setHeader('Content-Disposition', 'attachment; filename="' . $name . '"', true);
+        $this->app->setHeader('X-Content-Type-Options', 'nosniff', true);
+        $this->app->setHeader('Content-Security-Policy', "default-src 'none'; sandbox", true);
+        $this->app->sendHeaders();
+        readfile($path);
+        $this->app->close();
     }
 
     private function act(string $action, string $permission, string $view): void
