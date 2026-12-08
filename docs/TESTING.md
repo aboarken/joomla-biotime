@@ -64,6 +64,14 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.18 – Overtime only from the chosen pay codes
+
+1. After the update, My Dashboard / My Attendance for December: **Overtime** is the Normal OT time
+   only, no longer the same as **Worked Time** (compare with ZKBioTime's report for Normal OT).
+2. Integration Settings → Overtime pay codes: `Normal OT` by default. Add `Weekend OT` (or another
+   code) and save: its time is added to Overtime at once (the cache is emptied).
+3. Empty the field: Overtime shows nothing.
+
 ### 1.3.17 – Overtime from Normal OT
 
 1. An employee with overtime in ZKBioTime (pay code *Normal OT* on a calculated day): My Dashboard

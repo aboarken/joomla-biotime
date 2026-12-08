@@ -62,6 +62,8 @@
             <option value="minutes">COM_BIOTIME_SETTINGS_UNIT_MINUTES</option>
             <option value="seconds">COM_BIOTIME_SETTINGS_UNIT_SECONDS</option>
         </field>
+        <field name="overtime_codes" type="text" label="COM_BIOTIME_SETTINGS_OVERTIME_CODES" description="COM_BIOTIME_SETTINGS_OVERTIME_CODES_DESC"
+               default="Normal OT" hint="Normal OT" filter="string" size="40" maxlength="500" />
         <field name="connect_timeout" type="number" label="COM_BIOTIME_SETTINGS_CONNECT_TIMEOUT"
                description="COM_BIOTIME_SETTINGS_CONNECT_TIMEOUT_DESC" default="5" min="1" max="60" filter="integer" required="true" />
         <field name="timeout" type="number" label="COM_BIOTIME_SETTINGS_TIMEOUT"

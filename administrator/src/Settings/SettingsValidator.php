@@ -113,6 +113,9 @@ final class SettingsValidator
 
         $values['report_color'] = preg_match('/^#[0-9a-f]{6}$/', $color) ? $color : Settings::DEFAULTS['report_color'];
 
+        // Overtime pay codes (1.3.18): ZKBioTime's names or symbols, comma-separated; none = no overtime.
+        $values['overtime_codes'] = implode(', ', Settings::parseCodes(self::str($input['overtime_codes'] ?? Settings::DEFAULTS['overtime_codes'])));
+
         // Weekend days: ISO weekdays 1–7 (none is allowed: every day is then a working day).
         $weekend = $input['weekend_days'] ?? '';
         $weekend = \is_array($weekend) ? array_map(static fn ($v): string => \is_scalar($v) ? (string) $v : '', $weekend) : self::str($weekend);

@@ -177,7 +177,8 @@ return new class () implements ServiceProviderInterface {
                 return new AttendanceReader(
                     static fn (): Query => $c->get(Query::class),
                     $dbZone($zoneName),
-                    $c->get(SettingsRepository::class)->load()->dbDurationUnit()
+                    $c->get(SettingsRepository::class)->load()->dbDurationUnit(),
+                    $c->get(SettingsRepository::class)->load()->overtimeCodes()
                 );
             }
         );
