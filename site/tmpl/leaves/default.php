@@ -108,11 +108,11 @@ $cards = [
                                     <label class="bt-segment"><input type="radio" name="span" value="time"<?php echo $span === 'time' ? ' checked' : ''; ?>> <span><?php echo Text::_('COM_BIOTIME_LEAVE_REQUEST_SPAN_TIME'); ?></span></label>
                                 </div>
                             </fieldset>
-                            <div class="bt-request-field bt-request-field--row">
+                            <div class="bt-request-field bt-request-field--date">
                                 <label class="bt-label" for="bt-request-from"><span<?php echo $only('days'); ?>><?php echo Text::_('COM_BIOTIME_DATE_FROM'); ?></span><span<?php echo $only('time'); ?>><?php echo Text::_('COM_BIOTIME_LEAVE_REQUEST_DATE'); ?></span></label>
                                 <?php echo $dateField('bt-request-from', 'from'); ?>
                             </div>
-                            <div class="bt-request-field"<?php echo $only('days'); ?>>
+                            <div class="bt-request-field bt-request-field--date"<?php echo $only('days'); ?>>
                                 <label class="bt-label" for="bt-request-to"><?php echo Text::_('COM_BIOTIME_DATE_TO'); ?></label>
                                 <?php echo $dateField('bt-request-to', 'to'); ?>
                             </div>

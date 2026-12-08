@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.24] - 2026-12-08
+
+### Changed
+- **Request Leave: the form fills its width.** The fields are now in four equal columns with every row filled, no empty space on the right: **Leave type | Duration**, then **From | To** (Whole day) or **Date | From time | To time** (Specific time), then the reason and the attachment across the whole width. The Whole day / Specific time choice fills its half. Phones: two columns (From | To; for a specific time the date on its own row, then the two times).
+
 ## [1.3.23] - 2026-12-08
 
 ### Changed
