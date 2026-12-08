@@ -108,6 +108,12 @@ final class BiotimeComponent extends MVCComponent implements RouterServiceInterf
         return $this->service(\BiotimePortal\Component\Biotime\Administrator\Database\LeaveReader::class);
     }
 
+    /** Leave actions: approve, reject, cancel (1.3.19). */
+    public function getLeaveWriter(): \BiotimePortal\Component\Biotime\Administrator\Database\LeaveWriter
+    {
+        return $this->service(\BiotimePortal\Component\Biotime\Administrator\Database\LeaveWriter::class);
+    }
+
     /** Manager Dashboard: departments and employees (1.0.0). */
     public function getTeamReader(): \BiotimePortal\Component\Biotime\Administrator\Database\TeamReader
     {

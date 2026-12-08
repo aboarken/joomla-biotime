@@ -47,6 +47,12 @@ interface UserCacheInterface
      */
     public function allowStale(bool $allow): void;
 
+    /**
+     * Deletes this entry for every user (1.3.19): after a leave action, the lists it changed
+     * (My Leaves, My Approvals) are read again by everyone, not shown from an older copy.
+     */
+    public function forgetForAll(string $key): void;
+
     /** When the oldest entry past its time that get() returned was stored (Unix time); null if none. */
     public function staleSince(): ?int;
 }

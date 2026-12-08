@@ -62,6 +62,9 @@ final class Settings
         'db_duration_unit' => 'auto',
         // ZKBioTime's pay codes that hold overtime (1.3.18), names or symbols, comma-separated
         'overtime_codes'   => 'Normal OT',
+        // Leave actions in the portal (1.3.19): approve and reject in My Approvals, cancel in My
+        // Leaves. Off by default: it needs UPDATE grants on two ZKBioTime tables (docs/DATABASE.md).
+        'leave_actions'    => '0',
         // System
         'detailed_log'     => '1',
         'cache_minutes'    => '5',
@@ -223,6 +226,12 @@ final class Settings
         $format = strtr($this->get('date_format'), '/', '-');
 
         return \in_array($format, self::DATE_FORMATS, true) ? $format : 'd-m-Y';
+    }
+
+    /** Approve, reject and cancel leave requests in the portal (1.3.19); off by default. */
+    public function leaveActions(): bool
+    {
+        return $this->get('leave_actions') === '1' && $this->readsDatabase();
     }
 
     public function darkMode(): string

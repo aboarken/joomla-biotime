@@ -73,4 +73,28 @@ final class DbConnector
 
         return new Query($pdo, $config->engine, $reconnect);
     }
+
+    /**
+     * A new connection for one leave action (1.3.19, LeaveWriter): never kept open, read only by
+     * default like every portal connection (only the action's own transaction may write).
+     * PostgreSQL only.
+     *
+     * @throws DbException
+     */
+    public function connectForAction(DbConfig $config): \PDO
+    {
+        if ($config->engine !== DbConfig::ENGINE_PGSQL) {
+            throw new DbException(DbException::NOT_CONFIGURED, 'Leave actions need the PostgreSQL connection');
+        }
+
+        if (!($this->loaded)($config->extension())) {
+            throw new DbException(DbException::DRIVER_MISSING, 'PHP extension missing', $config->extension());
+        }
+
+        try {
+            return ($this->pdo)($config->dsn(), $config->user, $config->password(), $config->pdoOptions());
+        } catch (\PDOException $e) {
+            throw DbException::fromDriver($e, 'connect');
+        }
+    }
 }

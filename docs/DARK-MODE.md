@@ -50,6 +50,8 @@ borders and chart marks). Every pair passes.
 | Muted text on card | `#9ca3af` | `#1e2532` | 6.06:1 | 4.5:1 |
 | Button text on primary | `#ffffff` | `#2c5c99` | 6.78:1 | 4.5:1 |
 | Button text on primary hover | `#ffffff` | `#244d82` | 8.54:1 | 4.5:1 |
+| Approve button text (1.3.19, both modes) | `#ffffff` | `#15803d` | 5.02:1 | 4.5:1 |
+| Reject / Cancel button text (1.3.19, both modes) | `#ffffff` | `#b91c1c` | 6.47:1 | 4.5:1 |
 | Accent (links, focus, today) on card | `#93c5fd` | `#1e2532` | 8.53:1 | 4.5:1 |
 | Check-in on card | `#4ade80` | `#1e2532` | 8.82:1 | 4.5:1 |
 | Check-out on card | `#93b4fd` | `#1e2532` | 7.46:1 | 4.5:1 |

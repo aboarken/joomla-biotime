@@ -14,7 +14,8 @@ use Joomla\CMS\Layout\LayoutHelper;
 
 /*
  * My Leaves (1.1.0): cards (requests, pending, approved, rejected, approved days), then one row
- * per leave request from ZKBioTime with its approval stages. Read only.
+ * per leave request from ZKBioTime with its approval stages. 1.3.19: with leave actions on,
+ * Cancel on a pending request no stage has decided yet.
  */
 
 $f    = $this->f;
@@ -87,6 +88,11 @@ $cards = [
                                 <td><?php echo $e($r['reason'] ?? '—'); ?></td>
                                 <td><?php echo $r['attachment'] !== null ? '<span class="bt-attachment">' . $e($r['attachment']) . '</span>' : '<span class="bt-check-none">—</span>'; ?></td>
                             </tr>
+                            <?php if ($this->cancellable($r)) : ?>
+                                <tr class="bt-leave-action-row">
+                                    <td colspan="9"><?php echo $this->leaveActionForm('cancel', $r['id']); ?></td>
+                                </tr>
+                            <?php endif; ?>
                         <?php endforeach; ?>
                         </tbody>
                     </table>

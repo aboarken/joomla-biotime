@@ -40,6 +40,7 @@ The GitHub workflow does the same with the runner's own PostgreSQL (SSL on), so 
 | Matching by the `employeeid` field (exact, never falls back to e-mail), by e-mail (single, ambiguous, none), matching off, one employee never mapped twice, suspension when the field or e-mail changes, recheck time, daily re-verification (an unreachable database keeps the mapping and retries after an hour), administrator mapping by code, confirm / suspend / re-match | `tests/Unit/IdentityResolverTest.php`, `tests/Unit/DbEmployeeDirectoryTest.php` |
 | Ownership and IDOR: only the mapped employee and the month are queried, punches of other employees hidden and logged; ZKBioTime's schedule and calculation per day (late-in, early-out, worked time, overtime, holidays, days off); day statuses from the punches (present with or without a missing punch, checked in, checked out, absent, weekend; check-in before the timetable's cut-off or 12:00); My Punches counts by fingerprint / face, month and device; configurable weekend days; month summaries; punch details; exceptions; cache per user and employee, past months kept a day; one failing part does not hide the others; database errors shown as portal messages; ranges over two months | `tests/Unit/AttendanceServiceTest.php` |
 | The reader's queries (one employee, read only), units, time cards and pay codes of ZKBioTime 9.5, schedules from shifts and temporary schedules, holidays, devices | `tests/Unit/AttendanceReaderTest.php` |
+| Leave actions (1.3.19), against the PostgreSQL fixture as the portal's user with the column grants: approve moves to the next stage and the last stage approves the request; reject needs a remark and closes the other stages; never one's own request, a stage of someone else's role or a request without stages; cancel only one's own request before any stage is decided; without the grants nothing changes; the other connections stay read only | `tests/Unit/LeaveWriterTest.php` |
 | Every `COM_BIOTIME_` string used exists in the right language file (site, administrator, menu items); run-time keys; every error kind has a portal message naming ZKBioTime | `tests/Unit/LanguageTest.php` |
 
 The GitHub workflow runs PHP lint and these tests on every pull request before building the package.
@@ -63,6 +64,19 @@ those releases.
 ### Before the first test
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
+
+### 1.3.19 – Approve, reject and cancel in the portal
+
+1. Grant the UPDATE columns (`docs/DATABASE.md`, *Leave actions*) and turn on **Integration
+   Settings → Leave actions in the portal**.
+2. As an employee of a department with a leave workflow (*Is Leave* on), submit a test leave in
+   ZKBioTime. My Leaves: **Cancel request** under it; cancel it: status Revoked, its stages closed.
+3. Submit another. As a stage 1 approver, My Approvals: **Approve**. The request moves to stage 2
+   (My Leaves shows stage 1 approved, stage 2 current); in ZKBioTime the request shows the same.
+4. Approve the remaining stages: the request is Approved. Check the employee's **time card** for
+   that day in ZKBioTime (recalculate the day there if it still shows absent).
+5. Submit one more and **Reject** it without a remark: refused; with a remark: Rejected.
+6. Turn the setting off: the buttons disappear.
 
 ### 1.3.18 – Overtime only from the chosen pay codes
 

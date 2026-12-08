@@ -49,6 +49,7 @@ final class HtmlView extends BaseHtmlView
         }
 
         $this->preparePage($model, 'approvals', 'COM_BIOTIME_APPROVALS_TITLE');
+        $this->prepareLeaveActions($model);
         $model->logPage('approvals', 'waiting=' . \count($this->waiting) . ' decided=' . \count($this->decided));
 
         parent::display($tpl);

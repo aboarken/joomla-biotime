@@ -117,6 +117,15 @@ final class LanguageTest extends TestCase
 
         $need[] = ['COM_BIOTIME_SETTINGS_FIELDSET_DATABASE_HELP', $admin];
 
+        // Leave actions (1.3.19): every refusal and every outcome has a message.
+        foreach (\BiotimePortal\Component\Biotime\Administrator\Database\LeaveActionException::KINDS as $kind) {
+            $need[] = ['COM_BIOTIME_LEAVE_ACTION_' . strtoupper($kind), $site];
+        }
+
+        foreach (\BiotimePortal\Component\Biotime\Administrator\Database\LeaveWriter::OUTCOMES as $outcome) {
+            $need[] = ['COM_BIOTIME_LEAVE_DONE_' . strtoupper($outcome), $site];
+        }
+
         foreach (\BiotimePortal\Component\Biotime\Administrator\Database\DbException::KINDS as $kind) {
             $need[] = ['COM_BIOTIME_DB_ERR_' . strtoupper($kind), $admin];
             $need[] = ['COM_BIOTIME_DB_HINT_' . strtoupper($kind), $admin];

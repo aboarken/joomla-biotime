@@ -78,6 +78,48 @@ GRANT SELECT ON att_leave, att_paycode, workflow_workflowinstance, workflow_node
 If PostgreSQL answers *relation "…" does not exist* (another ZKBioTime version), remove that
 name from the list and run it again.
 
+### Leave actions (1.3.19, optional)
+
+With **Integration Settings → ZKBioTime Database → Leave actions in the portal** on, approvers
+**approve or reject** leave requests on My Approvals, and employees **cancel** their own pending
+requests on My Leaves. The portal then changes the status columns of a request and its stages,
+and nothing else: grant UPDATE on exactly these columns (no INSERT, no DELETE, no other table):
+
+```sql
+GRANT UPDATE (approval_status, approval_time, approval_remark, approver, approver_instance)
+  ON workflow_workflowinstance TO joomla_portal;
+GRANT UPDATE (approval_status, approval_time, approval_remark, active, targeted, approver_employee_id)
+  ON workflow_nodeinstance TO joomla_portal;
+```
+
+Keep `default_transaction_read_only = on`: every portal connection stays read only; only a leave
+action opens its own short connection and makes just its transaction READ WRITE. Check the grants:
+
+```sql
+SELECT table_name, column_name FROM information_schema.column_privileges
+WHERE grantee = 'joomla_portal' AND privilege_type = 'UPDATE' ORDER BY 1, 2;
+```
+
+(11 rows.) Without them, a leave action is refused and nothing changes (*The portal may not record
+decisions in ZKBioTime yet*). To take the right away again: `REVOKE UPDATE ON
+workflow_workflowinstance, workflow_nodeinstance FROM joomla_portal;`
+
+What an action changes, as ZKBioTime 9.5 stores it (seen on a 9.5.2 server, December 2026):
+
+| Action | Stage the request is at | Other stages | Request |
+|---|---|---|---|
+| Approve | status 2, time, remark, approver; no longer active | the next stage becomes active | at the last stage: status 2, time, remark, approver (employee code) |
+| Reject (remark needed) | status 3, time, remark, approver | waiting stages: status 7 (closed) | status 3, time, remark, approver |
+| Cancel (own request, no stage decided yet) | — | waiting stages: status 7 | status 4, time, remark, approver |
+
+Only requests that have approval stages (an approval workflow in ZKBioTime: *Personnel → Workflow
+→ Workflow Builder*, **Is Leave** on) can be decided in the portal; others are decided by an
+administrator in ZKBioTime. The portal checks inside the action, with the rows locked, that the
+request is still pending, that the employee approves the stage it is at (their ZKBioTime approver
+role, as My Approvals lists it) and that it is not their own. ZKBioTime's own notifications and
+attendance recalculation are not triggered by the portal: check one approval in ZKBioTime (the
+request's stages and the employee's time card) before staff use it.
+
 **Already set up with "all tables"** (before 1.0.10)? Narrow it, as `postgres`:
 
 ```sql

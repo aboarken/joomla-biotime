@@ -37,6 +37,14 @@ trait PortalViewTrait
 
     public int $month = 0;
 
+    /** Leave actions are on (1.3.19, My Leaves and My Approvals): the forms are shown. */
+    public bool $leaveActions = false;
+
+    /** Where the leave action forms are sent, and the page to come back to (base64), without bt_fresh or tmpl. */
+    public string $actionUrl = '';
+
+    public string $actionReturn = '';
+
     protected function preparePage(PortalModel $model, string $view, string $titleKey): void
     {
         $default = Text::_($titleKey);
@@ -107,6 +115,39 @@ trait PortalViewTrait
     public function monthTitle(): string
     {
         return $this->f->monthName($this->month) . ' ' . $this->year;
+    }
+
+    /**
+     * Leave actions (1.3.19): on when the administrator turned them on. The forms are sent to this
+     * page's own address (the task is in the form), and the controller comes back to it.
+     */
+    protected function prepareLeaveActions(PortalModel $model): void
+    {
+        $this->leaveActions = $model->settings()->leaveActions();
+
+        if (!$this->leaveActions) {
+            return;
+        }
+
+        // The page as the visitor sees it: never the background update's own address (refresh.js).
+        $page = clone \Joomla\CMS\Uri\Uri::getInstance();
+        $page->delVar('bt_fresh');
+        $page->delVar('tmpl');
+        $path = '/' . ltrim($page->toString(['path', 'query']), '/\\');
+
+        $this->actionUrl    = $path;
+        $this->actionReturn = base64_encode($path);
+    }
+
+    /** The form of a leave action (layouts/biotime/leaveaction.php): 'decide' (approve or reject) or 'cancel'. */
+    public function leaveActionForm(string $mode, int $requestId): string
+    {
+        return \Joomla\CMS\Layout\LayoutHelper::render('biotime.leaveaction', [
+            'mode'   => $mode,
+            'id'     => $requestId,
+            'action' => $this->actionUrl,
+            'return' => $this->actionReturn,
+        ]);
     }
 
     /** Notices shown above attendance data (errors, cut-off lists, the time zone). */
