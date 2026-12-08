@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.22] - 2026-12-08
+
+### Changed
+- **Request Leave: an attachment's name ends with the date and time it was sent**, in the ZKBioTime server's time zone (`dd-mm-yyyy-hh-mm-ss`): `Ahmad Moussa Leave.pdf` sent on 8 December 2026 at 13:50:22 is saved as `ahmad-moussa-leave-08-12-2026-13-50-22.pdf`, so two files of the same name are never confused. Two in the same second still get `-2`, `-3`. Files saved by 1.3.21 keep their names.
+
 ## [1.3.21] - 2026-12-08
 
 ### Added

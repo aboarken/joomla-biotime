@@ -170,7 +170,8 @@ How a request is made:
   day is its hours over an 8-hour day, as ZKBioTime stores it (2 hours = 0.25, 2½ hours = 0.31).
   At most 60 days, starting at most 90 days ago and a year ahead.
 - **Attachment** (1.3.21, optional): one PDF of at most 1 MB, renamed plainly
-  (`Ahmad Moussa -- 234.pdf` → `ahmad-moussa-234.pdf`) and kept on the **Joomla** server in
+  with the date and time it was sent (1.3.22: `Ahmad Moussa Leave.pdf` →
+  `ahmad-moussa-leave-08-12-2026-13-50-22.pdf`) and kept on the **Joomla** server in
   *Integration Settings → Attachments folder* (default `files/attendance`), which the portal closes
   to the web (`.htaccess` for Apache, `web.config` for IIS; on nginx add
   `location ^~ /files/attendance/ { deny all; }` for that folder). `att_leave.attachment` holds

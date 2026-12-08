@@ -37,29 +37,36 @@ final class LeaveAttachmentTest extends TestCase
         $remove($this->dir);
     }
 
+    /** 8 December 2026, 13:50:22 in Riyadh: when the file was sent (1.3.22: at the end of its name). */
+    private static function at(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('2026-12-08 13:50:22', new \DateTimeZone('Asia/Riyadh'));
+    }
+
     /** @return iterable<string, array{string, string}> */
     public static function names(): iterable
     {
-        yield 'spaces and dashes' => ['Ahmad Moussa -- 234.pdf', 'ahmad-moussa-234.pdf'];
-        yield 'upper case' => ['Ahmad Moussa GDF2.pdf', 'ahmad-moussa-gdf2.pdf'];
-        yield 'extension in capitals' => ['Medical_Report (1).PDF', 'medical-report-1.pdf'];
-        yield 'a path from the browser' => ['C:\\Users\\a\\Desktop\\Note.pdf', 'note.pdf'];
-        yield 'dots in the name' => ['note.v2.final.pdf', 'note-v2-final.pdf'];
-        yield 'Arabic only' => ['تقرير طبي.pdf', 'attachment.pdf'];
-        yield 'mixed' => ['تقرير Ahmad 12.pdf', 'ahmad-12.pdf'];
+        yield 'the example' => ['Ahmad Moussa Leave.pdf', 'ahmad-moussa-leave-08-12-2026-13-50-22.pdf'];
+        yield 'spaces and dashes' => ['Ahmad Moussa -- 234.pdf', 'ahmad-moussa-234-08-12-2026-13-50-22.pdf'];
+        yield 'upper case' => ['Ahmad Moussa GDF2.pdf', 'ahmad-moussa-gdf2-08-12-2026-13-50-22.pdf'];
+        yield 'extension in capitals' => ['Medical_Report (1).PDF', 'medical-report-1-08-12-2026-13-50-22.pdf'];
+        yield 'a path from the browser' => ['C:\\Users\\a\\Desktop\\Note.pdf', 'note-08-12-2026-13-50-22.pdf'];
+        yield 'dots in the name' => ['note.v2.final.pdf', 'note-v2-final-08-12-2026-13-50-22.pdf'];
+        yield 'Arabic only' => ['تقرير طبي.pdf', 'attachment-08-12-2026-13-50-22.pdf'];
+        yield 'mixed' => ['تقرير Ahmad 12.pdf', 'ahmad-12-08-12-2026-13-50-22.pdf'];
     }
 
     #[DataProvider('names')]
-    public function testTheNameIsLowerCaseWithDashesOnly(string $original, string $expected): void
+    public function testTheNameIsLowerCaseWithDashesAndEndsWithWhenItWasSent(string $original, string $expected): void
     {
-        self::assertSame($expected, LeaveAttachment::fileName($original));
+        self::assertSame($expected, LeaveAttachment::fileName($original, self::at()));
     }
 
     public function testALongNameIsShortenedToFitZKBioTimesColumn(): void
     {
-        $name = LeaveAttachment::fileName(str_repeat('a', 200) . '.pdf');
+        $name = LeaveAttachment::fileName(str_repeat('a', 200) . '.pdf', self::at());
 
-        self::assertSame(64, \strlen($name));
+        self::assertSame(84, \strlen($name), '60 characters, the date and time, ".pdf"');
         self::assertLessThanOrEqual(100, \strlen(LeaveAttachment::PREFIX . substr($name, 0, -4) . '-999.pdf'), 'att_leave.attachment is varchar(100)');
     }
 
@@ -84,8 +91,8 @@ final class LeaveAttachmentTest extends TestCase
 
     public function testNoFileChosenIsNoAttachment(): void
     {
-        self::assertNull(LeaveAttachment::fromUpload([]));
-        self::assertNull(LeaveAttachment::fromUpload(['name' => '', 'tmp_name' => '', 'error' => UPLOAD_ERR_NO_FILE, 'size' => 0]));
+        self::assertNull(LeaveAttachment::fromUpload([], self::at()));
+        self::assertNull(LeaveAttachment::fromUpload(['name' => '', 'tmp_name' => '', 'error' => UPLOAD_ERR_NO_FILE, 'size' => 0], self::at()));
     }
 
     /** @return iterable<string, array{string, string, string, int}> */
@@ -104,7 +111,7 @@ final class LeaveAttachmentTest extends TestCase
     public function testOnlyAPdfOfAtMostOneMegabyteIsAccepted(string $kind, string $name, string $content, int $error): void
     {
         try {
-            LeaveAttachment::fromUpload($this->upload($name, $content, $error));
+            LeaveAttachment::fromUpload($this->upload($name, $content, $error), self::at());
             self::fail('accepted');
         } catch (LeaveActionException $e) {
             self::assertSame($kind, $e->getKind());
@@ -116,31 +123,35 @@ final class LeaveAttachmentTest extends TestCase
         $move   = static fn (string $from, string $to): bool => rename($from, $to);
         $folder = $this->dir . '/files/attendance';
 
-        $first = LeaveAttachment::fromUpload($this->upload('Ahmad Moussa -- 234.pdf', "%PDF-1.7\nbody"), $move);
+        $first = LeaveAttachment::fromUpload($this->upload('Ahmad Moussa -- 234.pdf', "%PDF-1.7\nbody"), self::at(), $move);
         self::assertNotNull($first);
-        self::assertSame('portal/ahmad-moussa-234.pdf', $first->store($folder));
-        self::assertSame("%PDF-1.7\nbody", file_get_contents($folder . '/ahmad-moussa-234.pdf'));
+        self::assertSame('portal/ahmad-moussa-234-08-12-2026-13-50-22.pdf', $first->store($folder));
+        self::assertSame("%PDF-1.7\nbody", file_get_contents($folder . '/ahmad-moussa-234-08-12-2026-13-50-22.pdf'));
+
+        // A second later: another name.
+        $later = LeaveAttachment::fromUpload($this->upload('Ahmad Moussa -- 234.pdf', "%PDF-1.7\n"), self::at()->modify('+1 second'), $move);
+        self::assertSame('portal/ahmad-moussa-234-08-12-2026-13-50-23.pdf', $later?->store($folder));
 
         foreach (['.htaccess' => 'Require all denied', 'web.config' => '<deny users="*" />', 'index.html' => '<title>'] as $file => $text) {
             self::assertStringContainsString($text, (string) file_get_contents($folder . '/' . $file), $file);
         }
 
-        // The same name again: "-2", then "-3"; the first file is kept.
-        $second = LeaveAttachment::fromUpload($this->upload('AHMAD moussa 234.pdf', "%PDF-1.4\n"), $move);
-        $third  = LeaveAttachment::fromUpload($this->upload('ahmad-moussa-234.pdf', "%PDF-1.4\n"), $move);
-        self::assertSame(['portal/ahmad-moussa-234-2.pdf', 'portal/ahmad-moussa-234-3.pdf'], [$second?->store($folder), $third?->store($folder)]);
-        self::assertSame("%PDF-1.7\nbody", file_get_contents($folder . '/ahmad-moussa-234.pdf'));
+        // The same name in the same second: "-2", then "-3"; the first file is kept.
+        $second = LeaveAttachment::fromUpload($this->upload('AHMAD moussa 234.pdf', "%PDF-1.4\n"), self::at(), $move);
+        $third  = LeaveAttachment::fromUpload($this->upload('ahmad-moussa-234.pdf', "%PDF-1.4\n"), self::at(), $move);
+        self::assertSame(['portal/ahmad-moussa-234-08-12-2026-13-50-22-2.pdf', 'portal/ahmad-moussa-234-08-12-2026-13-50-22-3.pdf'], [$second?->store($folder), $third?->store($folder)]);
+        self::assertSame("%PDF-1.7\nbody", file_get_contents($folder . '/ahmad-moussa-234-08-12-2026-13-50-22.pdf'));
 
         // Removed again when the request was not added.
-        LeaveAttachment::remove($folder, 'portal/ahmad-moussa-234-3.pdf');
+        LeaveAttachment::remove($folder, 'portal/ahmad-moussa-234-08-12-2026-13-50-22-3.pdf');
         LeaveAttachment::remove($folder, 'portal/../.htaccess');
-        self::assertFileDoesNotExist($folder . '/ahmad-moussa-234-3.pdf');
+        self::assertFileDoesNotExist($folder . '/ahmad-moussa-234-08-12-2026-13-50-22-3.pdf');
         self::assertFileExists($folder . '/.htaccess');
     }
 
     public function testAFileThatCannotBeMovedIsAnError(): void
     {
-        $pdf = LeaveAttachment::fromUpload($this->upload('note.pdf', "%PDF-1.7\n"), static fn (): bool => false);
+        $pdf = LeaveAttachment::fromUpload($this->upload('note.pdf', "%PDF-1.7\n"), self::at(), static fn (): bool => false);
 
         $this->expectException(\RuntimeException::class);
         $pdf?->store($this->dir . '/files');
