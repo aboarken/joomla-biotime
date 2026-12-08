@@ -67,6 +67,8 @@ final class Settings
         'leave_actions'    => '0',
         // Request Leave on My Leaves (1.3.20): off by default, it adds rows to three ZKBioTime tables.
         'leave_requests'   => '0',
+        // Folder of Request Leave's PDF attachments (1.3.21), under the Joomla site, closed to the web.
+        'attachment_folder' => 'files/attendance',
         // System
         'detailed_log'     => '1',
         'cache_minutes'    => '5',
@@ -240,6 +242,16 @@ final class Settings
     public function leaveRequests(): bool
     {
         return $this->get('leave_requests') === '1' && $this->readsDatabase();
+    }
+
+    /**
+     * Folder of Request Leave's PDF attachments (1.3.21), relative to the Joomla site; the
+     * default when the stored one is not a safe folder.
+     */
+    public function attachmentFolder(): string
+    {
+        return \BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachment::folder($this->get('attachment_folder'))
+            ?? \BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachment::DEFAULT_FOLDER;
     }
 
     public function darkMode(): string

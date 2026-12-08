@@ -10,6 +10,7 @@ namespace BiotimePortal\Component\Biotime\Administrator\Settings;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachment;
 use BiotimePortal\Component\Biotime\Administrator\Database\AttendanceReader;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbConfig;
 use BiotimePortal\Component\Biotime\Administrator\Security\KeyVault;
@@ -117,6 +118,16 @@ final class SettingsValidator
         $values['leave_actions'] = self::flag($input['leave_actions'] ?? '0') ? '1' : '0';
         // Request Leave (1.3.20): off unless switched on.
         $values['leave_requests'] = self::flag($input['leave_requests'] ?? '0') ? '1' : '0';
+
+        // Attachments folder (1.3.21): under the Joomla site, letters, digits, "_" and "-" per part.
+        $folder = trim(self::str($input['attachment_folder'] ?? ''));
+        $safe   = LeaveAttachment::folder($folder !== '' ? $folder : LeaveAttachment::DEFAULT_FOLDER);
+
+        if ($safe === null) {
+            $errors[] = 'COM_BIOTIME_SETTINGS_ERR_ATTACHMENT_FOLDER';
+        }
+
+        $values['attachment_folder'] = $safe ?? $current->attachmentFolder();
 
         // Overtime pay codes (1.3.18): ZKBioTime's names or symbols, comma-separated; none = no overtime.
         $values['overtime_codes'] = implode(', ', Settings::parseCodes(self::str($input['overtime_codes'] ?? Settings::DEFAULTS['overtime_codes'])));

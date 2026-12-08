@@ -220,10 +220,11 @@ final class LeaveWriterTest extends TestCase
         self::assertSame(LeaveWriter::REMARK_MAX, mb_strlen((string) LeaveWriter::remark(str_repeat('é', 300))));
     }
 
-    private function leave(int $payCode, string $from, string $to = '', string $fromTime = '', string $toTime = '', string $reason = ''): LeaveRequest
+    private function leave(int $payCode, string $from, string $to = '', string $fromTime = '', string $toTime = '', string $reason = 'Visit'): LeaveRequest
     {
-        // Friday and Saturday are the weekend; "today" is Tuesday 8 December 2026.
-        return LeaveRequest::from($payCode, $from, $to, $fromTime, $toTime, $reason, new \DateTimeZone('Asia/Riyadh'), [5, 6], '2026-12-08');
+        // Friday and Saturday are the weekend; "today" is Tuesday 8 December 2026. To and the
+        // reason are required (1.3.21): an empty To here is the same day.
+        return LeaveRequest::from($payCode, $from, $to !== '' ? $to : $from, $fromTime, $toTime, $reason, new \DateTimeZone('Asia/Riyadh'), [5, 6], '2026-12-08');
     }
 
     private function grantRequests(): void
@@ -258,12 +259,15 @@ final class LeaveWriterTest extends TestCase
         // It is now on Alice's My Approvals, and she can approve it as one made in ZKBioTime.
         self::assertSame(LeaveWriter::STAGE_APPROVED, $this->writer()->decide(1001, 1, 'E1', true, ''));
 
-        // Sick Leave: its only workflow (7) ended in August, so the request has no stage.
-        self::assertSame(['id' => 1002, 'stages' => 0], $this->writer()->submit(2, $this->leave(31, '21-12-2026')));
+        // Sick Leave: its only workflow (7) ended in August, so the request has no stage. With
+        // the portal's attachment (1.3.21); anything else in its place is not stored.
+        self::assertSame(['id' => 1002, 'stages' => 0], $this->writer()->submit(2, $this->leave(31, '21-12-2026'), 'portal/sick-note.pdf'));
         self::assertNull($this->added(1002)['workflow_engine_id']);
+        self::assertSame('portal/sick-note.pdf', $this->added(1002)['attachment']);
 
         // Alice (department 10): no workflow either. Part of a day: 2½ hours = 0.31 days.
-        self::assertSame(['id' => 1003, 'stages' => 0], $this->writer()->submit(1, $this->leave(30, '2026-12-22', '', '10:00', '12:30')));
+        self::assertSame(['id' => 1003, 'stages' => 0], $this->writer()->submit(1, $this->leave(30, '2026-12-22', '', '10:00', '12:30'), '../../etc/passwd'));
+        self::assertSame('', $this->added(1003)['attachment']);
         self::assertSame(['2026-12-22 10:00', '2026-12-22 12:30', '0.31'], [$this->added(1003)['start_time'], $this->added(1003)['end_time'], $this->added(1003)['leave_day']]);
     }
 

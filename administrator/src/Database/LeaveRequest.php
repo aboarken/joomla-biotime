@@ -50,7 +50,7 @@ final class LeaveRequest
     /**
      * @param list<int> $weekend ISO weekdays that are not working days (Settings::weekendDays())
      *
-     * @throws LeaveActionException BAD_TYPE, BAD_DATES or NO_WORKING_DAY
+     * @throws LeaveActionException BAD_TYPE, REQUIRED, BAD_DATES or NO_WORKING_DAY
      */
     public static function from(int $payCodeId, string $fromDate, string $toDate, string $fromTime, string $toTime, string $reason, \DateTimeZone $zone, array $weekend, string $today): self
     {
@@ -58,8 +58,16 @@ final class LeaveRequest
             throw new LeaveActionException(LeaveActionException::BAD_TYPE);
         }
 
+        $reason = trim((string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]+/u', ' ', strip_tags($reason)));
+        $reason = mb_substr($reason, 0, self::REASON_MAX);
+
+        // Every field is needed (1.3.21): both dates (the same one for part of a day) and the reason.
+        if (trim($fromDate) === '' || trim($toDate) === '' || $reason === '') {
+            throw new LeaveActionException(LeaveActionException::REQUIRED);
+        }
+
         $first = DateRange::parse($fromDate);
-        $last  = trim($toDate) === '' ? $first : DateRange::parse($toDate);
+        $last  = DateRange::parse($toDate);
         $times = [trim($fromTime), trim($toTime)];
 
         if ($first === null || $last === null || $last < $first) {
@@ -74,9 +82,6 @@ final class LeaveRequest
             || $start->diff($end)->days >= self::MAX_DAYS) {
             throw new LeaveActionException(LeaveActionException::BAD_DATES);
         }
-
-        $reason = trim((string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]+/u', ' ', strip_tags($reason)));
-        $reason = mb_substr($reason, 0, self::REASON_MAX);
 
         // Part of a day: both times, on one date.
         if ($times !== ['', '']) {

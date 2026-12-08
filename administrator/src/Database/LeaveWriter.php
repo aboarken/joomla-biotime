@@ -10,6 +10,8 @@ namespace BiotimePortal\Component\Biotime\Administrator\Database;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachment;
+
 /**
  * Leave actions in the portal (1.3.19): an approver approves or rejects the stage a request is at
  * (My Approvals), an employee cancels their own pending request (My Leaves). Request Leave
@@ -181,12 +183,17 @@ final class LeaveWriter
      *
      * @return array{id: int, stages: int}
      *
+     * The attachment (1.3.21) is LeaveAttachment::store()'s "portal/<name>.pdf", or none.
+     *
      * @throws LeaveActionException BAD_TYPE, OVERLAP, NOT_FOUND, NOT_GRANTED (nothing was added)
      * @throws DbException
      */
-    public function submit(int $employeeId, LeaveRequest $leave): array
+    public function submit(int $employeeId, LeaveRequest $leave, string $attachment = ''): array
     {
-        return $this->transaction(function (\PDO $pdo) use ($employeeId, $leave): array {
+        // Only the portal's own "portal/<name>.pdf" (LeaveAttachment::store()), else none.
+        $attachment = LeaveAttachment::stored($attachment) !== null ? $attachment : '';
+
+        return $this->transaction(function (\PDO $pdo) use ($employeeId, $leave, $attachment): array {
             $employee = $this->rows($pdo, 'SELECT id, department_id, position_id FROM personnel_employee WHERE id = :id', [':id' => $employeeId])[0] ?? null;
 
             if ($employee === null) {
@@ -229,10 +236,10 @@ final class LeaveWriter
             $id = (int) $this->rows($pdo, 'INSERT INTO workflow_workflowinstance (approval_status, employee_id, workflow_engine_id)
                 VALUES (:pending, :emp, :engine) RETURNING id', [':pending' => LeaveReader::PENDING, ':emp' => $employeeId, ':engine' => $engine])[0]['id'];
 
-            // As ZKBioTime stores a request made there: an empty reason or attachment is '' (not NULL).
+            // As ZKBioTime stores a request made there: no attachment is '' (not NULL).
             $this->run($pdo, 'INSERT INTO att_leave (workflowinstance_ptr_id, start_time, end_time, apply_reason, apply_time, attachment, leave_day, pay_code_id)
-                VALUES (:id, :start, :end, :reason, now(), \'\', :days, :pay)', [
-                ':id' => $id, ':start' => $start, ':end' => $end, ':reason' => $leave->reason, ':days' => $leave->days, ':pay' => $leave->payCodeId,
+                VALUES (:id, :start, :end, :reason, now(), :attachment, :days, :pay)', [
+                ':id' => $id, ':start' => $start, ':end' => $end, ':reason' => $leave->reason, ':attachment' => $attachment, ':days' => $leave->days, ':pay' => $leave->payCodeId,
             ]);
 
             $stages = 0;
