@@ -14,8 +14,8 @@ use Joomla\CMS\Layout\LayoutHelper;
 
 /*
  * My Approvals (1.1.0): cards, the leave requests waiting at the employee's stage in ZKBioTime
- * (the longest waiting first), then the stages they approved or rejected. Read only: requests are
- * approved in ZKBioTime.
+ * (the longest waiting first), then the stages they approved or rejected. 1.3.19: with leave
+ * actions on, Approve and Reject (with a remark) on each waiting request.
  */
 
 $f    = $this->f;
@@ -88,6 +88,11 @@ $cards = [
                                 <td><?php echo $e($r['reason'] ?? '—'); ?></td>
                                 <td><?php echo $r['attachment'] !== null ? '<span class="bt-attachment">' . $e($r['attachment']) . '</span>' : '<span class="bt-check-none">—</span>'; ?></td>
                             </tr>
+                            <?php if ($this->leaveActions) : ?>
+                                <tr class="bt-leave-action-row">
+                                    <td colspan="9"><?php echo $this->leaveActionForm('decide', $r['id']); ?></td>
+                                </tr>
+                            <?php endif; ?>
                         <?php endforeach; ?>
                         </tbody>
                     </table>

@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.19] - 2026-12-08
+
+### Added
+- **Approve, reject and cancel leave requests in the portal.** New setting *Integration Settings → ZKBioTime Database → Leave actions in the portal* (off by default). On: **My Approvals** shows a remark field with **Approve** and **Reject** under each request waiting for the approver (a remark is needed to reject), and **My Leaves** shows **Cancel request** under the employee's own pending requests no stage has decided yet. The portal changes only the status columns of the request and its stages, as ZKBioTime 9.5 stores them: approving moves the request to the next stage and the last stage approves it; rejecting rejects it and closes the other stages (status 7); cancelling revokes it (status 4). Each action runs in one transaction with the rows locked and checks again that the request is still pending, that the employee approves the stage it is at (their ZKBioTime approver role) and that it is not their own; it is recorded in the audit log (request id and outcome only), limited to 60 an hour per user, and empties everyone's My Leaves and My Approvals lists so they are read again. It needs UPDATE on 11 columns of `workflow_workflowinstance` and `workflow_nodeinstance` for the portal's database user (docs/DATABASE.md, *Leave actions*); every other connection stays read only. ZKBioTime's notifications and attendance recalculation are not triggered by the portal.
+
 ## [1.3.18] - 2026-12-08
 
 ### Fixed

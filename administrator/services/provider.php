@@ -24,6 +24,7 @@ use BiotimePortal\Component\Biotime\Administrator\Cache\DbUserCache;
 use BiotimePortal\Component\Biotime\Administrator\Cache\UserCacheInterface;
 use BiotimePortal\Component\Biotime\Administrator\Database\AttendanceReader;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveReader;
+use BiotimePortal\Component\Biotime\Administrator\Database\LeaveWriter;
 use BiotimePortal\Component\Biotime\Administrator\Database\TeamReader;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbConnector;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbEmployeeDirectory;
@@ -191,6 +192,27 @@ return new class () implements ServiceProviderInterface {
 
                 return new LeaveReader(static fn (): Query => $c->get(Query::class), $dbZone($zoneName));
             }
+        );
+
+        // Leave actions (1.3.19): approve, reject, cancel. A new connection per action, opened only
+        // when an action is sent (and only when the administrator turned leave actions on).
+        $container->share(
+            LeaveWriter::class,
+            static fn (Container $c): LeaveWriter => new LeaveWriter(static function () use ($c): \PDO {
+                $settings = $c->get(SettingsRepository::class)->load();
+
+                if (!$settings->readsDatabase()) {
+                    throw new DbException(DbException::NOT_CONFIGURED, 'The PostgreSQL connection to ZKBioTime\'s database is not set up');
+                }
+
+                try {
+                    $vault = $c->get(KeyVault::class);
+                } catch (KeyVaultException $e) {
+                    throw new DbException(DbException::NOT_CONFIGURED, 'No encryption secret for the database password', '', $e);
+                }
+
+                return (new DbConnector())->connectForAction($settings->dbConfig($vault));
+            })
         );
 
         // Manager Dashboard (1.0.0): departments and their employees.

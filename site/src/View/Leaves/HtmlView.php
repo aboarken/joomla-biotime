@@ -46,9 +46,22 @@ final class HtmlView extends BaseHtmlView
         }
 
         $this->preparePage($model, 'leaves', 'COM_BIOTIME_LEAVES_TITLE');
+        $this->prepareLeaveActions($model);
         $model->logPage('leaves', 'requests=' . \count($this->requests));
 
         parent::display($tpl);
+    }
+
+    /**
+     * Whether the employee may cancel this request in the portal (1.3.19): still pending, and no
+     * stage decided yet (ZKBioTime checks this again when it is sent).
+     *
+     * @param array<string, mixed> $r
+     */
+    public function cancellable(array $r): bool
+    {
+        return $this->leaveActions && $r['status'] === LeaveReader::PENDING
+            && array_filter($r['stages'], static fn (array $s): bool => $s['time'] !== null) === [];
     }
 
     /** Requests with this overall status. */

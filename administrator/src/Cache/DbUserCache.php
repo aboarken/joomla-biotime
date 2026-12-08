@@ -198,6 +198,16 @@ final class DbUserCache implements UserCacheInterface
         }
     }
 
+    public function forgetForAll(string $key): void
+    {
+        try {
+            // Keys are "<user id>|<employee code>|<key>": this key for any user and employee.
+            $this->delete($this->db->quoteName('cache_key') . ' LIKE :key', [':key' => ['%|' . addcslashes($key, '%_\\'), ParameterType::STRING]]);
+        } catch (\Throwable $e) {
+            $this->logger->warning('ZKBioTime cache could not be cleared: ' . $e::class);
+        }
+    }
+
     /** Delete every entry too old to be shown even while a page updates (STALE_SECONDS past its time). */
     public function purge(?int $now = null): void
     {

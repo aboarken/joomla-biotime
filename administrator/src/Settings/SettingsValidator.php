@@ -113,6 +113,9 @@ final class SettingsValidator
 
         $values['report_color'] = preg_match('/^#[0-9a-f]{6}$/', $color) ? $color : Settings::DEFAULTS['report_color'];
 
+        // Leave actions in the portal (1.3.19): off unless switched on.
+        $values['leave_actions'] = self::flag($input['leave_actions'] ?? '0') ? '1' : '0';
+
         // Overtime pay codes (1.3.18): ZKBioTime's names or symbols, comma-separated; none = no overtime.
         $values['overtime_codes'] = implode(', ', Settings::parseCodes(self::str($input['overtime_codes'] ?? Settings::DEFAULTS['overtime_codes'])));
 

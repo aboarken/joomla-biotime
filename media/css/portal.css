@@ -42,6 +42,11 @@
   --bt-note-bg: #eef4fb;
   --bt-note-error: #92400e;
   --bt-note-error-bg: #fffbeb;
+  /* Approve and Reject (1.3.19): white text on them in both modes. */
+  --bt-approve: #15803d;
+  --bt-approve-hover: #166534;
+  --bt-reject: #b91c1c;
+  --bt-reject-hover: #991b1b;
   /* Light unless the chosen portal-scheme-*.css says dark (1.3.15); also when the template's own
      color-scheme is dark and Dark mode is Off. */
   color-scheme: light;
@@ -1813,6 +1818,73 @@
   color: var(--bt-accent);
 }
 
+/* Leave actions (1.3.19): a remark with Approve and Reject (My Approvals), Cancel (My Leaves) */
+/* The form is a row of its own under its request, so it is in view without scrolling the table */
+.com-biotime .bt-table tr:has(+ .bt-leave-action-row) > * {
+  border-bottom: 0;
+}
+
+.com-biotime .bt-table .bt-leave-action-row > td {
+  padding-top: 0;
+}
+
+.com-biotime .bt-leave-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: center;
+  /* Stays in view while the table scrolls sideways (phones) */
+  position: sticky;
+  left: 1.25rem;
+  max-width: min(36rem, calc(100vw - 4.5rem));
+}
+
+.com-biotime .bt-leave-remark {
+  flex: 1 1 12rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+.com-biotime .bt-leave-buttons {
+  display: inline-flex;
+  gap: 0.375rem;
+}
+
+.com-biotime .bt-btn--approve {
+  background: var(--bt-approve);
+  border-color: var(--bt-approve);
+}
+
+.com-biotime .bt-btn--approve:hover,
+.com-biotime .bt-btn--approve:focus-visible {
+  background: var(--bt-approve-hover);
+  border-color: var(--bt-approve-hover);
+}
+
+.com-biotime .bt-btn--reject {
+  background: var(--bt-reject);
+  border-color: var(--bt-reject);
+}
+
+.com-biotime .bt-btn--reject:hover,
+.com-biotime .bt-btn--reject:focus-visible {
+  background: var(--bt-reject-hover);
+  border-color: var(--bt-reject-hover);
+}
+
+.com-biotime .bt-leave-cancel > summary {
+  list-style: none;
+}
+
+.com-biotime .bt-leave-cancel > summary::-webkit-details-marker {
+  display: none;
+}
+
+.com-biotime .bt-leave-cancel[open] > summary {
+  margin-bottom: 0.375rem;
+}
+
 /* The report's own page (Export PDF, 1.1.2): no site template, so its own background and fonts */
 body.bt-report-page {
   margin: 0;
@@ -1916,6 +1988,10 @@ body.bt-report-page *::after {
     --bt-note-bg: light-dark(#eef4fb, #1e3a5f);
     --bt-note-error: light-dark(#92400e, #fcd34d);
     --bt-note-error-bg: light-dark(#fffbeb, #3a2f14);
+    --bt-approve: light-dark(#15803d, #15803d);
+    --bt-approve-hover: light-dark(#166534, #166534);
+    --bt-reject: light-dark(#b91c1c, #b91c1c);
+    --bt-reject-hover: light-dark(#991b1b, #991b1b);
     --bt-focus: 0 0 0 3px light-dark(rgba(23, 66, 111, 0.2), rgba(147, 197, 253, 0.45));
   }
 
