@@ -52,6 +52,9 @@ final class HtmlView extends BaseHtmlView
         $this->prepareLeaveActions($model);
         $model->logPage('approvals', 'waiting=' . \count($this->waiting) . ' decided=' . \count($this->decided));
 
+        // The ID opens the request's details (1.3.21).
+        $this->getDocument()->getWebAssetManager()->useScript('com_biotime.leaves');
+
         parent::display($tpl);
     }
 

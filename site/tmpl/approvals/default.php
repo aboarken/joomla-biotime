@@ -64,35 +64,34 @@ $cards = [
                         <caption class="visually-hidden"><?php echo Text::_('COM_BIOTIME_APPROVALS_WAITING'); ?></caption>
                         <thead>
                             <tr>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_APPROVAL_ID'); ?></th>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_ID'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_MANAGER_EMPLOYEE'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_TYPE'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_FROM'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_TO'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_DURATION'); ?></th>
-                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_PUNCHES'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_STAGES'); ?></th>
-                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_APPLIED'); ?></th>
-                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_REASON'); ?></th>
-                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_ATTACHMENT'); ?></th>
                             </tr>
                         </thead>
                         <tbody>
                         <?php foreach ($this->waiting as $r) : ?>
                             <tr>
-                                <th scope="row" class="bt-mgr-name"><?php echo $who($r); ?></th>
+                                <th scope="row" class="bt-nowrap bt-approval-id">#<?php echo (int) $r['approval_id']; ?></th>
+                                <td class="bt-nowrap"><?php echo LayoutHelper::render('biotime.leaveid', ['request' => $r, 'target' => 'bt-leave-w' . $r['approval_id']]); ?></td>
+                                <td class="bt-strong"><?php echo $who($r); ?></td>
                                 <td><?php echo $e($r['leave'] !== '' ? $r['leave'] : '—'); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['from'])); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['to'])); ?></td>
                                 <td class="bt-nowrap"><?php echo $e(Ui::leaveDuration($r)); ?></td>
-                                <td><?php echo LayoutHelper::render('biotime.leavepunches', ['request' => $r, 'f' => $f]); ?></td>
                                 <td><?php echo LayoutHelper::render('biotime.leavestages', ['stages' => $r['stages'], 'f' => $f]); ?></td>
-                                <td class="bt-nowrap"><?php echo $e($at($r['applied'])); ?></td>
-                                <td><?php echo $e($r['reason'] ?? '—'); ?></td>
-                                <td><?php echo $r['attachment'] !== null ? '<span class="bt-attachment">' . $e($r['attachment']) . '</span>' : '<span class="bt-check-none">—</span>'; ?></td>
+                            </tr>
+                            <tr class="bt-leave-detail-row">
+                                <td colspan="8"><?php echo LayoutHelper::render('biotime.leavedetails', ['request' => $r, 'f' => $f, 'id' => 'bt-leave-w' . $r['approval_id']]); ?></td>
                             </tr>
                             <?php if ($this->leaveActions) : ?>
                                 <tr class="bt-leave-action-row">
-                                    <td colspan="10"><?php echo $this->leaveActionForm('decide', $r['id']); ?></td>
+                                    <td colspan="8"><?php echo $this->leaveActionForm('decide', $r['id']); ?></td>
                                 </tr>
                             <?php endif; ?>
                         <?php endforeach; ?>
@@ -115,12 +114,13 @@ $cards = [
                         <caption class="visually-hidden"><?php echo Text::_('COM_BIOTIME_APPROVALS_DECIDED'); ?></caption>
                         <thead>
                             <tr>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_APPROVAL_ID'); ?></th>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_ID'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_MANAGER_EMPLOYEE'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_TYPE'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_FROM'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_TO'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_DURATION'); ?></th>
-                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_PUNCHES'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_APPROVALS_YOUR_STAGE'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_APPROVALS_YOUR_DECISION'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_APPROVALS_DECIDED_ON'); ?></th>
@@ -131,17 +131,21 @@ $cards = [
                         <tbody>
                         <?php foreach ($this->decided as $r) : ?>
                             <tr>
-                                <th scope="row" class="bt-mgr-name"><?php echo $who($r); ?></th>
+                                <th scope="row" class="bt-nowrap bt-approval-id">#<?php echo (int) $r['approval_id']; ?></th>
+                                <td class="bt-nowrap"><?php echo LayoutHelper::render('biotime.leaveid', ['request' => $r, 'target' => 'bt-leave-d' . $r['approval_id']]); ?></td>
+                                <td class="bt-strong"><?php echo $who($r); ?></td>
                                 <td><?php echo $e($r['leave'] !== '' ? $r['leave'] : '—'); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['from'])); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['to'])); ?></td>
                                 <td class="bt-nowrap"><?php echo $e(Ui::leaveDuration($r)); ?></td>
-                                <td><?php echo LayoutHelper::render('biotime.leavepunches', ['request' => $r, 'f' => $f]); ?></td>
                                 <td><?php echo $e($r['decision']['stage'] !== '' ? $r['decision']['stage'] : '—'); ?></td>
                                 <td><?php echo LayoutHelper::render('biotime.leavestatus', ['status' => $r['decision']['status']]); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['decision']['time'])); ?></td>
                                 <td><?php echo $e($r['decision']['remark'] ?? '—'); ?></td>
                                 <td><?php echo LayoutHelper::render('biotime.leavestatus', ['status' => $r['status']]); ?></td>
+                            </tr>
+                            <tr class="bt-leave-detail-row">
+                                <td colspan="12"><?php echo LayoutHelper::render('biotime.leavedetails', ['request' => $r, 'f' => $f, 'id' => 'bt-leave-d' . $r['approval_id']]); ?></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>

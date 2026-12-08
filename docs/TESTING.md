@@ -43,6 +43,7 @@ The GitHub workflow does the same with the runner's own PostgreSQL (SSL on), so 
 | Leave actions (1.3.19), against the PostgreSQL fixture as the portal's user with the column grants: approve moves to the next stage and the last stage approves the request; reject needs a remark and closes the other stages; never one's own request, a stage of someone else's role or a request without stages; cancel only one's own request before any stage is decided; without the grants nothing changes; the other connections stay read only | `tests/Unit/LeaveWriterTest.php` |
 | Request Leave (1.3.20), against the PostgreSQL fixture with the INSERT column grants: the request, its leave and the stages of the matching leave workflow (the first waiting; an approver can then approve it); no stage without a valid workflow; overlapping requests, non-leave pay codes and unknown employees refused with nothing added; without the grants nothing is added; a step's from / to days. The form's values: whole days 00:00–23:59 counting working days only, part of a day over an 8-hour day (2 h = 0.25), the reason as plain text, and every refused date or time | `tests/Unit/LeaveWriterTest.php`, `tests/Unit/LeaveRequestTest.php` |
 | Left and Back (1.3.20): the punches of a leave's days (local time, in order, a double press once, not the days around it); left = the punch nearest the leave's start other than the first and last of the day, back = the next one; leave at the start or end of the day; left early, back late, no punch on leaving or return; whole days and part days; the Duration (minutes of a part day, else days) | `tests/Unit/LeaveAwayTest.php`, `tests/Unit/LeaveReaderTest.php` |
+| Leave ID details (1.3.21): the Approval ID is the stage waiting for or decided by the approver; the dot on the ID when the punches need a look (late, early, a missing punch, punches on a whole leave day; not when on time, without punches or unread) | `tests/Unit/LeaveReaderTest.php`, `tests/Unit/LeaveAwayTest.php` |
 | Every `COM_BIOTIME_` string used exists in the right language file (site, administrator, menu items); run-time keys; every error kind has a portal message naming ZKBioTime | `tests/Unit/LanguageTest.php` |
 
 The GitHub workflow runs PHP lint and these tests on every pull request before building the package.
@@ -66,6 +67,14 @@ those releases.
 ### Before the first test
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
+
+### 1.3.21 – Leave ID, Approval ID and the details
+
+1. My Leaves: the first column is the **Leave ID**; My Approvals: **Approval ID**, then **Leave ID**.
+   Compare one with ZKBioTime (the request's number; the stage's number in `workflow_nodeinstance`).
+2. Click a Leave ID: Punches, applied on, reason and attachment open under it; click again: closed.
+3. A part-day leave where the employee came back late: a red dot on its ID; the details say *Back … min late*.
+4. With JavaScript off, every request's details are shown.
 
 ### 1.3.20 – Request Leave in the portal
 

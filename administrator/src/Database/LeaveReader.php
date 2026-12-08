@@ -89,7 +89,7 @@ final class LeaveReader
     public function waitingFor(int $employeeId): array
     {
         $rows = $this->q()->rows(
-            self::SELECT . self::FROM . '
+            self::SELECT . ', ni.id AS approval_id' . self::FROM . '
              JOIN workflow_nodeinstance ni ON ni.workflow_instance_id = w.id
             WHERE ni.active = TRUE AND ni.approval_time IS NULL
               AND w.approval_status NOT IN (' . implode(',', self::FINISHED) . ')
@@ -102,7 +102,7 @@ final class LeaveReader
             [':emp' => $employeeId, ':self' => $employeeId, ':role_emp' => $employeeId]
         );
 
-        return $this->withPunches($this->withStages($this->unique(array_map(fn (array $r): array => $this->request($r), $rows))));
+        return $this->withPunches($this->withStages($this->unique(array_map(fn (array $r): array => $this->request($r) + ['approval_id' => (int) $r['approval_id']], $rows))));
     }
 
     /**
@@ -124,7 +124,7 @@ final class LeaveReader
         );
 
         return $this->withPunches($this->withStages(array_map(function (array $r): array {
-            return $this->request($r) + ['decision' => [
+            return $this->request($r) + ['approval_id' => (int) $r['decision_id'], 'decision' => [
                 'stage'  => self::text($r['decision_stage'] ?? null) ?? '',
                 'status' => (int) ($r['decision_status'] ?? -1),
                 'time'   => $this->time($r['decision_time'] ?? null),

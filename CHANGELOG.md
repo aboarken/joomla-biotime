@@ -3,6 +3,15 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.21] - 2026-12-08
+
+### Added
+- **Leave ID and Approval ID columns.** My Leaves starts with the **Leave ID** (ZKBioTime's request number, e.g. #811); My Approvals (waiting and decided) with the **Approval ID** (the approval stage the approver decides or decided) and the **Leave ID**.
+- **The Leave ID opens the request's details** in the row under it: **Punches** (when the employee left and came back, with that day's punches), applied on, reason, attachment and the decision remark. A red dot on the ID shows that the punches need a look (left early, back late, a missing punch, or punches on a whole leave day). Without JavaScript the details are always shown.
+
+### Changed
+- **Left and Back is now called Punches**, and moved with Applied, Reason and Attachment into the details, so the tables are narrower (fewer columns to scroll on phones).
+
 ## [1.3.20] - 2026-12-08
 
 ### Added

@@ -61,6 +61,23 @@ final class LeaveAway
     }
 
     /**
+     * Whether something in Left and Back needs a look (1.3.21: a dot on the request's ID): left
+     * early, back late, no punch on leaving or on return, or punches on a whole leave day.
+     *
+     * @param array<string, mixed> $request
+     */
+    public static function hasWarning(array $request): bool
+    {
+        foreach (self::days($request) as $d) {
+            if ($d['kind'] === self::WHOLE || $d['early'] > 0 || $d['late'] > 0 || $d['noLeft'] || $d['noReturn']) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Whether the leave is part of one day (less than a day, From and To on one date), else whole days.
      *
      * @param array<string, mixed> $request
