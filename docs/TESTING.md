@@ -69,6 +69,12 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.24 – Request Leave layout
+
+1. My Leaves → Request Leave on a wide screen: Leave type and Duration share the first row, From and
+   To (or Date, From time and To time) the second, with no empty space on the right.
+2. On a phone: two columns; with Specific time the date is on its own row, then the two times.
+
 ### 1.3.23 – Rejected and revoked requests
 
 1. Open the Leave ID of a rejected or revoked request: Punches shows **—**, and the ID has no red dot,
