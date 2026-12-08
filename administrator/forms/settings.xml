@@ -69,6 +69,9 @@
             <option value="0">JNO</option>
             <option value="1">JYES</option>
         </field>
+        <!-- Options: ZKBioTime's leave types, added when the form is loaded (IntegrationsettingsModel) -->
+        <field name="request_leave_types" type="checkboxes" label="COM_BIOTIME_SETTINGS_REQUEST_LEAVE_TYPES" description="COM_BIOTIME_SETTINGS_REQUEST_LEAVE_TYPES_DESC"
+               multiple="true" showon="db_engine:pgsql[AND]leave_requests:1" />
         <field name="attachment_folder" type="text" label="COM_BIOTIME_SETTINGS_ATTACHMENT_FOLDER" description="COM_BIOTIME_SETTINGS_ATTACHMENT_FOLDER_DESC"
                default="files/attendance" hint="files/attendance" filter="string" size="40" maxlength="200" showon="db_engine:pgsql[AND]leave_requests:1" />
         <field name="leave_actions" type="radio" label="COM_BIOTIME_SETTINGS_LEAVE_ACTIONS" description="COM_BIOTIME_SETTINGS_LEAVE_ACTIONS_DESC"

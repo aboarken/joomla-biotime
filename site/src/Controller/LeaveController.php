@@ -105,6 +105,11 @@ final class LeaveController extends BaseController
                 throw new LeaveActionException(LeaveActionException::REQUIRED);
             }
 
+            // Only a leave type the administrator offers (1.3.21, Integration Settings).
+            if ((int) $typed['pay_code'] > 0 && !$component->getSettingsRepository()->load()->offersLeaveType((int) $typed['pay_code'])) {
+                throw new LeaveActionException(LeaveActionException::BAD_TYPE);
+            }
+
             $leave = LeaveRequest::from(
                 (int) $typed['pay_code'],
                 $typed['from'],

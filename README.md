@@ -148,6 +148,7 @@ the Joomla server that each employee only ever sees their own records.
 | ZKBioTime Database | Database, Server, Connect via, Database name, User, Password, Encryption (SSL), CA file | See [docs/DATABASE.md](docs/DATABASE.md). The password is encrypted (AES-256-GCM) before it is stored and never shown again: the page only says *Stored (encrypted)* or *Not set*. The portal pages need PostgreSQL. |
 | | Duration unit | Automatic by default. |
 | | Request Leave in the portal (1.3.20) | Off by default. On: the **Request Leave** panel on My Leaves. Needs INSERT on some columns of three ZKBioTime tables, see [docs/DATABASE.md](docs/DATABASE.md#request-leave-1320-optional). |
+| | Leave types in Request Leave (1.3.21) | The ZKBioTime leave types employees may choose in Request Leave (checkboxes read from ZKBioTime). None ticked: every leave type. |
 | | Attachments folder (1.3.21) | Where Request Leave keeps the PDF attachments, under the Joomla site. Default `files/attendance`; made when the first file arrives and closed to the web (`.htaccess`, `web.config`; on nginx deny the folder in the server configuration). |
 | | Leave actions in the portal (1.3.19) | Off by default. On: **Approve** / **Reject** on My Approvals and **Cancel request** on My Leaves. Needs UPDATE on the status columns of two ZKBioTime tables, see [docs/DATABASE.md](docs/DATABASE.md#leave-actions-1319-optional). |
 | | Connection timeout, Query timeout | Seconds; connection ≤ query. |

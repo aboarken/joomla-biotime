@@ -160,7 +160,8 @@ To take the right away again: `REVOKE INSERT ON workflow_workflowinstance, att_l
 workflow_nodeinstance FROM joomla_portal;` (and turn the setting off).
 
 How a request is made:
-- **Leave types:** the pay codes of the leave kind (`att_paycode.code_type` 3).
+- **Leave types:** the pay codes of the leave kind (`att_paycode.code_type` 3); with *Leave types in
+  Request Leave* (1.3.21), only the ones ticked there.
 - **Whole day or Specific time** (1.3.21): a whole day runs from 00:00 on the first day to 23:59
   on the last, as ZKBioTime stores its own whole-day requests; a specific time is one date with
   both times. Every field is required except the attachment.

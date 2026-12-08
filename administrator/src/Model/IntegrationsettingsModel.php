@@ -30,7 +30,50 @@ final class IntegrationsettingsModel extends FormModel
     {
         $form = $this->loadForm('com_biotime.settings', 'settings', ['control' => 'jform', 'load_data' => $loadData]);
 
+        if ($form) {
+            $this->leaveTypeOptions($form);
+        }
+
         return $form ?: false;
+    }
+
+    /**
+     * Request Leave's leave types (1.3.21): one checkbox per ZKBioTime leave type, read now. When
+     * they cannot be read (no database yet, not reachable), the ones already chosen are listed by
+     * their id, so saving the form keeps them.
+     */
+    private function leaveTypeOptions(\Joomla\CMS\Form\Form $form): void
+    {
+        // Into the field where it stands in settings.xml (its place in the form is kept); once,
+        // as Joomla gives the same form again within a page.
+        $field = $form->getXml()->xpath('//field[@name="request_leave_types"]')[0] ?? null;
+
+        if (!$field instanceof \SimpleXMLElement || \count($field->option) > 0) {
+            return;
+        }
+
+        $types = [];
+
+        try {
+            $settings = $this->settings();
+
+            if ($settings->readsDatabase()) {
+                foreach ($this->component()->getLeaveReader()->leaveTypes() as $type) {
+                    $types[$type['id']] = $type['name'];
+                }
+            }
+        } catch (\Throwable $e) {
+            $this->component()->getLogger()->warning('Integration Settings: the leave types could not be read (' . $e::class . ')');
+        }
+
+        foreach ($this->settings()->requestLeaveTypes() as $id) {
+            $types[$id] ??= \Joomla\CMS\Language\Text::sprintf('COM_BIOTIME_SETTINGS_LEAVE_TYPE_ID', $id);
+        }
+
+        foreach ($types as $id => $name) {
+            $option = $field->addChild('option', htmlspecialchars($name, ENT_QUOTES | ENT_XML1, 'UTF-8'));
+            $option->addAttribute('value', (string) $id);
+        }
     }
 
     protected function loadFormData()

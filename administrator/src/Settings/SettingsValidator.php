@@ -129,6 +129,10 @@ final class SettingsValidator
 
         $values['attachment_folder'] = $safe ?? $current->attachmentFolder();
 
+        // Leave types Request Leave offers (1.3.21): ZKBioTime pay code ids; none ticked = all.
+        $types = $input['request_leave_types'] ?? [];
+        $values['request_leave_types'] = implode(',', Settings::parseIds(\is_array($types) || \is_string($types) ? $types : []));
+
         // Overtime pay codes (1.3.18): ZKBioTime's names or symbols, comma-separated; none = no overtime.
         $values['overtime_codes'] = implode(', ', Settings::parseCodes(self::str($input['overtime_codes'] ?? Settings::DEFAULTS['overtime_codes'])));
 

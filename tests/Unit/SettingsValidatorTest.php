@@ -310,6 +310,22 @@ final class SettingsValidatorTest extends TestCase
         self::assertSame('files/attendance', (new Settings(['attachment_folder' => '../x']))->attachmentFolder(), 'a stored unsafe folder is never used');
     }
 
+    public function testRequestLeaveOffersTheTickedLeaveTypesOrEvery(): void
+    {
+        $settings = new Settings([]);
+        $save     = fn (array $input): string => $this->validator()->validate($this->input($input), $settings)['request_leave_types'];
+
+        self::assertSame('', $save([]), 'none ticked: every type');
+        self::assertSame('30,31', $save(['request_leave_types' => ['31', '30', '31']]));
+        self::assertSame('7', $save(['request_leave_types' => ['7', '0', '-3', 'x', '1e3', ['8']]]), 'ids only');
+
+        $some = new Settings(['request_leave_types' => '30,31']);
+        self::assertSame([30, 31], $some->requestLeaveTypes());
+        self::assertTrue($some->offersLeaveType(31));
+        self::assertFalse($some->offersLeaveType(32));
+        self::assertTrue((new Settings([]))->offersLeaveType(32), 'none chosen: every type');
+    }
+
     public function testDarkModeIsSavedOnlyAsAKnownChoice(): void
     {
         $settings = new Settings();
