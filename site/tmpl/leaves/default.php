@@ -142,6 +142,7 @@ $cards = [
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_FROM'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_TO'); ?></th>
                                 <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_LEAVE_DAYS'); ?></th>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_PUNCHES'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_COL_STATUS'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_STAGES'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_APPLIED'); ?></th>
@@ -156,6 +157,7 @@ $cards = [
                                 <td class="bt-nowrap"><?php echo $e($at($r['from'])); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['to'])); ?></td>
                                 <td class="bt-num"><?php echo $e($days($r['days'])); ?></td>
+                                <td><?php echo LayoutHelper::render('biotime.leavepunches', ['request' => $r, 'f' => $f]); ?></td>
                                 <td><?php echo LayoutHelper::render('biotime.leavestatus', ['status' => $r['status']]); ?></td>
                                 <td><?php echo LayoutHelper::render('biotime.leavestages', ['stages' => $r['stages'], 'f' => $f]); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['applied'])); ?></td>
@@ -164,7 +166,7 @@ $cards = [
                             </tr>
                             <?php if ($this->cancellable($r)) : ?>
                                 <tr class="bt-leave-action-row">
-                                    <td colspan="9"><?php echo $this->leaveActionForm('cancel', $r['id']); ?></td>
+                                    <td colspan="10"><?php echo $this->leaveActionForm('cancel', $r['id']); ?></td>
                                 </tr>
                             <?php endif; ?>
                         <?php endforeach; ?>

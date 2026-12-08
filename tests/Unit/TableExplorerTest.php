@@ -84,7 +84,7 @@ final class TableExplorerTest extends TestCase
         self::assertSame([null], array_values(array_unique(array_map(static fn ($v) => $v, $people))), 'no value of an employee is shown');
 
         self::assertNull($x->describe('no_such_table'));
-        self::assertSame(['iclock_transaction.punch_state' => [['0', 4], ['1', 1]]], $x->codeValues([['iclock_transaction', 'punch_state'], ['missing_table', 'status'], ['bad name', 'x']]));
+        self::assertSame(['iclock_transaction.punch_state' => [['0', 9], ['1', 3]]], $x->codeValues([['iclock_transaction', 'punch_state'], ['missing_table', 'status'], ['bad name', 'x']]));
     }
 
     /**

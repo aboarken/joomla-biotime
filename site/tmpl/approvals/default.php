@@ -69,6 +69,7 @@ $cards = [
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_FROM'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_TO'); ?></th>
                                 <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_LEAVE_DAYS'); ?></th>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_PUNCHES'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_STAGES'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_APPLIED'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_REASON'); ?></th>
@@ -83,6 +84,7 @@ $cards = [
                                 <td class="bt-nowrap"><?php echo $e($at($r['from'])); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['to'])); ?></td>
                                 <td class="bt-num"><?php echo $e($days($r['days'])); ?></td>
+                                <td><?php echo LayoutHelper::render('biotime.leavepunches', ['request' => $r, 'f' => $f]); ?></td>
                                 <td><?php echo LayoutHelper::render('biotime.leavestages', ['stages' => $r['stages'], 'f' => $f]); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['applied'])); ?></td>
                                 <td><?php echo $e($r['reason'] ?? '—'); ?></td>
@@ -90,7 +92,7 @@ $cards = [
                             </tr>
                             <?php if ($this->leaveActions) : ?>
                                 <tr class="bt-leave-action-row">
-                                    <td colspan="9"><?php echo $this->leaveActionForm('decide', $r['id']); ?></td>
+                                    <td colspan="10"><?php echo $this->leaveActionForm('decide', $r['id']); ?></td>
                                 </tr>
                             <?php endif; ?>
                         <?php endforeach; ?>
@@ -118,6 +120,7 @@ $cards = [
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_FROM'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_TO'); ?></th>
                                 <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_LEAVE_DAYS'); ?></th>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_PUNCHES'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_APPROVALS_YOUR_STAGE'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_APPROVALS_YOUR_DECISION'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_APPROVALS_DECIDED_ON'); ?></th>
@@ -133,6 +136,7 @@ $cards = [
                                 <td class="bt-nowrap"><?php echo $e($at($r['from'])); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['to'])); ?></td>
                                 <td class="bt-num"><?php echo $e($days($r['days'])); ?></td>
+                                <td><?php echo LayoutHelper::render('biotime.leavepunches', ['request' => $r, 'f' => $f]); ?></td>
                                 <td><?php echo $e($r['decision']['stage'] !== '' ? $r['decision']['stage'] : '—'); ?></td>
                                 <td><?php echo LayoutHelper::render('biotime.leavestatus', ['status' => $r['decision']['status']]); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['decision']['time'])); ?></td>

@@ -72,7 +72,16 @@ INSERT INTO iclock_transaction (emp_code, punch_time, punch_state, verify_type, 
   ('E1', '2026-11-02 15:05:00+03', '1', 1, 'Main Gate', 'HQ', 1),
   ('E1', '2026-11-03 07:31:00+03', '0', 15, 'Main Gate', 'HQ', 1),
   ('E2', '2026-11-02 07:00:00+03', '0', 1, 'Main Gate', 'HQ', 2),
-  ('E1', '2026-10-31 23:59:00+03', '0', 1, 'Main Gate', 'HQ', 1);
+  ('E1', '2026-10-31 23:59:00+03', '0', 1, 'Main Gate', 'HQ', 1),
+  -- Bob on his leave day 24 November (request 500, 1.3.20): arrived (pressed twice), left, came
+  -- back, went home; and one punch on each side of that day, which are not that leave's.
+  ('E2', '2026-11-24 07:25:10+03', '0', 1, 'Main Gate', 'HQ', 2),
+  ('E2', '2026-11-24 07:25:40+03', '0', 1, 'Main Gate', 'HQ', 2),
+  ('E2', '2026-11-24 10:05:00+03', '1', 1, 'Main Gate', 'HQ', 2),
+  ('E2', '2026-11-24 12:40:00+03', '0', 1, 'Main Gate', 'HQ', 2),
+  ('E2', '2026-11-24 15:30:00+03', '1', 1, 'Main Gate', 'HQ', 2),
+  ('E2', '2026-11-23 23:50:00+03', '0', 1, 'Main Gate', 'HQ', 2),
+  ('E2', '2026-11-26 00:05:00+03', '0', 1, 'Main Gate', 'HQ', 2);
 INSERT INTO att_payloadovertime VALUES ('ot-1', 1800);
 -- Durations in seconds (480 min = 28800 s), as the unit check expects; late 12 min, early 25 min.
 INSERT INTO att_payloadbase (uuid, att_date, check_in, check_out, duration, clock_in, clock_out, total_worked, late, early_leave, absent, leave, day_off, emp_id, overtime_id, timetable_id) VALUES
