@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.25] - 2026-12-09
+
+### Changed
+- **My Leaves and My Approvals: a request's details fill the table's width.** Opened from its Leave ID, the details box now spans the whole row (it was at most 48rem wide), with the same margin on both sides. On a phone, where the table scrolls sideways, it fills the screen's width and stays in view while scrolling.
+
 ## [1.3.24] - 2026-12-08
 
 ### Changed
