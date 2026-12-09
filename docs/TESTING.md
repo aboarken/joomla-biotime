@@ -69,6 +69,12 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.25 – Full-width details
+
+1. My Leaves and My Approvals on a wide screen: click a Leave ID; the details box spans the whole row,
+   with Punches, Applied, Reason and Attachment on one row (a decision remark under them).
+2. On a phone: the box fills the screen's width; scroll the table sideways: it stays in view.
+
 ### 1.3.24 – Request Leave layout
 
 1. My Leaves → Request Leave on a wide screen: Leave type and Duration share the first row, From and
