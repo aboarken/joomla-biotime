@@ -48,7 +48,7 @@ $at = static fn (?string $t): string => $t === null ? '—' : $f->date(substr($t
         </dd>
     </div>
     <?php if (($r['remark'] ?? null) !== null) : ?>
-        <div class="bt-leave-detail bt-leave-detail--wide">
+        <div class="bt-leave-detail bt-leave-detail--wide bt-leave-detail--row">
             <dt><?php echo Text::_('COM_BIOTIME_LEAVE_DECISION_REMARK'); ?></dt>
             <dd><?php echo $e($r['remark']); ?></dd>
         </div>
