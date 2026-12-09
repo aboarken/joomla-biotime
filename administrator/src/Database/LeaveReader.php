@@ -243,14 +243,14 @@ final class LeaveReader
     }
 
     /**
-     * The employee's punches on each day of the leave (1.3.20), in the ZKBioTime server's time
-     * zone and in order, so LeaveAway can tell when they left and came back. Only days with
-     * punches, at most PUNCH_DAYS days and PUNCH_MAX punches a day per request. 'punches' is null
-     * when they could not be read (the list is still shown).
+     * The employee's punches on the days of the leave (1.3.20; 1.3.27: each with its device), in
+     * the ZKBioTime server's time zone and in order. Only days with punches, at most PUNCH_DAYS
+     * days and PUNCH_MAX punches a day per request. 'punches' is null when they could not be read
+     * (the list is still shown).
      *
      * @param list<array<string, mixed>> $requests
      *
-     * @return list<array<string, mixed>> each with 'punches' => list<array{date: string, times: list<string>}>|null
+     * @return list<array<string, mixed>> each with 'punches' => list<array{date: string, time: string, device: string}>|null
      */
     private function withPunches(array $requests): array
     {
@@ -261,15 +261,18 @@ final class LeaveReader
         }
 
         try {
-            // Integers only (cast in request()), so the list is safe in the statement.
+            // Integers only (cast in request()), so the list is safe in the statement. The device:
+            // its name on the punch, else the device's name (iclock_terminal), else its serial number.
             $rows = $this->q()->rows(
-                "SELECT w.id, to_char(t.punch_time AT TIME ZONE :tz1, 'YYYY-MM-DD HH24:MI') AS punch
+                "SELECT w.id, to_char(t.punch_time AT TIME ZONE :tz1, 'YYYY-MM-DD HH24:MI') AS punch,
+                        COALESCE(NULLIF(t.terminal_alias, ''), NULLIF(d.alias, ''), t.terminal_sn) AS device
                    FROM workflow_workflowinstance w
                    JOIN att_leave l ON l.workflowinstance_ptr_id = w.id
                    JOIN personnel_employee e ON e.id = w.employee_id
                    JOIN iclock_transaction t ON t.emp_code = e.emp_code
                     AND t.punch_time >= (date_trunc('day', l.start_time AT TIME ZONE :tz2) AT TIME ZONE :tz3)
                     AND t.punch_time < ((date_trunc('day', l.end_time AT TIME ZONE :tz4) + INTERVAL '1 day') AT TIME ZONE :tz5)
+                   LEFT JOIN iclock_terminal d ON d.sn = t.terminal_sn
                   WHERE w.id IN (" . implode(',', $ids) . ')
                   ORDER BY w.id, t.punch_time',
                 [':tz1' => $this->timezone, ':tz2' => $this->timezone, ':tz3' => $this->timezone, ':tz4' => $this->timezone, ':tz5' => $this->timezone]
@@ -278,34 +281,30 @@ final class LeaveReader
             return array_map(static fn (array $r): array => $r + ['punches' => null], $requests);
         }
 
-        $days = [];
+        $punches = [];
+        $perDay  = [];
 
         foreach ($rows as $r) {
-            $id   = (int) $r['id'];
-            $date = substr((string) $r['punch'], 0, 10);
-            $time = substr((string) $r['punch'], 11, 5);
+            $id     = (int) $r['id'];
+            $date   = substr((string) $r['punch'], 0, 10);
+            $time   = substr((string) $r['punch'], 11, 5);
+            $device = self::text($r['device'] ?? null, 100) ?? '';
 
-            if (!isset($days[$id][$date]) && \count($days[$id] ?? []) >= self::PUNCH_DAYS) {
+            if (!isset($perDay[$id][$date]) && \count($perDay[$id] ?? []) >= self::PUNCH_DAYS) {
                 continue;
             }
 
-            // Two punches in the same minute (a double press) count once.
-            $day = $days[$id][$date] ?? [];
+            $perDay[$id][$date] ??= 0;
+            $last                 = $punches[$id][\count($punches[$id] ?? []) - 1] ?? null;
 
-            if (\count($day) < self::PUNCH_MAX && ($day === [] || $day[\count($day) - 1] !== $time)) {
-                $days[$id][$date][] = $time;
+            // Two punches in the same minute on the same device (a double press) count once.
+            if ($perDay[$id][$date] < self::PUNCH_MAX && $last !== ['date' => $date, 'time' => $time, 'device' => $device]) {
+                $punches[$id][] = ['date' => $date, 'time' => $time, 'device' => $device];
+                $perDay[$id][$date]++;
             }
         }
 
-        return array_map(static function (array $r) use ($days): array {
-            $list = [];
-
-            foreach ($days[$r['id']] ?? [] as $date => $times) {
-                $list[] = ['date' => (string) $date, 'times' => $times];
-            }
-
-            return $r + ['punches' => $list];
-        }, $requests);
+        return array_map(static fn (array $r): array => $r + ['punches' => $punches[$r['id']] ?? []], $requests);
     }
 
     /** @param list<array<string, mixed>> $requests */

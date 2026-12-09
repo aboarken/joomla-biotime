@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.27] - 2026-12-09
+
+### Changed
+- **My Leaves and My Approvals: Punches lists every punch with its date and device.** A request's details (opened from its Leave ID) now show each punch on the leave's days as **date, time and device** (the device's name on the punch, else its name in ZKBioTime's device list). The guess of when the employee left and came back (**Left** / **Back**), its warnings (left early, back late, no punch on leaving or return, punched on a leave day) and the **red dot** on the Leave ID are removed. Rejected and revoked requests still show "—". At most 7 days and 12 punches a day per request, as before; a double press on the same device in the same minute counts once.
+
 ## [1.3.26] - 2026-12-09
 
 ### Added
