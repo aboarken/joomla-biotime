@@ -60,8 +60,13 @@ final class LeaveReaderTest extends TestCase
         self::assertSame([[LeaveReader::NOT_DECIDED, false]], array_map(static fn (array $s): array => [$s['status'], $s['current']], $bob[4]['stages']));
 
         // 1.3.20: the punches of the leave's days, local time, in order; a double press once; not
-        // the evening before nor the day after.
-        self::assertSame([['date' => '2026-11-24', 'times' => ['07:25', '10:05', '12:40', '15:30']]], $first['punches']);
+        // the evening before nor the day after. 1.3.27: each with its device.
+        self::assertSame([
+            ['date' => '2026-11-24', 'time' => '07:25', 'device' => 'Main Gate'],
+            ['date' => '2026-11-24', 'time' => '10:05', 'device' => 'Main Gate'],
+            ['date' => '2026-11-24', 'time' => '12:40', 'device' => 'Main Gate'],
+            ['date' => '2026-11-24', 'time' => '15:30', 'device' => 'Main Gate'],
+        ], $first['punches']);
         self::assertSame([], $approved['punches'], 'no punches on those days');
 
         self::assertSame([502], array_column($this->real()->requestsOf(1), 'id'), 'Alice\'s own');

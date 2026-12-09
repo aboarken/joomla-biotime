@@ -69,6 +69,13 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.27 – Punches with date and device
+
+1. My Leaves: open a Leave ID of a leave on days with punches: Punches lists each one as date, time
+   and device; no Left, Back or warning; the Leave ID has no red dot.
+2. The same request in the approver's My Approvals shows the same list.
+3. A rejected or revoked request shows "—".
+
 ### 1.3.26 – Attachments kept in the portal, unanswered requests revoked
 
 1. Integration Settings: *Attachments in ZKBioTime too* is **No**. Send a leave request with a PDF:

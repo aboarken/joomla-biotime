@@ -13,37 +13,28 @@ namespace BiotimePortal\Component\Biotime\Administrator\Attendance;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveReader;
 
 /**
- * When an employee left and came back on a leave (1.3.20), from their punches that day, so an
- * approver sees it next to the request (My Approvals) and the employee on My Leaves.
+ * A leave request's punches and duration, for My Leaves and My Approvals.
  *
- * Part of a day (less than one day, From and To on one date):
- *  - the day's first punch (arriving in the morning) and last punch (going home) are not the
- *    leave; of the punches in between, the one nearest the leave's start is when they **left**,
- *    and the next one is when they **came back**;
- *  - a leave from the start of the day (they arrive after it): the first punch is when they came;
- *  - a leave to the end of the day (they go home before its end): the last punch is when they left;
- *  - compared with the approved time: left early (minutes before From), back late (minutes after
- *    To), no punch on leaving, no punch on return.
- * Whole days: the punches of any leave day are shown (they punched while on leave).
+ * 1.3.27: the details list every punch on the leave's days with its date, time and device. The
+ * guess of when the employee left and came back (Left and Back, 1.3.20), its warnings and the
+ * red dot on the Leave ID are gone: the punches are shown as they are.
  */
 final class LeaveAway
 {
-    public const PART = 'part';
-
-    public const WHOLE = 'whole';
-
     /**
      * A rejected or revoked request was never taken (1.3.23): no punches to check, no warning.
      */
     private const NOT_TAKEN = [LeaveReader::REJECTED, LeaveReader::REVOKED];
 
     /**
-     * @param array<string, mixed> $request LeaveReader's request: 'from', 'to' ("Y-m-d H:i"), 'days', 'punches', 'status'
+     * The punches to show in a request's details (1.3.27: every punch, with its date, time and
+     * device): none for a rejected or revoked request (1.3.23), nor when they could not be read.
      *
-     * @return list<array{date: string, times: list<string>, kind: string, left: ?string, back: ?string, early: int, late: int, noLeft: bool, noReturn: bool}>
-     *         none for a rejected or revoked request (1.3.23)
+     * @param array<string, mixed> $request LeaveReader's request: 'punches', 'status'
+     *
+     * @return list<array{date: string, time: string, device: string}>
      */
-    public static function days(array $request): array
+    public static function punches(array $request): array
     {
         $punches = $request['punches'] ?? null;
 
@@ -51,38 +42,15 @@ final class LeaveAway
             return [];
         }
 
-        $from = (string) ($request['from'] ?? '');
-        $to   = (string) ($request['to'] ?? '');
-        $part = self::isPart($request);
-        $out  = [];
+        $out = [];
 
-        foreach ($punches as $day) {
-            $times = array_values(array_map('strval', $day['times'] ?? []));
-            $date  = (string) ($day['date'] ?? '');
-
-            $out[] = $part && $date === substr($from, 0, 10)
-                ? self::part($date, $times, substr($from, 11, 5), substr($to, 11, 5))
-                : ['date' => $date, 'times' => $times, 'kind' => self::WHOLE, 'left' => null, 'back' => null, 'early' => 0, 'late' => 0, 'noLeft' => false, 'noReturn' => false];
-        }
-
-        return $out;
-    }
-
-    /**
-     * Whether something in Left and Back needs a look (1.3.21: a dot on the request's ID): left
-     * early, back late, no punch on leaving or on return, or punches on a whole leave day.
-     *
-     * @param array<string, mixed> $request
-     */
-    public static function hasWarning(array $request): bool
-    {
-        foreach (self::days($request) as $d) {
-            if ($d['kind'] === self::WHOLE || $d['early'] > 0 || $d['late'] > 0 || $d['noLeft'] || $d['noReturn']) {
-                return true;
+        foreach ($punches as $p) {
+            if (\is_array($p) && isset($p['date'], $p['time'])) {
+                $out[] = ['date' => (string) $p['date'], 'time' => (string) $p['time'], 'device' => (string) ($p['device'] ?? '')];
             }
         }
 
-        return false;
+        return $out;
     }
 
     /**
@@ -116,53 +84,6 @@ final class LeaveAway
         }
 
         return is_numeric($request['days'] ?? null) ? ['days', (float) $request['days']] : null;
-    }
-
-    /**
-     * @param list<string> $times "H:i", in order
-     *
-     * @return array{date: string, times: list<string>, kind: string, left: ?string, back: ?string, early: int, late: int, noLeft: bool, noReturn: bool}
-     */
-    public static function part(string $date, array $times, string $start, string $end): array
-    {
-        $s     = self::minutes($start);
-        $e     = self::minutes($end);
-        $mins  = array_map([self::class, 'minutes'], $times);
-        $n     = \count($mins);
-        $left  = null;
-        $back  = null;
-        $needs = ['left' => true, 'back' => true];
-
-        if ($n > 0 && $mins[0] >= $s) {
-            // The leave starts the day: they arrive after it; the first punch is when they came.
-            $needs['left'] = false;
-            $back          = 0;
-        } elseif ($n > 0 && $mins[$n - 1] <= $e) {
-            // The leave ends the day: they go home during it; the last punch is when they left.
-            $needs['back'] = false;
-            $left          = $n - 1;
-        } elseif ($n >= 3) {
-            // In between: not the first (arriving) nor the last (going home) punch.
-            $middle = range(1, $n - 2);
-            usort($middle, static fn (int $a, int $b): int => [abs($mins[$a] - $s), $a] <=> [abs($mins[$b] - $s), $b]);
-            $left = $middle[0];
-            $back = $left + 1 <= $n - 2 ? $left + 1 : null;
-        }
-
-        $leftAt = $left !== null ? $mins[$left] : null;
-        $backAt = $back !== null ? $mins[$back] : null;
-
-        return [
-            'date'     => $date,
-            'times'    => $times,
-            'kind'     => self::PART,
-            'left'     => $left !== null ? $times[$left] : null,
-            'back'     => $back !== null ? $times[$back] : null,
-            'early'    => $leftAt !== null && $leftAt < $s ? $s - $leftAt : 0,
-            'late'     => $backAt !== null && $backAt > $e ? $backAt - $e : 0,
-            'noLeft'   => $n > 0 && $needs['left'] && $left === null,
-            'noReturn' => $n > 0 && $needs['back'] && $left !== null && $back === null,
-        ];
     }
 
     private static function minutes(string $time): int

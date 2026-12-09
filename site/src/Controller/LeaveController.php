@@ -46,10 +46,10 @@ final class LeaveController extends BaseController
     public const REQUESTS_PER_HOUR = 10;
 
     /**
-     * The cached lists a leave action changes (LeavesModel, ApprovalsModel). "leaves2" (1.3.21): the
-     * lists now hold the Approval ID, so those cached by earlier versions are never read.
+     * The cached lists a leave action changes (LeavesModel, ApprovalsModel). "leaves3" (1.3.27): the
+     * punches now carry their device, so lists cached by earlier versions are never read.
      */
-    public const CACHED_LISTS = ['leaves2:mine', 'leaves2:waiting', 'leaves2:decided'];
+    public const CACHED_LISTS = ['leaves3:mine', 'leaves3:waiting', 'leaves3:decided'];
 
     public function approve(): void
     {
