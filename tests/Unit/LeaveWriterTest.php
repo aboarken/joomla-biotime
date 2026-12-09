@@ -291,6 +291,60 @@ final class LeaveWriterTest extends TestCase
         self::assertSame(1002, $this->writer()->submit(2, $this->leave(31, '13-12-2026', '15-12-2026'))['id']);
     }
 
+    public function testARequestWithNoApprovalActionForTheDaysChosenIsRevoked(): void
+    {
+        // The fixture's own pending requests (500, 502, 503) are recent here, and put back after.
+        $saved = $this->admin->query('SELECT workflowinstance_ptr_id, apply_time FROM att_leave WHERE workflowinstance_ptr_id IN (500, 502, 503)')->fetchAll(\PDO::FETCH_KEY_PAIR);
+        $this->admin->exec("UPDATE att_leave SET apply_time = now() WHERE workflowinstance_ptr_id IN (500, 502, 503)");
+
+        try {
+            // 9001: sent 8 days ago, nothing decided: revoked. 9002: sent 6 days ago: kept.
+            // 9003: sent 20 days ago, its first stage approved 2 days ago: kept (the last action counts).
+            // 9006: sent 30 days ago, first stage approved 10 days ago: revoked. 9004: already approved: kept.
+            $this->admin->exec("UPDATE att_leave SET apply_time = now() - interval '8 days' WHERE workflowinstance_ptr_id = 9001");
+            $this->admin->exec("UPDATE att_leave SET apply_time = now() - interval '6 days' WHERE workflowinstance_ptr_id IN (9002, 9005)");
+            $this->admin->exec("UPDATE att_leave SET apply_time = now() - interval '20 days' WHERE workflowinstance_ptr_id = 9003");
+            $this->admin->exec("UPDATE workflow_nodeinstance SET approval_status = 2, approval_time = now() - interval '2 days', active = FALSE WHERE id = 9301");
+            $this->admin->exec("UPDATE workflow_nodeinstance SET active = TRUE, targeted = TRUE WHERE id = 9302");
+            $this->admin->exec("UPDATE att_leave SET apply_time = now() - interval '30 days' WHERE workflowinstance_ptr_id IN (9004, 9006)");
+            $this->admin->exec("UPDATE workflow_nodeinstance SET approval_status = 2, approval_time = now() - interval '10 days', active = FALSE WHERE id = 9601");
+            $this->admin->exec("UPDATE workflow_nodeinstance SET active = TRUE, targeted = TRUE WHERE id = 9602");
+            $this->admin->exec("UPDATE workflow_workflowinstance SET approval_status = 2, approval_time = now() WHERE id = 9004");
+
+            self::assertSame([9001, 9006], $this->writer()->revokeUnanswered(7, 'portal', 'Revoked automatically: no approval action for 7 days.'));
+
+            self::assertSame(['approval_status' => 4, 'decided' => true, 'approval_remark' => 'Revoked automatically: no approval action for 7 days.', 'approver' => 'portal'], $this->request(9001));
+            self::assertSame([[7, false, true, true, null, null], [7, false, false, false, null, null]], $this->stages(9001), 'its waiting stages are closed');
+            self::assertSame(4, $this->request(9006)['approval_status']);
+            self::assertSame([[2, true, false, true, null, null], [7, false, true, true, null, null]], $this->stages(9006), 'the decided stage stays as it was');
+
+            foreach ([9002, 9003, 9005] as $kept) {
+                self::assertSame(1, $this->request($kept)['approval_status'], 'still pending: ' . $kept);
+            }
+
+            self::assertSame(2, $this->request(9004)['approval_status']);
+            self::assertSame([], $this->writer()->revokeUnanswered(7, 'portal', 'again'), 'nothing left to revoke');
+            self::assertSame([], $this->writer()->revokeUnanswered(0, 'portal', 'off'), 'off');
+        } finally {
+            $update = $this->admin->prepare('UPDATE att_leave SET apply_time = :t WHERE workflowinstance_ptr_id = :id');
+
+            foreach ($saved as $id => $time) {
+                $update->execute([':t' => $time, ':id' => $id]);
+            }
+        }
+    }
+
+    public function testUnansweredRequestsAreNotRevokedWithoutTheUpdateGrants(): void
+    {
+        foreach (self::REVOKES as $sql) {
+            $this->admin->exec($sql);
+        }
+
+        $this->admin->exec("UPDATE att_leave SET apply_time = now() - interval '8 days' WHERE workflowinstance_ptr_id = 9001");
+        $this->refused(LeaveActionException::NOT_GRANTED, fn () => $this->writer()->revokeUnanswered(7, 'portal', 'x'));
+        self::assertSame(1, $this->request(9001)['approval_status']);
+    }
+
     public function testWithoutTheInsertGrantsNoRequestIsAdded(): void
     {
         $this->refused(LeaveActionException::NOT_GRANTED, fn () => $this->writer()->submit(2, $this->leave(30, '14-12-2026')));

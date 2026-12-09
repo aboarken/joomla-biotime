@@ -141,11 +141,14 @@ final class LeaveReader
      * it is waiting at (as My Approvals lists it). Null for anyone else, or when the request has no
      * attachment of the portal.
      *
+     * $kept (1.3.26): the file the portal recorded for the request (LeaveAttachmentStore), which
+     * wins over ZKBioTime's attachment field (empty unless Integration Settings writes it there).
+     *
      * @return string|null the file's name in the attachments folder
      *
      * @throws DbException
      */
-    public function attachmentFor(int $requestId, int $employeeId): ?string
+    public function attachmentFor(int $requestId, int $employeeId, ?string $kept = null): ?string
     {
         $rows = $this->q()->rows(
             'SELECT l.attachment FROM att_leave l
@@ -160,7 +163,11 @@ final class LeaveReader
             [':id' => $requestId, ':owner' => $employeeId, ':emp' => $employeeId, ':role_emp' => $employeeId]
         );
 
-        return LeaveAttachment::stored(self::text($rows[0]['attachment'] ?? null, 255));
+        if ($rows === []) {
+            return null;
+        }
+
+        return LeaveAttachment::stored($kept) ?? LeaveAttachment::stored(self::text($rows[0]['attachment'] ?? null, 255));
     }
 
     /**

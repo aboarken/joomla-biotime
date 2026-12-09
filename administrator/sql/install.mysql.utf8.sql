@@ -42,3 +42,11 @@ CREATE TABLE IF NOT EXISTS `#__biotime_cache` (
   KEY `idx_user_id` (`user_id`),
   KEY `idx_expires` (`expires`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__biotime_leave_attachments` (
+  `request_id` BIGINT NOT NULL,
+  `file` VARCHAR(100) NOT NULL,
+  `employee_id` BIGINT NOT NULL DEFAULT 0,
+  `created` DATETIME NOT NULL,
+  PRIMARY KEY (`request_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;

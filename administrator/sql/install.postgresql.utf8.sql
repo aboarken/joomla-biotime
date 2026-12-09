@@ -42,3 +42,11 @@ CREATE TABLE IF NOT EXISTS "#__biotime_cache" (
 );
 CREATE INDEX IF NOT EXISTS "#__biotime_cache_idx_user_id" ON "#__biotime_cache" ("user_id");
 CREATE INDEX IF NOT EXISTS "#__biotime_cache_idx_expires" ON "#__biotime_cache" ("expires");
+
+CREATE TABLE IF NOT EXISTS "#__biotime_leave_attachments" (
+  "request_id" bigint NOT NULL,
+  "file" varchar(100) NOT NULL,
+  "employee_id" bigint DEFAULT 0 NOT NULL,
+  "created" timestamp without time zone NOT NULL,
+  PRIMARY KEY ("request_id")
+);

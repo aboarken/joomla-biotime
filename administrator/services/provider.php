@@ -17,6 +17,7 @@ use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\Database\DatabaseInterface;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
+use BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachmentStore;
 use BiotimePortal\Component\Biotime\Administrator\Attendance\AttendanceService;
 use BiotimePortal\Component\Biotime\Administrator\Audit\AuditLogInterface;
 use BiotimePortal\Component\Biotime\Administrator\Audit\DbAuditLog;
@@ -111,6 +112,12 @@ return new class () implements ServiceProviderInterface {
             static fn (Container $c): DbEmployeeDirectory => new DbEmployeeDirectory(static fn (): Query => $c->get(Query::class))
         );
         $directory = static fn (Container $c): \Closure => static fn (): DbEmployeeDirectory => $c->get(DbEmployeeDirectory::class);
+
+        // Request Leave's attachments, kept by the portal (1.3.26).
+        $container->share(
+            LeaveAttachmentStore::class,
+            static fn (Container $c): LeaveAttachmentStore => new LeaveAttachmentStore($c->get(DatabaseInterface::class))
+        );
 
         $container->share(
             UserMapRepositoryInterface::class,

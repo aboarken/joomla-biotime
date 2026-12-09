@@ -3,6 +3,15 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.26] - 2026-12-09
+
+### Added
+- **Integration Settings → Attachments in ZKBioTime too** (Request Leave). **Off by default:** a PDF sent with a leave request stays in the portal only and ZKBioTime's attachment field is left empty (ZKBioTime's own screen accepts only images, e.g. JPG). The portal keeps which request each file belongs to in its own table, `#__biotime_leave_attachments`, so the file is still shown and downloaded in My Leaves and My Approvals, for the employee and the approvers only. **On:** the file's name (`portal/<name>.pdf`) is also written in ZKBioTime's leave, as in 1.3.21–1.3.25.
+- **Integration Settings → Revoke unanswered leave requests**, with **Revoke after (days)** (1–365, 7 by default). Off by default. On: a pending leave request with no approval action for that many days (since it was sent, or since the last stage was decided) is revoked in ZKBioTime with the remark *Revoked automatically: no approval action for 7 days.* (approver `portal`), and its waiting stages are closed. It happens when anyone opens a portal page (at most every 15 minutes per user; the portal has no scheduled task); each request revoked is in the audit log (`leave.autorevoke`). It needs the UPDATE grants of Leave actions.
+
+### Database
+- New Joomla table `#__biotime_leave_attachments` (request id, file, employee id, created), added by the update. Files attached with 1.3.21–1.3.25 are still found from ZKBioTime's attachment field.
+
 ## [1.3.25] - 2026-12-09
 
 ### Changed

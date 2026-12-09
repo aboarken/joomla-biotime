@@ -28,7 +28,7 @@ final class LeavesModel extends PortalModel
      */
     public function requests(): array
     {
-        return $this->cachedList('leaves2:mine', fn (): array => $this->biotime()->getLeaveReader()->requestsOf((int) $this->identity()->employeeId()));
+        return $this->withKeptAttachments($this->cachedList('leaves2:mine', fn (): array => $this->biotime()->getLeaveReader()->requestsOf((int) $this->identity()->employeeId())));
     }
 
     /**

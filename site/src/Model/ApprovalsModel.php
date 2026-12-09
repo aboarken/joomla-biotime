@@ -27,7 +27,7 @@ final class ApprovalsModel extends PortalModel
     public function waiting(): array
     {
         // Other employees' requests, by the approver's current ZKBioTime role: never an older copy (1.3.7).
-        return $this->cachedList('leaves2:waiting', fn (): array => $this->biotime()->getLeaveReader()->waitingFor((int) $this->identity()->employeeId()), false);
+        return $this->withKeptAttachments($this->cachedList('leaves2:waiting', fn (): array => $this->biotime()->getLeaveReader()->waitingFor((int) $this->identity()->employeeId()), false));
     }
 
     /**
@@ -37,6 +37,6 @@ final class ApprovalsModel extends PortalModel
      */
     public function decided(): array
     {
-        return $this->cachedList('leaves2:decided', fn (): array => $this->biotime()->getLeaveReader()->decidedBy((int) $this->identity()->employeeId()));
+        return $this->withKeptAttachments($this->cachedList('leaves2:decided', fn (): array => $this->biotime()->getLeaveReader()->decidedBy((int) $this->identity()->employeeId())));
     }
 }
