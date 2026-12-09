@@ -212,6 +212,24 @@ abstract class PortalModel extends BaseModel
         return $list;
     }
 
+    /**
+     * Leave requests with the PDFs the portal keeps for them (1.3.26, LeaveAttachmentStore): the
+     * name and a download, also when ZKBioTime's attachment field was left empty.
+     *
+     * @param  list<array<string, mixed>> $requests
+     * @return list<array<string, mixed>>
+     */
+    protected function withKeptAttachments(array $requests): array
+    {
+        try {
+            return $this->biotime()->getLeaveAttachmentStore()->addTo($requests);
+        } catch (\RuntimeException $e) {
+            $this->logger()->warning('Leave attachments could not be read (' . $e::class . ')');
+
+            return $requests;
+        }
+    }
+
     public function logger(): \Psr\Log\LoggerInterface
     {
         return $this->biotime()->getLogger();

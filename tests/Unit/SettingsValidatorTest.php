@@ -326,6 +326,35 @@ final class SettingsValidatorTest extends TestCase
         self::assertTrue((new Settings([]))->offersLeaveType(32), 'none chosen: every type');
     }
 
+    public function testAttachmentsStayInThePortalUnlessSentToZkbiotimeToo(): void
+    {
+        $settings = new Settings([]);
+        $save     = fn (array $input): string => $this->validator()->validate($this->input($input), $settings)['attachment_to_zkbiotime'];
+
+        self::assertSame('0', $save([]), 'off by default');
+        self::assertSame('1', $save(['attachment_to_zkbiotime' => '1']));
+        self::assertFalse($settings->attachmentToZkbiotime());
+        self::assertTrue((new Settings(['attachment_to_zkbiotime' => '1']))->attachmentToZkbiotime());
+    }
+
+    public function testUnansweredRequestsAreRevokedAfterTheDaysChosen(): void
+    {
+        $settings = new Settings([]);
+        $save     = fn (array $input): array => $this->validator()->validate($this->input($input), $settings);
+
+        self::assertSame(['0', '7'], [$save([])['auto_revoke'], $save([])['auto_revoke_days']], 'off, 7 days by default');
+        self::assertSame(['1', '14'], [$save(['auto_revoke' => '1', 'auto_revoke_days' => '14'])['auto_revoke'], $save(['auto_revoke' => '1', 'auto_revoke_days' => '14'])['auto_revoke_days']]);
+
+        foreach (['0', '366', 'x', '-1', '2.5'] as $bad) {
+            self::assertContains('COM_BIOTIME_SETTINGS_ERR_AUTO_REVOKE_DAYS', $this->errors(['auto_revoke_days' => $bad]), $bad);
+        }
+
+        self::assertSame(0, (new Settings(['auto_revoke' => '0', 'db_engine' => 'pgsql']))->autoRevokeDays(), 'off');
+        self::assertSame(0, (new Settings(['auto_revoke' => '1']))->autoRevokeDays(), 'no ZKBioTime database');
+        self::assertSame(14, (new Settings(['auto_revoke' => '1', 'auto_revoke_days' => '14', 'db_engine' => 'pgsql']))->autoRevokeDays());
+        self::assertSame(7, (new Settings(['auto_revoke' => '1', 'auto_revoke_days' => '0', 'db_engine' => 'pgsql']))->autoRevokeDays(), 'a stored bad value: 7');
+    }
+
     public function testDarkModeIsSavedOnlyAsAKnownChoice(): void
     {
         $settings = new Settings();

@@ -129,6 +129,22 @@ final class SettingsValidator
 
         $values['attachment_folder'] = $safe ?? $current->attachmentFolder();
 
+        // Attachments in ZKBioTime's leave too (1.3.26): off unless switched on.
+        $values['attachment_to_zkbiotime'] = self::flag($input['attachment_to_zkbiotime'] ?? '0') ? '1' : '0';
+
+        // Revoke unanswered leave requests (1.3.26): after 1 to 365 days, 7 by default.
+        $values['auto_revoke'] = self::flag($input['auto_revoke'] ?? '0') ? '1' : '0';
+        $entered               = $input['auto_revoke_days'] ?? '';
+        $days                  = self::int($entered);
+        $valid                 = $days !== null && $days >= 1 && $days <= Settings::MAX_REVOKE_DAYS;
+
+        if (!$valid && $entered !== '') {
+            $errors[] = 'COM_BIOTIME_SETTINGS_ERR_AUTO_REVOKE_DAYS';
+        }
+
+        $stored                     = (int) $current->get('auto_revoke_days');
+        $values['auto_revoke_days'] = (string) ($valid ? $days : ($stored >= 1 && $stored <= Settings::MAX_REVOKE_DAYS ? $stored : 7));
+
         // Leave types Request Leave offers (1.3.21): ZKBioTime pay code ids; none ticked = all.
         $types = $input['request_leave_types'] ?? [];
         $values['request_leave_types'] = implode(',', Settings::parseIds(\is_array($types) || \is_string($types) ? $types : []));

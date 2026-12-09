@@ -108,6 +108,12 @@ final class BiotimeComponent extends MVCComponent implements RouterServiceInterf
         return $this->service(\BiotimePortal\Component\Biotime\Administrator\Database\LeaveReader::class);
     }
 
+    /** Request Leave's attachments, kept by the portal (1.3.26). */
+    public function getLeaveAttachmentStore(): \BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachmentStore
+    {
+        return $this->service(\BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachmentStore::class);
+    }
+
     /** Leave actions: approve, reject, cancel (1.3.19). */
     public function getLeaveWriter(): \BiotimePortal\Component\Biotime\Administrator\Database\LeaveWriter
     {

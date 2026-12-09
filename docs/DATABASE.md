@@ -121,6 +121,14 @@ role, as My Approvals lists it) and that it is not their own. ZKBioTime's own no
 attendance recalculation are not triggered by the portal: check one approval in ZKBioTime (the
 request's stages and the employee's time card) before staff use it.
 
+**Revoke unanswered leave requests** (1.3.26, *Integration Settings*, off by default) uses the same
+UPDATE grants: a pending leave request with no approval action for the days chosen (7 by default:
+since it was sent, or since its last stage was decided, `GREATEST(att_leave.apply_time,
+max(workflow_nodeinstance.approval_time))`) gets the *Cancel* row of the table above, with the
+remark *Revoked automatically: no approval action for 7 days.* and approver `portal`. The portal
+has no scheduled task: a portal page load looks for them, at most every 15 minutes per user, up to
+100 requests at a time, and skips a request another action holds. Each one is in the audit log.
+
 ### Request Leave (1.3.20, optional)
 
 With **Integration Settings → ZKBioTime Database → Request Leave in the portal** on, employees
@@ -174,8 +182,10 @@ How a request is made:
   `ahmad-moussa-leave-08-12-2026-13-50-22.pdf`) and kept on the **Joomla** server in
   *Integration Settings → Attachments folder* (default `files/attendance`), which the portal closes
   to the web (`.htaccess` for Apache, `web.config` for IIS; on nginx add
-  `location ^~ /files/attendance/ { deny all; }` for that folder). `att_leave.attachment` holds
-  `portal/<name>`; the column was already in the INSERT grant above. The file is given only through
+  `location ^~ /files/attendance/ { deny all; }` for that folder). The portal records which request
+  it belongs to in its own Joomla table `#__biotime_leave_attachments` (1.3.26). ZKBioTime's
+  `att_leave.attachment` is left empty unless *Attachments in ZKBioTime too* is on: then it holds
+  `portal/<name>` (as every portal request did in 1.3.21–1.3.25); the column is in the INSERT grant above. The file is given only through
   the portal, to the employee and the request's approvers. ZKBioTime's own screen shows the name
   but cannot open the file, which is not on the ZKBioTime server.
 - **Refused** (nothing added) when it overlaps one of the employee's pending or approved requests.

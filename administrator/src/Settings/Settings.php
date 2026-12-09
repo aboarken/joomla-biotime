@@ -27,6 +27,9 @@ final class Settings
     public const DEFAULT_CACHE_MINUTES = 5;
     public const MAX_CACHE_MINUTES     = 60;
 
+    /** Longest wait before an unanswered leave request is revoked (1.3.26). */
+    public const MAX_REVOKE_DAYS       = 365;
+
     public const DATE_FORMATS = ['Y-m-d', 'd-m-Y', 'm-d-Y', 'd.m.Y', 'd M Y'];
     public const TIME_FORMATS = ['H:i', 'H:i:s', 'h:i A'];
 
@@ -71,6 +74,11 @@ final class Settings
         'attachment_folder' => 'files/attendance',
         // Leave types Request Leave offers (1.3.21): ZKBioTime pay code ids, comma-separated; '' = all.
         'request_leave_types' => '',
+        // Also write the attachment's name in ZKBioTime's leave (1.3.26): off, the portal keeps it.
+        'attachment_to_zkbiotime' => '0',
+        // Revoke pending leave requests with no approval action for this many days (1.3.26).
+        'auto_revoke'      => '0',
+        'auto_revoke_days' => '7',
         // System
         'detailed_log'     => '1',
         'cache_minutes'    => '5',
@@ -254,6 +262,30 @@ final class Settings
     {
         return \BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachment::folder($this->get('attachment_folder'))
             ?? \BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachment::DEFAULT_FOLDER;
+    }
+
+    /**
+     * Whether ZKBioTime's leave also gets the attachment's name (1.3.26). Off: the PDF and the
+     * link to its request stay in the portal only (ZKBioTime's own screen opens only images).
+     */
+    public function attachmentToZkbiotime(): bool
+    {
+        return $this->get('attachment_to_zkbiotime') === '1';
+    }
+
+    /**
+     * Days after which a pending leave request with no approval action is revoked (1.3.26); 0:
+     * never (off, or no ZKBioTime database).
+     */
+    public function autoRevokeDays(): int
+    {
+        if ($this->get('auto_revoke') !== '1' || !$this->readsDatabase()) {
+            return 0;
+        }
+
+        $days = (int) $this->get('auto_revoke_days');
+
+        return $days >= 1 && $days <= self::MAX_REVOKE_DAYS ? $days : 7;
     }
 
     /**

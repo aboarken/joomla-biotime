@@ -98,6 +98,11 @@ final class LeaveReaderTest extends TestCase
         self::assertNull($reader->attachmentFor(500, 2), 'ZKBioTime keeps its own files');
         self::assertNull($reader->attachmentFor(501, 2), 'no attachment');
         self::assertNull($reader->attachmentFor(9999, 2));
+        // 1.3.26: the file the portal kept for the request, for the same people only.
+        self::assertSame('kept-08-12-2026-13-50-22.pdf', $reader->attachmentFor(500, 2, 'portal/kept-08-12-2026-13-50-22.pdf'));
+        self::assertSame('kept-08-12-2026-13-50-22.pdf', $reader->attachmentFor(501, 2, 'portal/kept-08-12-2026-13-50-22.pdf'));
+        self::assertNull($reader->attachmentFor(502, 2, 'portal/kept-08-12-2026-13-50-22.pdf'), 'still not Bob\'s to open');
+        self::assertSame('trip-booking.pdf', $reader->attachmentFor(503, 2, '../x.pdf'), 'never a path of its own');
 
         $bob = array_column($reader->requestsOf(2), null, 'id');
         self::assertSame(['trip-booking.pdf', true], [$bob[503]['attachment'], $bob[503]['portal_file']]);

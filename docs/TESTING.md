@@ -69,6 +69,21 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.26 – Attachments kept in the portal, unanswered requests revoked
+
+1. Integration Settings: *Attachments in ZKBioTime too* is **No**. Send a leave request with a PDF:
+   in ZKBioTime the leave's attachment is empty; in My Leaves (and the approver's My Approvals) the
+   request's details show the PDF and it downloads. Another employee cannot download it (404).
+2. Switch it to **Yes** and send another: ZKBioTime's leave shows `portal/<name>.pdf`; the portal
+   still downloads it.
+3. A request with a PDF sent with 1.3.21–1.3.25 still downloads.
+4. *Revoke unanswered leave requests*: **Yes**, *Revoke after* 7. With a test request whose applied
+   date is more than 7 days ago and nothing decided, open any portal page: it becomes Revoked in
+   ZKBioTime and the portal, remark *Revoked automatically…*, approver `portal`; the audit log has
+   `leave.autorevoke`. A request with a stage decided within 7 days stays pending.
+5. Without the UPDATE grants: nothing is revoked, the page opens normally and the Joomla log says
+   why.
+
 ### 1.3.25 – Full-width details
 
 1. My Leaves and My Approvals on a wide screen: click a Leave ID; the details box spans the whole row,

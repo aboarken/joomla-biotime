@@ -174,6 +174,48 @@ final class LeaveWriter
     }
 
     /**
+     * Revokes the pending leave requests that have had no approval action for $days days (1.3.26,
+     * Integration Settings): none since the request was sent or, when a stage was decided, since
+     * the last decision. Their waiting stages are closed, as when an employee cancels one. At
+     * most $limit at a time; a request another action holds is left for the next time.
+     *
+     * @return list<int> the requests revoked
+     *
+     * @throws DbException
+     */
+    public function revokeUnanswered(int $days, string $by, string $remark, int $limit = 100): array
+    {
+        if ($days < 1) {
+            return [];
+        }
+
+        $remark = self::remark($remark);
+
+        return $this->transaction(function (\PDO $pdo) use ($days, $by, $remark, $limit): array {
+            $rows = $this->rows($pdo, 'SELECT w.id FROM workflow_workflowinstance w
+                  JOIN att_leave l ON l.workflowinstance_ptr_id = w.id
+                 WHERE w.approval_status = :pending
+                   AND GREATEST(l.apply_time, (SELECT max(n.approval_time) FROM workflow_nodeinstance n WHERE n.workflow_instance_id = w.id))
+                       < now() - make_interval(days => :days)
+                 ORDER BY w.id
+                 LIMIT :limit
+                   FOR UPDATE OF w SKIP LOCKED', [':pending' => LeaveReader::PENDING, ':days' => $days, ':limit' => max(1, $limit)]);
+
+            $revoked = [];
+
+            foreach ($rows as $r) {
+                $id = (int) $r['id'];
+                $this->lockStages($pdo, $id);
+                $this->closeWaitingStages($pdo, $id);
+                $this->finish($pdo, $id, LeaveReader::REVOKED, $remark, $by);
+                $revoked[] = $id;
+            }
+
+            return $revoked;
+        });
+    }
+
+    /**
      * Request Leave (1.3.20): adds the employee's leave request as ZKBioTime 9.5 stores one made
      * there: the request (pending), its leave, and one stage per step of the approval workflow
      * that applies (the first one waiting). The workflow is ZKBioTime's leave workflow (Is Leave)

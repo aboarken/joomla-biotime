@@ -147,7 +147,8 @@ final class LeaveController extends BaseController
             return;
         }
 
-        $folder   = JPATH_ROOT . '/' . $component->getSettingsRepository()->load()->attachmentFolder();
+        $settings = $component->getSettingsRepository()->load();
+        $folder   = JPATH_ROOT . '/' . $settings->attachmentFolder();
         $attached = '';
 
         if ($pdf !== null) {
@@ -163,7 +164,8 @@ final class LeaveController extends BaseController
         }
 
         try {
-            $added = $component->getLeaveWriter()->submit((int) $identity->employeeId(), $leave, $attached);
+            // The file's name goes to ZKBioTime only when Integration Settings asks for it (1.3.26).
+            $added = $component->getLeaveWriter()->submit((int) $identity->employeeId(), $leave, $settings->attachmentToZkbiotime() ? $attached : '');
         } catch (LeaveActionException $e) {
             LeaveAttachment::remove($folder, $attached);
             $audit->record($userId, $action, AuditLogInterface::RESULT_DENIED, $e->getKind());
@@ -177,6 +179,15 @@ final class LeaveController extends BaseController
             $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ACTION_FAILED'), 'error');
 
             return;
+        }
+
+        // The portal always keeps which request the file belongs to (1.3.26).
+        if ($attached !== '') {
+            try {
+                $component->getLeaveAttachmentStore()->add($added['id'], $attached, (int) $identity->employeeId());
+            } catch (\RuntimeException $e) {
+                $component->getLogger()->warning('Leave request ' . $added['id'] . ': the attachment could not be recorded (' . $e::class . ')');
+            }
         }
 
         $this->app->setUserState(LeavesModel::REQUEST_FORM_STATE, null);
@@ -220,8 +231,9 @@ final class LeaveController extends BaseController
         }
 
         try {
-            $name = $requestId > 0 ? $component->getLeaveReader()->attachmentFor($requestId, (int) $identity->employeeId()) : null;
-        } catch (DbException) {
+            $kept = $requestId > 0 ? $component->getLeaveAttachmentStore()->get($requestId) : null;
+            $name = $requestId > 0 ? $component->getLeaveReader()->attachmentFor($requestId, (int) $identity->employeeId(), $kept) : null;
+        } catch (DbException | \RuntimeException) {
             $name = null;
         }
 

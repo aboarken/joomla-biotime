@@ -10,6 +10,9 @@ namespace BiotimePortal\Component\Biotime\Site\Controller;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use BiotimePortal\Component\Biotime\Administrator\Audit\AuditLogInterface;
+use BiotimePortal\Component\Biotime\Administrator\Database\DbException;
+use BiotimePortal\Component\Biotime\Administrator\Database\LeaveActionException;
 use BiotimePortal\Component\Biotime\Administrator\Support\SourceException;
 use Joomla\CMS\Access\Exception\NotAllowed;
 use Joomla\CMS\HTML\HTMLHelper;
@@ -52,6 +55,9 @@ final class DisplayController extends BaseController
     private const STALE_VIEWS = ['dashboard', 'attendance', 'calendar', 'punches', 'day', 'manager', 'leaves', 'approvals'];
 
     protected $default_view = 'dashboard';
+
+    /** How often (seconds) one user's page loads look for unanswered leave requests (1.3.26). */
+    public const REVOKE_EVERY = 900;
 
     public function display($cachable = false, $urlparams = [])
     {
@@ -126,6 +132,10 @@ final class DisplayController extends BaseController
             $this->input->set('layout', 'default');
         }
 
+        if ($identity->isMatched() && !$raw) {
+            $this->revokeUnanswered();
+        }
+
         $result = parent::display(false, $urlparams);
         $since  = $cache->staleSince();
 
@@ -134,6 +144,48 @@ final class DisplayController extends BaseController
         }
 
         return $result;
+    }
+
+    /**
+     * Integration Settings, "Revoke unanswered leave requests" (1.3.26): pending requests with no
+     * approval action for the days chosen are revoked in ZKBioTime. The portal has no scheduled
+     * task: a portal page load does it, at most every REVOKE_EVERY seconds per user. Each request
+     * revoked is in the audit log; a refusal (no UPDATE grant) or an error never stops the page.
+     */
+    private function revokeUnanswered(): void
+    {
+        $component = $this->biotime();
+        $days      = $component->getSettingsRepository()->load()->autoRevokeDays();
+        $session   = $this->app->getSession();
+        $now       = time();
+
+        if ($days < 1 || $now - (int) $session->get('com_biotime.revoke_checked', 0) < self::REVOKE_EVERY) {
+            return;
+        }
+
+        $session->set('com_biotime.revoke_checked', $now);
+
+        try {
+            $revoked = $component->getLeaveWriter()->revokeUnanswered($days, 'portal', Text::plural('COM_BIOTIME_LEAVE_AUTO_REVOKED_REMARK', $days));
+        } catch (LeaveActionException | DbException $e) {
+            $component->getLogger()->warning('Unanswered leave requests could not be revoked (' . $e::class . ': ' . $e->getMessage() . ')');
+
+            return;
+        }
+
+        if ($revoked === []) {
+            return;
+        }
+
+        $audit = $component->getAuditLog();
+
+        foreach ($revoked as $id) {
+            $audit->record(0, 'leave.autorevoke', AuditLogInterface::RESULT_OK, 'request ' . $id . ': revoked, no approval action for ' . $days . ' day(s)', (int) $this->app->getIdentity()->id);
+        }
+
+        foreach (LeaveController::CACHED_LISTS as $key) {
+            $component->getUserCache()->forgetForAll($key);
+        }
     }
 
     /**
