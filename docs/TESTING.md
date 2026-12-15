@@ -71,8 +71,9 @@ those releases.
 
 ### 1.3.33 – One list with dividers
 
-1. My Leaves and My Approvals: requests on white, each with a status-coloured edge and a clear line
-   to the next; Cancel, Approve and Reject work; dark mode and a phone readable.
+1. My Leaves and My Approvals: one list, each request with a status-coloured edge, a pale blue
+   header strip and a clear line to the next; Cancel, Approve and Reject work; dark mode and a
+   phone readable.
 
 ### 1.3.32 – Request blocks with a header strip
 

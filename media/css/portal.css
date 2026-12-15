@@ -2022,10 +2022,10 @@
   list-style: none;
 }
 
-/* 1.3.33 (design A): each request on white, with an edge in its status colour and a clear line
-   between one request and the next. */
+/* 1.3.33: one list (design A): each request with an edge in its status colour and a clear line to
+   the next; at its top a pale blue header strip (Leave ID, leave type, status; design C), its
+   details below on white. */
 .com-biotime .bt-leave-card {
-  padding: 1rem 1.25rem;
   background: var(--bt-card-bg);
   border-bottom: 2px solid var(--bt-field-border);
   border-left: 4px solid var(--bt-tone);
@@ -2035,7 +2035,21 @@
   border-bottom: 0;
 }
 
+.com-biotime .bt-leave-card > article > .bt-leave-facts,
+.com-biotime .bt-leave-card > article > .bt-leave-card-body,
+.com-biotime .bt-leave-card > article > .bt-leave-card-foot {
+  padding-right: 1.25rem;
+  padding-left: 1.25rem;
+}
+
+.com-biotime .bt-leave-card > article > :last-child {
+  padding-bottom: 1rem;
+}
+
 .com-biotime .bt-leave-card-head {
+  padding: 0.75rem 1.25rem;
+  background: var(--bt-tint);
+  border-bottom: 1px solid var(--bt-card-border);
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
@@ -2142,8 +2156,12 @@
 }
 
 @media (max-width: 575.98px) {
-  .com-biotime .bt-leave-card {
-    padding: 0.875rem;
+  .com-biotime .bt-leave-card-head,
+  .com-biotime .bt-leave-card > article > .bt-leave-facts,
+  .com-biotime .bt-leave-card > article > .bt-leave-card-body,
+  .com-biotime .bt-leave-card > article > .bt-leave-card-foot {
+    padding-right: 0.875rem;
+    padding-left: 0.875rem;
   }
 
   .com-biotime .bt-leave-facts {

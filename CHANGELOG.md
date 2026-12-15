@@ -6,7 +6,7 @@ Versions follow the component manifest (`biotime.xml`) and use [Semantic Version
 ## [1.3.33] - 2026-12-15
 
 ### Changed
-- **My Leaves and My Approvals: back to one list, with a line between requests** (design A). Each request is on white with an edge in its status colour, and a clear line separates it from the next. The separate blocks with a header strip (1.3.32) are gone.
+- **My Leaves and My Approvals: one list, with a line between requests.** The requests are no longer separate blocks with space between them (1.3.32): they form one list with an edge in each request's status colour and a clear line between one request and the next. Each request keeps its pale blue **header strip** (Leave ID, leave type, employee on My Approvals, status) with its details below on white.
 
 ## [1.3.32] - 2026-12-15
 
