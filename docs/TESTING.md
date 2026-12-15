@@ -69,6 +69,11 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.35 – Long Manager Dashboard pages
+
+1. Manager Dashboard, From 4 months ago to today (or longer), all departments: the page opens (no
+   "PHP regular expression limit reached" error); paging and Export PDF work.
+
 ### 1.3.34 – Tables with details always shown
 
 1. My Leaves: one row per request; under it a grey band across the whole width with punches,

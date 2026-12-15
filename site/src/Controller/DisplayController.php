@@ -13,6 +13,7 @@ namespace BiotimePortal\Component\Biotime\Site\Controller;
 use BiotimePortal\Component\Biotime\Administrator\Audit\AuditLogInterface;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbException;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveActionException;
+use BiotimePortal\Component\Biotime\Administrator\Support\RegexLimit;
 use BiotimePortal\Component\Biotime\Administrator\Support\SourceException;
 use Joomla\CMS\Access\Exception\NotAllowed;
 use Joomla\CMS\HTML\HTMLHelper;
@@ -137,6 +138,10 @@ final class DisplayController extends BaseController
         if ($identity->isMatched() && !$raw) {
             $this->revokeUnanswered();
         }
+
+        // 1.3.35: a long page (the Manager Dashboard for months of a team) is still passed through
+        // Joomla's own regular expressions after it is made (SEF links); see RegexLimit.
+        RegexLimit::atLeast();
 
         $result = parent::display(false, $urlparams);
         $since  = $cache->staleSince();
