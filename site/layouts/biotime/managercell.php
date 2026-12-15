@@ -32,7 +32,7 @@ $tip   = $day === null ? '' : implode(' · ', array_filter([
     $late > 0 ? Text::_('COM_BIOTIME_COL_LATE') . ' ' . $f->duration($late) : '',
     $early > 0 ? Text::_('COM_BIOTIME_COL_EARLY') . ' ' . $f->duration($early) : '',
 ]));
-$class = $day === null ? '' : ($day->status === 'holiday' ? 'bt-row-holiday' : ($day->weekend ? 'bt-row-weekend' : ($late + $early > 0 ? 'bt-mgr-late' : '')));
+$class = $day === null ? '' : ($day->status === 'holiday' ? 'bt-row-holiday' : ($day->status === 'other' ? 'bt-row-leave' : ($day->weekend ? 'bt-row-weekend' : ($late + $early > 0 ? 'bt-mgr-late' : ''))));
 ?>
 <td class="bt-inout <?php echo $class; ?>"<?php echo $tip !== '' ? ' title="' . $e($tip) . '"' : ''; ?>>
     <?php if ($day === null) : ?>

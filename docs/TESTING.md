@@ -73,6 +73,8 @@ those releases.
 
 1. My Leaves and My Approvals: requests alternate white and pale blue, each with an edge in its
    status colour, no boxes inside; every detail shown; Cancel, Approve and Reject work.
+2. Attendance and the Manager Dashboard (page and PDF): a leave day is shaded soft amber, a
+   holiday purple, a weekend blue; also in dark mode.
 
 ### 1.3.30 – School style on every page, My Approvals cards
 

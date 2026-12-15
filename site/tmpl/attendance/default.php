@@ -150,7 +150,7 @@ $cards = [
                     </thead>
                     <tbody>
                     <?php foreach ($this->rows as $day) : ?>
-                        <tr class="<?php echo $day->status === 'holiday' ? 'bt-row-holiday' : ($day->weekend ? 'bt-row-weekend' : ''); ?><?php echo $day->date === $this->period->today ? ' bt-row-today' : ''; ?>">
+                        <tr class="<?php echo $day->status === 'holiday' ? 'bt-row-holiday' : ($day->status === 'other' ? 'bt-row-leave' : ($day->weekend ? 'bt-row-weekend' : '')); ?><?php echo $day->date === $this->period->today ? ' bt-row-today' : ''; ?>">
                             <th scope="row"><a href="<?php echo $this->url('view=day&date=' . $day->date); ?>"><?php echo $e($f->date($day->date)); ?></a>
                                 <span class="bt-sub"><?php echo $e($f->weekday($day->weekday())); ?></span></th>
                             <td><?php echo LayoutHelper::render('biotime.schedule', ['day' => $day, 'f' => $f]); ?></td>

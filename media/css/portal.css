@@ -38,6 +38,8 @@
   --bt-missing: #dc2626;
   --bt-row-weekend: #e6edf9;
   --bt-row-holiday: #efe9fe;
+  /* A leave day's row (1.3.32): soft amber, like the holiday and weekend rows. */
+  --bt-row-leave: #fdf3e1;
   --bt-note: #17426f;
   --bt-note-bg: #eef4fb;
   --bt-note-error: #92400e;
@@ -553,6 +555,12 @@
 .com-biotime .bt-table tr.bt-row-holiday > *,
 .com-biotime .bt-table td.bt-row-holiday {
   background: var(--bt-row-holiday);
+}
+
+/* A leave day's whole row in a soft amber (1.3.32), like holiday rows. */
+.com-biotime .bt-table tr.bt-row-leave > *,
+.com-biotime .bt-table td.bt-row-leave {
+  background: var(--bt-row-leave);
 }
 
 .com-biotime .bt-table tfoot tr.bt-row-total > * {
@@ -2439,6 +2447,7 @@ body.bt-report-page *::after {
     --bt-missing: light-dark(#dc2626, #f87171);
     --bt-row-weekend: light-dark(#e6edf9, #1f2b45);
     --bt-row-holiday: light-dark(#efe9fe, #2a2347);
+    --bt-row-leave: light-dark(#fdf3e1, #3a2f1b);
     --bt-note: light-dark(#17426f, #bfdbfe);
     --bt-note-bg: light-dark(#eef4fb, #1e3a5f);
     --bt-note-error: light-dark(#92400e, #fcd34d);
