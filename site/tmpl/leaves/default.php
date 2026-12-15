@@ -9,6 +9,7 @@
 use BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachment;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveReader;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveRequest;
+use BiotimePortal\Component\Biotime\Site\View\Ui;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
@@ -29,6 +30,7 @@ use Joomla\CMS\Layout\LayoutHelper;
 
 $f    = $this->f;
 $e    = fn (?string $text): string => $this->escape((string) $text);
+$at   = static fn (?string $t): string => $t === null ? '—' : $f->date(substr($t, 0, 10)) . ' ' . $f->time(substr($t, 11, 5) . ':00');
 $days = static fn (?float $d): string => $d === null ? '—' : rtrim(rtrim(number_format($d, 2, '.', ''), '0'), '.');
 
 $typed     = $this->requestForm;
@@ -156,14 +158,43 @@ $cards = [
             <?php if ($this->requests === []) : ?>
                 <p class="bt-panel-body bt-empty"><?php echo Text::_('COM_BIOTIME_LEAVES_NONE'); ?></p>
             <?php else : ?>
-                <ol class="bt-leave-cards">
-                    <?php foreach ($this->requests as $r) : ?>
-                        <?php echo LayoutHelper::render('biotime.leavecard', [
-                            'request' => $r, 'f' => $f, 'id' => 'bt-leave-' . (int) $r['id'],
-                            'footer'  => $this->cancellable($r) ? $this->leaveActionForm('cancel', $r['id']) : '',
-                        ]); ?>
-                    <?php endforeach; ?>
-                </ol>
+                <div class="bt-table-wrap">
+                    <table class="bt-table bt-leaves-table">
+                        <caption class="visually-hidden"><?php echo Text::_('COM_BIOTIME_LEAVES_LIST'); ?></caption>
+                        <thead>
+                            <tr>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_ID'); ?></th>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_TYPE'); ?></th>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_FROM'); ?></th>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_TO'); ?></th>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_DURATION'); ?></th>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_COL_STATUS'); ?></th>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_STAGES'); ?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ($this->requests as $r) : ?>
+                            <tr>
+                                <th scope="row" class="bt-nowrap"><?php echo LayoutHelper::render('biotime.leaveid', ['request' => $r, 'target' => 'bt-leave-m' . $r['id']]); ?></th>
+                                <td class="bt-strong"><?php echo $e($r['leave'] !== '' ? $r['leave'] : '—'); ?></td>
+                                <td class="bt-nowrap"><?php echo $e($at($r['from'])); ?></td>
+                                <td class="bt-nowrap"><?php echo $e($at($r['to'])); ?></td>
+                                <td class="bt-nowrap"><?php echo $e(Ui::leaveDuration($r)); ?></td>
+                                <td><?php echo LayoutHelper::render('biotime.leavestatus', ['status' => $r['status']]); ?></td>
+                                <td><?php echo LayoutHelper::render('biotime.leavestages', ['stages' => $r['stages'], 'f' => $f]); ?></td>
+                            </tr>
+                            <tr class="bt-leave-detail-row">
+                                <td colspan="7"><?php echo LayoutHelper::render('biotime.leavedetails', ['request' => $r, 'f' => $f, 'id' => 'bt-leave-m' . $r['id']]); ?></td>
+                            </tr>
+                            <?php if ($this->cancellable($r)) : ?>
+                                <tr class="bt-leave-action-row">
+                                    <td colspan="7"><?php echo $this->leaveActionForm('cancel', $r['id']); ?></td>
+                                </tr>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
             <?php endif; ?>
         </section>
     <?php endif; ?>
