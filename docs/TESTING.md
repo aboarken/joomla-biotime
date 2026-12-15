@@ -69,6 +69,11 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.31 – Simpler request list
+
+1. My Leaves and My Approvals: requests alternate white and pale blue, each with an edge in its
+   status colour, no boxes inside; every detail shown; Cancel, Approve and Reject work.
+
 ### 1.3.30 – School style on every page, My Approvals cards
 
 1. Open each portal page: headings in navy with a gold bar; section headers, filter bars and table

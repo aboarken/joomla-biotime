@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.31] - 2026-12-15
+
+### Changed
+- **My Leaves and My Approvals: simpler request list.** No more cards with boxes inside: each request is one band across the list, alternating white and pale blue, with an edge in its status colour. Its details (From, To, Duration, Applied; approval stages, punches, reason, attachment, remark, and on My Approvals your decision) are plain labelled columns, all shown at once.
+
 ## [1.3.30] - 2026-12-15
 
 ### Changed
