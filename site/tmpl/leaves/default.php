@@ -175,8 +175,13 @@ $cards = [
                         <tbody>
                         <?php foreach ($this->requests as $r) : ?>
                             <tr>
-                                <th scope="row" class="bt-nowrap"><?php echo LayoutHelper::render('biotime.leaveid', ['request' => $r, 'target' => 'bt-leave-m' . $r['id']]); ?></th>
-                                <td class="bt-strong"><?php echo $e($r['leave'] !== '' ? $r['leave'] : '—'); ?></td>
+                                <th scope="row" class="bt-nowrap bt-leave-num">#<?php echo (int) $r['id']; ?></th>
+                                <td class="bt-strong bt-leave-name">
+                                    <?php echo $e($r['leave'] !== '' ? $r['leave'] : '—'); ?>
+                                    <?php if ($this->cancellable($r)) : ?>
+                                        <?php echo $this->leaveActionForm('cancel', $r['id']); ?>
+                                    <?php endif; ?>
+                                </td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['from'])); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['to'])); ?></td>
                                 <td class="bt-nowrap"><?php echo $e(Ui::leaveDuration($r)); ?></td>
@@ -186,11 +191,6 @@ $cards = [
                             <tr class="bt-leave-detail-row">
                                 <td colspan="7"><?php echo LayoutHelper::render('biotime.leavedetails', ['request' => $r, 'f' => $f, 'id' => 'bt-leave-m' . $r['id']]); ?></td>
                             </tr>
-                            <?php if ($this->cancellable($r)) : ?>
-                                <tr class="bt-leave-action-row">
-                                    <td colspan="7"><?php echo $this->leaveActionForm('cancel', $r['id']); ?></td>
-                                </tr>
-                            <?php endif; ?>
                         <?php endforeach; ?>
                         </tbody>
                     </table>
