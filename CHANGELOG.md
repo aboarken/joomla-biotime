@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.35] - 2026-12-15
+
+### Fixed
+- **Manager Dashboard for several months: "0 – PHP regular expression limit reached (pcre.backtrack_limit)".** After a page is made, Joomla runs regular expressions over all of it (the SEF plugin's links); the Manager Dashboard for months of a team made a page too long for PHP's default limit (1 000 000), and Joomla stopped with that error. Portal pages now raise the limit (to 50 000 000) for their own request only; nothing changes for the rest of the site.
+
 ## [1.3.34] - 2026-12-15
 
 ### Changed
