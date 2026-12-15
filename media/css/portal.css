@@ -38,6 +38,8 @@
   --bt-missing: #dc2626;
   --bt-row-weekend: #e6edf9;
   --bt-row-holiday: #efe9fe;
+  /* A leave day's row (1.3.32): soft amber, like the holiday and weekend rows. */
+  --bt-row-leave: #fdf3e1;
   --bt-note: #17426f;
   --bt-note-bg: #eef4fb;
   --bt-note-error: #92400e;
@@ -553,6 +555,12 @@
 .com-biotime .bt-table tr.bt-row-holiday > *,
 .com-biotime .bt-table td.bt-row-holiday {
   background: var(--bt-row-holiday);
+}
+
+/* A leave day's whole row in a soft amber (1.3.32), like holiday rows. */
+.com-biotime .bt-table tr.bt-row-leave > *,
+.com-biotime .bt-table td.bt-row-leave {
+  background: var(--bt-row-leave);
 }
 
 .com-biotime .bt-table tfoot tr.bt-row-total > * {
@@ -2007,22 +2015,28 @@
   margin-top: 0.25rem;
 }
 
-/* My Leaves (1.3.29) and My Approvals (1.3.30): one card per request, every detail shown; pale blue
-   cards with an edge in the status colour, white boxes, rounded corners. */
+/* My Leaves (1.3.29) and My Approvals (1.3.30): every detail of each request shown at once. */
 .com-biotime .bt-leave-cards {
-  display: grid;
-  gap: 1rem;
   margin: 0;
-  padding: 1rem;
+  padding: 0;
   list-style: none;
 }
 
+/* 1.3.31: one band per request across the list, alternating white and pale blue, with an edge in
+   its status colour; no boxes inside. */
 .com-biotime .bt-leave-card {
-  padding: 1.125rem 1.25rem;
-  background: var(--bt-tint);
-  border: 1px solid var(--bt-card-border);
+  padding: 1rem 1.25rem;
+  background: var(--bt-card-bg);
+  border-bottom: 1px solid var(--bt-card-line);
   border-left: 4px solid var(--bt-tone);
-  border-radius: 0.875rem;
+}
+
+.com-biotime .bt-leave-card:nth-child(even) {
+  background: var(--bt-tint);
+}
+
+.com-biotime .bt-leave-card:last-child {
+  border-bottom: 0;
 }
 
 .com-biotime .bt-leave-card-head {
@@ -2052,7 +2066,7 @@
 
 .com-biotime .bt-leave-card-title {
   margin: 0.125rem 0 0;
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   font-weight: 700;
   line-height: 1.3;
   color: var(--bt-accent);
@@ -2081,10 +2095,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: 0.75rem 1.25rem;
-  margin: 0.875rem 0 0;
-  padding: 0.75rem 0;
-  border-top: 1px solid var(--bt-card-border);
-  border-bottom: 1px solid var(--bt-card-border);
+  margin: 0.625rem 0 0;
+  padding: 0;
 }
 
 .com-biotime .bt-leave-facts dt,
@@ -2105,17 +2117,13 @@
 
 .com-biotime .bt-leave-card-body {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 0.75rem;
-  margin-top: 0.875rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin-top: 0.75rem;
 }
 
 .com-biotime .bt-leave-box {
   min-width: 0;
-  padding: 0.875rem 1rem;
-  background: var(--bt-card-bg);
-  border: 1px solid var(--bt-card-border);
-  border-radius: 0.625rem;
 }
 
 .com-biotime .bt-leave-box-title {
@@ -2138,10 +2146,6 @@
 }
 
 @media (max-width: 575.98px) {
-  .com-biotime .bt-leave-cards {
-    padding: 0.75rem;
-  }
-
   .com-biotime .bt-leave-card {
     padding: 0.875rem;
   }
@@ -2443,6 +2447,7 @@ body.bt-report-page *::after {
     --bt-missing: light-dark(#dc2626, #f87171);
     --bt-row-weekend: light-dark(#e6edf9, #1f2b45);
     --bt-row-holiday: light-dark(#efe9fe, #2a2347);
+    --bt-row-leave: light-dark(#fdf3e1, #3a2f1b);
     --bt-note: light-dark(#17426f, #bfdbfe);
     --bt-note-bg: light-dark(#eef4fb, #1e3a5f);
     --bt-note-error: light-dark(#92400e, #fcd34d);

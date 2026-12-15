@@ -135,6 +135,7 @@ span.bt-badge { font-weight: bold; font-size: <?php echo $dense ? '5.5pt' : '6.5
 .bt-dot { display: none; }
 td.bt-row-weekend { background-color: #eef2fb; }
 td.bt-row-holiday { background-color: #f5f0ff; }
+td.bt-row-leave { background-color: #fdf3e1; }
 td.bt-mgr-late { background-color: #fffbeb; }
 .alert { padding: 3mm; border: 0.3mm solid #f59e0b; background-color: #fffbeb; }
 <?php echo $toneCss; ?>
