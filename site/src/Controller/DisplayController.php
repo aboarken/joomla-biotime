@@ -50,7 +50,8 @@ final class DisplayController extends BaseController
 
     /**
      * Pages that may open with older data while they update (1.2.6; every portal page since
-     * 1.2.8). Which employees a manager may see is never taken from an older copy (ManagerModel).
+     * 1.2.8). 1.3.28: also My Approvals' waiting list and the Manager Dashboard's departments and
+     * team; the update that follows reads them as they are now. Never the printed report nor the PDF.
      */
     private const STALE_VIEWS = ['dashboard', 'attendance', 'calendar', 'punches', 'day', 'manager', 'leaves', 'approvals'];
 
@@ -101,7 +102,8 @@ final class DisplayController extends BaseController
         // A normal page load may open with older data; the update itself (bt_fresh) never does.
         $fresh = $this->input->getBool('bt_fresh', false);
         $cache = $this->biotime()->getUserCache();
-        $cache->allowStale(!$fresh && \in_array($view, self::STALE_VIEWS, true) && $this->input->getCmd('format', 'html') === 'html');
+        $report = $view === 'manager' && \in_array($this->input->getCmd('layout', ''), ['print', 'pdf'], true);
+        $cache->allowStale(!$fresh && !$report && \in_array($view, self::STALE_VIEWS, true) && $this->input->getCmd('format', 'html') === 'html');
 
         try {
             $identity = $this->currentIdentity();

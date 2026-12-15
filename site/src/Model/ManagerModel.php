@@ -70,8 +70,10 @@ final class ManagerModel extends PortalModel
         // Kept for the cache time (1.0.10): the departments a manager may see change rarely, and
         // reading them takes several queries to the ZKBioTime server on every page.
         $cache  = $this->biotime()->getUserCache();
-        // Never an older copy (1.2.8): which employees a manager may see is always current.
-        $cached = $cache->get($this->identity(), self::CACHE . 'departments', false);
+        // 1.3.28: like the other pages, an older copy opens the page at once and the update that
+        // follows reads the departments as they are now (until 1.3.27 never an older copy). The
+        // report and the PDF never use an older copy (DisplayController).
+        $cached = $cache->get($this->identity(), self::CACHE . 'departments');
 
         if (isset($cached['d']) && \is_array($cached['d'])) {
             return $this->departments = $cached['d'];
@@ -173,7 +175,7 @@ final class ManagerModel extends PortalModel
         $ids    = array_column($this->departments(), 'id');
         $key    = self::CACHE . 'team:' . $this->attendance()->today() . ':' . md5(implode(',', $ids));
         $cache  = $this->biotime()->getUserCache();
-        $cached = $cache->get($this->identity(), $key, false);
+        $cached = $cache->get($this->identity(), $key);
 
         if (isset($cached['t']) && \is_array($cached['t'])) {
             return $this->team = $cached['t'];

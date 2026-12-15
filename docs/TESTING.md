@@ -69,6 +69,15 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.28 – Same page cache on My Approvals and the Manager Dashboard
+
+1. Open My Approvals and the Manager Dashboard once; wait past the cache time (Integration Settings).
+2. Open them again: each opens at once with *Showing your data from … Updating…* and then shows
+   current data, as Attendance does.
+3. Manager Dashboard → Export PDF / Print: always current data (no *Updating…* note).
+4. Approve or reject from the page opened with older data: it works; for a request no longer at
+   the approver's stage it is refused as before.
+
 ### 1.3.27 – Punches with date and device
 
 1. My Leaves: open a Leave ID of a leave on days with punches: Punches lists each one as date, time

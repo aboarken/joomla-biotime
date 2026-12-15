@@ -270,10 +270,11 @@ it, and it survives logging out. Each entry belongs to one Joomla user and one e
   a *Reload the page* link is offered instead; if the update fails, the note says so. Data older
   than **7 days** is never shown this way. Without JavaScript the page reloads at once with
   current data.
-  - **My Leaves and My Approvals** keep their lists for the cache time (1.2.8).
+  - **My Leaves and My Approvals** keep their lists for the cache time (1.2.8) and open at once
+    with them like the other pages (1.3.28: My Approvals' waiting list too).
   - **Manager Dashboard** (1.2.8): each employee's attendance is kept in the manager's cache, so
-    a team page the manager has seen opens at once. *Which* employees a manager may see (their
-    departments and team) is never taken from an older copy. The printed report and the PDF always
+    a team page the manager has seen opens at once. 1.3.28: the manager's departments and team
+    too; the update that follows reads them as they are now. The printed report and the PDF always
     read current data.
 - Expired entries are deleted automatically 7 days after their time; the table holds only what was
   read recently (a few KB per employee and month, a few MB for a whole school).
