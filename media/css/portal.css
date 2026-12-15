@@ -2017,21 +2017,22 @@
 
 /* My Leaves (1.3.29) and My Approvals (1.3.30): every detail of each request shown at once. */
 .com-biotime .bt-leave-cards {
-  display: grid;
-  gap: 1rem;
   margin: 0;
-  padding: 1rem;
+  padding: 0;
   list-style: none;
 }
 
-/* 1.3.32: each request is a block with a pale blue header strip (Leave ID, leave type, status), a
-   line in its status colour on top, and its details below on white. */
+/* 1.3.33: one list (design A): each request with an edge in its status colour and a clear line to
+   the next; at its top a pale blue header strip (Leave ID, leave type, status; design C), its
+   details below on white. */
 .com-biotime .bt-leave-card {
-  overflow: hidden;
   background: var(--bt-card-bg);
-  border: 1px solid var(--bt-card-border);
-  border-top: 3px solid var(--bt-tone);
-  border-radius: 0.625rem;
+  border-bottom: 2px solid var(--bt-field-border);
+  border-left: 4px solid var(--bt-tone);
+}
+
+.com-biotime .bt-leave-card:last-child {
+  border-bottom: 0;
 }
 
 .com-biotime .bt-leave-card > article > .bt-leave-facts,
@@ -2155,10 +2156,6 @@
 }
 
 @media (max-width: 575.98px) {
-  .com-biotime .bt-leave-cards {
-    padding: 0.75rem;
-  }
-
   .com-biotime .bt-leave-card-head,
   .com-biotime .bt-leave-card > article > .bt-leave-facts,
   .com-biotime .bt-leave-card > article > .bt-leave-card-body,
