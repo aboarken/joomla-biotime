@@ -69,6 +69,11 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.32 – Request blocks with a header strip
+
+1. My Leaves and My Approvals: each request is a separate block with a pale blue header strip and
+   a status-coloured line on top; Cancel, Approve and Reject work; dark mode and a phone readable.
+
 ### 1.3.31 – Simpler request list
 
 1. My Leaves and My Approvals: requests alternate white and pale blue, each with an edge in its

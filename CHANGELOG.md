@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.32] - 2026-12-15
+
+### Changed
+- **My Leaves and My Approvals: each request in its own block.** Requests are separate blocks with space between them. Each block has a pale blue **header strip** (Leave ID, leave type, employee on My Approvals, status), a line in the status colour across its top, and its details on white below. Dark mode and phones included.
+
 ## [1.3.31] - 2026-12-15
 
 ### Changed
