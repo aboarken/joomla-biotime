@@ -47,9 +47,9 @@
   --bt-approve-hover: #166534;
   --bt-reject: #b91c1c;
   --bt-reject-hover: #991b1b;
-  /* My Leaves cards (1.3.29), in the school's colours: a gold accent, a pale blue card. */
+  /* The school's colours (1.3.29 My Leaves; 1.3.30 every page): a gold accent, a pale blue tint. */
   --bt-gold: #f5b82e;
-  --bt-leave-bg: #f0f4fb;
+  --bt-tint: #f0f4fb;
   /* Light unless the chosen portal-scheme-*.css says dark (1.3.15); also when the template's own
      color-scheme is dark and Dark mode is Off. */
   color-scheme: light;
@@ -92,8 +92,25 @@
   margin: 0 0 1.25rem;
 }
 
+/* 1.3.30: in the feel of the school's staff site: navy headings with a short gold bar under them. */
 .com-biotime .bt-head h1 {
+  position: relative;
   margin: 0;
+  padding-bottom: 0.5rem;
+  font-weight: 700;
+  color: var(--bt-accent);
+}
+
+.com-biotime .bt-head h1::after,
+.com-biotime .bt-panel-title::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 2rem;
+  height: 3px;
+  background: var(--bt-gold);
+  border-radius: 2px;
 }
 
 .com-biotime .bt-head-meta {
@@ -186,9 +203,9 @@
   align-items: flex-end;
   margin: 0 0 1.25rem;
   padding: 1rem 1.125rem;
-  background: var(--bt-card-bg);
+  background: var(--bt-tint);
   border: 1px solid var(--bt-card-border);
-  border-radius: 0.75rem;
+  border-radius: 0.875rem;
   box-shadow: var(--bt-card-shadow);
 }
 
@@ -318,7 +335,7 @@
   text-decoration: none;
   background: var(--bt-card-bg);
   border: 1px solid var(--bt-card-border);
-  border-radius: 0.75rem;
+  border-radius: 0.875rem;
   box-shadow: var(--bt-card-shadow);
   transition: box-shadow 0.15s ease, transform 0.15s ease;
 }
@@ -383,7 +400,7 @@
   overflow: hidden;
   background: var(--bt-card-bg);
   border: 1px solid var(--bt-card-border);
-  border-radius: 0.75rem;
+  border-radius: 0.875rem;
   box-shadow: var(--bt-card-shadow);
 }
 
@@ -407,14 +424,18 @@
   justify-content: space-between;
   gap: 0.5rem 0.75rem;
   padding: 0.875rem 1.125rem;
+  background: var(--bt-tint);
   border-bottom: 1px solid var(--bt-card-line);
 }
 
 .com-biotime .bt-panel-title {
+  position: relative;
   margin: 0;
+  padding-bottom: 0.375rem;
   font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.3;
+  color: var(--bt-accent);
 }
 
 .com-biotime .bt-panel-link {
@@ -481,11 +502,17 @@
 .com-biotime .bt-table thead th {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--bt-text-muted);
+  color: var(--bt-accent);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  background: var(--bt-card-hover);
+  background: var(--bt-tint);
   border-top: 0;
+}
+
+/* The printed report keeps its header as before 1.3.30. */
+.com-biotime .bt-report-table thead th {
+  color: var(--bt-text-muted);
+  background: var(--bt-card-hover);
 }
 
 .com-biotime .bt-table tbody th {
@@ -1802,11 +1829,6 @@
   color: var(--bt-text-muted);
 }
 
-.com-biotime .bt-leaves-table td,
-.com-biotime .bt-leaves-table th {
-  vertical-align: top;
-}
-
 .com-biotime .bt-nowrap {
   white-space: nowrap;
 }
@@ -1822,24 +1844,15 @@
 }
 
 /* Leave actions (1.3.19): a remark with Approve and Reject (My Approvals), Cancel (My Leaves) */
-/* The form is a row of its own under its request, so it is in view without scrolling the table */
-.com-biotime .bt-table tr:has(+ .bt-leave-action-row) > * {
-  border-bottom: 0;
-}
-
-.com-biotime .bt-table .bt-leave-action-row > td {
-  padding-top: 0;
-}
-
+/* 1.3.30: at the bottom of the request's card */
 .com-biotime .bt-leave-action {
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
   align-items: center;
-  /* Stays in view while the table scrolls sideways (phones) */
-  position: sticky;
-  left: 1.25rem;
-  max-width: min(36rem, calc(100vw - 4.5rem));
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 40rem;
 }
 
 .com-biotime .bt-leave-remark {
@@ -1975,129 +1988,6 @@
   font-weight: 400;
 }
 
-.com-biotime .bt-table th.bt-approval-id {
-  font-weight: 500;
-  color: var(--bt-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.com-biotime .bt-leave-id {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.125rem 0.5rem;
-  font: inherit;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--bt-accent);
-  cursor: pointer;
-  background: transparent;
-  border: 1px solid var(--bt-field-border);
-  border-radius: 0.375rem;
-}
-
-/* An arrow: right when closed, down when open */
-.com-biotime .bt-leave-id::after {
-  content: "";
-  width: 0.4rem;
-  height: 0.4rem;
-  margin-left: 0.125rem;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(-45deg);
-  transition: transform 0.15s ease;
-}
-
-.com-biotime .bt-leave-id[aria-expanded="true"]::after {
-  transform: rotate(45deg);
-}
-
-.com-biotime .bt-leave-id:hover,
-.com-biotime .bt-leave-id[aria-expanded="true"] {
-  background: var(--bt-subtle-bg);
-  border-color: var(--bt-field-border-hover);
-}
-
-.com-biotime .bt-leave-id:focus-visible {
-  outline: 0;
-  box-shadow: var(--bt-focus);
-}
-
-/* The details row: closed, only the line between two requests */
-.com-biotime .bt-table tr:has(+ .bt-leave-detail-row) > * {
-  border-bottom: 0;
-}
-
-.com-biotime .bt-table .bt-leave-detail-row > td {
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-/* The details fill the table's visible width (1.3.25): the width of its scroll area, less the cells' padding */
-.com-biotime .bt-table-wrap:has(.bt-leave-details) {
-  container-type: inline-size;
-}
-
-.com-biotime .bt-leave-details {
-  position: sticky;
-  left: 1.125rem;
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 0.75rem 1.5rem;
-  width: calc(100cqw - 2.25rem);
-  max-width: none;
-  margin: 0 0 0.875rem;
-  padding: 0.875rem 1rem;
-  white-space: normal;
-  background: var(--bt-subtle-bg);
-  border-radius: 0.5rem;
-}
-
-.com-biotime .bt-leave-details[hidden] {
-  display: none;
-}
-
-.com-biotime .bt-leave-detail--wide {
-  grid-column: span 2;
-}
-
-.com-biotime .bt-leave-details dt {
-  margin: 0 0 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--bt-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.com-biotime .bt-leave-details dd {
-  margin: 0;
-  font-size: 0.875rem;
-}
-
-@media (max-width: 575.98px) {
-  .com-biotime .bt-leave-detail--wide {
-    grid-column: 1 / -1;
-  }
-}
-
-/* Wide screens (1.3.25): Punches | Applied | Reason | Attachment on one row; the decision remark under them */
-@media (min-width: 768px) {
-  .com-biotime .bt-leave-details {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1.25fr);
-  }
-
-  .com-biotime .bt-leave-detail--wide {
-    grid-column: auto;
-  }
-
-  .com-biotime .bt-leave-detail--row {
-    grid-column: 1 / -1;
-  }
-}
-
 /* A leave's punches (1.3.27): date, time, device; one per line */
 .com-biotime .bt-leave-punches {
   margin: 0;
@@ -2117,27 +2007,8 @@
   margin-top: 0.25rem;
 }
 
-/* My Leaves (1.3.29): one card per request, every detail shown; in the feel of the school's staff
-   site: navy headings with a short gold bar, pale blue cards, white boxes, rounded corners. */
-.com-biotime.biotime-leaves .bt-head h1,
-.com-biotime.biotime-leaves .bt-panel-title {
-  position: relative;
-  padding-bottom: 0.5rem;
-  color: var(--bt-accent);
-}
-
-.com-biotime.biotime-leaves .bt-head h1::after,
-.com-biotime.biotime-leaves .bt-panel-title::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 2rem;
-  height: 3px;
-  background: var(--bt-gold);
-  border-radius: 2px;
-}
-
+/* My Leaves (1.3.29) and My Approvals (1.3.30): one card per request, every detail shown; pale blue
+   cards with an edge in the status colour, white boxes, rounded corners. */
 .com-biotime .bt-leave-cards {
   display: grid;
   gap: 1rem;
@@ -2148,7 +2019,7 @@
 
 .com-biotime .bt-leave-card {
   padding: 1.125rem 1.25rem;
-  background: var(--bt-leave-bg);
+  background: var(--bt-tint);
   border: 1px solid var(--bt-card-border);
   border-left: 4px solid var(--bt-tone);
   border-radius: 0.875rem;
@@ -2185,6 +2056,25 @@
   font-weight: 700;
   line-height: 1.3;
   color: var(--bt-accent);
+}
+
+.com-biotime .bt-leave-card-who {
+  margin: 0.25rem 0 0;
+  color: var(--bt-ink);
+}
+
+.com-biotime .bt-leave-card-who .bt-sub {
+  display: inline;
+  margin-left: 0.375rem;
+}
+
+.com-biotime .bt-leave-box--mine .bt-sub {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.com-biotime .bt-leave-card-foot .bt-leave-action {
+  margin-left: auto;
 }
 
 .com-biotime .bt-leave-facts {
@@ -2528,7 +2418,7 @@ body.bt-report-page *::after {
 @supports (color: light-dark(#000, #fff)) {
   [data-bt-root] {
     --bt-gold: light-dark(#f5b82e, #f5c451);
-    --bt-leave-bg: light-dark(#f0f4fb, #232c3b);
+    --bt-tint: light-dark(#f0f4fb, #232c3b);
     --bt-primary: light-dark(#17426f, #2c5c99);
     --bt-primary-hover: light-dark(#0f2f51, #244d82);
     --bt-card-bg: light-dark(var(--bs-body-bg, #fff), #1e2532);

@@ -69,6 +69,14 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.30 – School style on every page, My Approvals cards
+
+1. Open each portal page: headings in navy with a gold bar; section headers, filter bars and table
+   headers pale blue; nothing cut off on a phone; readable in dark mode.
+2. My Approvals: each waiting request is a card with every detail; Approve and Reject work from
+   the card; decided requests show your decision (stage, decision, date, remark).
+3. The Manager Dashboard's PDF and print report look as before.
+
 ### 1.3.29 – My Leaves cards
 
 1. My Leaves: each request is a card (no Leave ID to click) with leave type, status, From, To,
