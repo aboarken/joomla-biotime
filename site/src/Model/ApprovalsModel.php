@@ -26,8 +26,10 @@ final class ApprovalsModel extends PortalModel
      */
     public function waiting(): array
     {
-        // Other employees' requests, by the approver's current ZKBioTime role: never an older copy (1.3.7).
-        return $this->withKeptAttachments($this->cachedList('leaves3:waiting', fn (): array => $this->biotime()->getLeaveReader()->waitingFor((int) $this->identity()->employeeId()), false));
+        // Other employees' requests, by the approver's ZKBioTime role. 1.3.28: like the other pages,
+        // the last list opens at once and the page then updates itself with the current one (until
+        // 1.3.27 never an older copy). Approve and Reject always check the role as it is now.
+        return $this->withKeptAttachments($this->cachedList('leaves3:waiting', fn (): array => $this->biotime()->getLeaveReader()->waitingFor((int) $this->identity()->employeeId())));
     }
 
     /**

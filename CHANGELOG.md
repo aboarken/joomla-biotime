@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.28] - 2026-12-15
+
+### Changed
+- **My Approvals and the Manager Dashboard open at once, like the other pages.** My Approvals' waiting list and the Manager Dashboard's departments and team are now kept like the rest of the portal's data: past the cache time the page opens at once with the last data, shows *Showing your data from … Updating…*, and replaces it with current data in the background. Until 1.3.27 those lists were always read from ZKBioTime first, so the pages waited. Approve, Reject and attachment downloads still check the approver's current ZKBioTime role, and the printed report and the PDF always read current data. My Leaves already worked this way. (Audit finding S5 is now an accepted risk: an approver whose role was just removed may see their last waiting list for the seconds until the update replaces it.)
+
 ## [1.3.27] - 2026-12-09
 
 ### Changed
