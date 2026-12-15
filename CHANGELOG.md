@@ -3,6 +3,12 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.30] - 2026-12-15
+
+### Changed
+- **Every portal page in the school's style.** Dashboard, Attendance, Calendar, Punches, Day details, Manager Dashboard, My Leaves and My Approvals now share the feel of the school's staff site: navy page and section headings with a short gold bar under them, pale blue section headers, filter bars and table headers, and rounder cards. Works in dark mode.
+- **My Approvals: one card per request, every detail shown**, like My Leaves: Approval ID and Leave ID, leave type, employee, status, From, To, Duration, Applied, approval stages, punches, reason, attachment and remark. Waiting requests have the remark with **Approve** and **Reject** at the bottom of their card; decided ones show **your decision** (your stage, decision, when, remark). There is no Leave ID to click anymore on either page.
+
 ## [1.3.29] - 2026-12-15
 
 ### Changed
