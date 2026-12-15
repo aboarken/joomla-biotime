@@ -69,6 +69,14 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.29 – My Leaves cards
+
+1. My Leaves: each request is a card (no Leave ID to click) with leave type, status, From, To,
+   Duration, Applied, approval stages, punches, reason, attachment and remark.
+2. The card's left edge matches its status (amber pending, green approved, red rejected).
+3. A PDF attachment downloads; Cancel request works on a pending request.
+4. Dark mode and a phone: readable, no sideways scrolling.
+
 ### 1.3.28 – Same page cache on My Approvals and the Manager Dashboard
 
 1. Open My Approvals and the Manager Dashboard once; wait past the cache time (Integration Settings).

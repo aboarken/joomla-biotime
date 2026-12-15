@@ -47,6 +47,9 @@
   --bt-approve-hover: #166534;
   --bt-reject: #b91c1c;
   --bt-reject-hover: #991b1b;
+  /* My Leaves cards (1.3.29), in the school's colours: a gold accent, a pale blue card. */
+  --bt-gold: #f5b82e;
+  --bt-leave-bg: #f0f4fb;
   /* Light unless the chosen portal-scheme-*.css says dark (1.3.15); also when the template's own
      color-scheme is dark and Dark mode is Off. */
   color-scheme: light;
@@ -2114,6 +2117,150 @@
   margin-top: 0.25rem;
 }
 
+/* My Leaves (1.3.29): one card per request, every detail shown; in the feel of the school's staff
+   site: navy headings with a short gold bar, pale blue cards, white boxes, rounded corners. */
+.com-biotime.biotime-leaves .bt-head h1,
+.com-biotime.biotime-leaves .bt-panel-title {
+  position: relative;
+  padding-bottom: 0.5rem;
+  color: var(--bt-accent);
+}
+
+.com-biotime.biotime-leaves .bt-head h1::after,
+.com-biotime.biotime-leaves .bt-panel-title::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 2rem;
+  height: 3px;
+  background: var(--bt-gold);
+  border-radius: 2px;
+}
+
+.com-biotime .bt-leave-cards {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 1rem;
+  list-style: none;
+}
+
+.com-biotime .bt-leave-card {
+  padding: 1.125rem 1.25rem;
+  background: var(--bt-leave-bg);
+  border: 1px solid var(--bt-card-border);
+  border-left: 4px solid var(--bt-tone);
+  border-radius: 0.875rem;
+}
+
+.com-biotime .bt-leave-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.com-biotime .bt-leave-card-id {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--bt-text-muted);
+}
+
+.com-biotime .bt-leave-card-id::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--bt-gold);
+  border-radius: 50%;
+}
+
+.com-biotime .bt-leave-card-title {
+  margin: 0.125rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--bt-accent);
+}
+
+.com-biotime .bt-leave-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0.875rem 0 0;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--bt-card-border);
+  border-bottom: 1px solid var(--bt-card-border);
+}
+
+.com-biotime .bt-leave-facts dt,
+.com-biotime .bt-leave-box-title {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bt-text-muted);
+}
+
+.com-biotime .bt-leave-facts dd {
+  margin: 0.125rem 0 0;
+  font-weight: 600;
+  color: var(--bt-ink);
+}
+
+.com-biotime .bt-leave-card-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.875rem;
+}
+
+.com-biotime .bt-leave-box {
+  min-width: 0;
+  padding: 0.875rem 1rem;
+  background: var(--bt-card-bg);
+  border: 1px solid var(--bt-card-border);
+  border-radius: 0.625rem;
+}
+
+.com-biotime .bt-leave-box-title {
+  margin-bottom: 0.375rem;
+}
+
+.com-biotime .bt-leave-box-title ~ .bt-leave-box-title {
+  margin-top: 0.75rem;
+}
+
+.com-biotime .bt-leave-reason {
+  margin: 0;
+  color: var(--bt-ink-2);
+}
+
+.com-biotime .bt-leave-card-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.875rem;
+}
+
+@media (max-width: 575.98px) {
+  .com-biotime .bt-leave-cards {
+    padding: 0.75rem;
+  }
+
+  .com-biotime .bt-leave-card {
+    padding: 0.875rem;
+  }
+
+  .com-biotime .bt-leave-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Request Leave (1.3.20): a panel on My Leaves, closed until opened; no script */
 /* Not cut off: the date picker's calendar opens below its field */
 .com-biotime .bt-request {
@@ -2380,6 +2527,8 @@ body.bt-report-page *::after {
  */
 @supports (color: light-dark(#000, #fff)) {
   [data-bt-root] {
+    --bt-gold: light-dark(#f5b82e, #f5c451);
+    --bt-leave-bg: light-dark(#f0f4fb, #232c3b);
     --bt-primary: light-dark(#17426f, #2c5c99);
     --bt-primary-hover: light-dark(#0f2f51, #244d82);
     --bt-card-bg: light-dark(var(--bs-body-bg, #fff), #1e2532);

@@ -23,6 +23,9 @@ use Joomla\CMS\Layout\LayoutHelper;
  * Request Leave panel (closed until opened, or open again with what was typed when ZKBioTime
  * refused it): leave type, From and To date, From and To time (part of a day), reason.
  * 1.3.21: Whole days or Specific time, every field required, an optional PDF attachment.
+ * 1.3.29: each request is a card with all its details shown (no Leave ID to click): leave type and
+ * status, From, To, Duration, Applied, then the approval stages, the punches, the reason, the
+ * attachment and the decision remark; each card has its own background and a status-coloured edge.
  */
 
 $f    = $this->f;
@@ -155,43 +158,51 @@ $cards = [
             <?php if ($this->requests === []) : ?>
                 <p class="bt-panel-body bt-empty"><?php echo Text::_('COM_BIOTIME_LEAVES_NONE'); ?></p>
             <?php else : ?>
-                <div class="bt-table-wrap">
-                    <table class="bt-table bt-leaves-table">
-                        <caption class="visually-hidden"><?php echo Text::_('COM_BIOTIME_LEAVES_LIST'); ?></caption>
-                        <thead>
-                            <tr>
-                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_ID'); ?></th>
-                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_TYPE'); ?></th>
-                                <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_FROM'); ?></th>
-                                <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_TO'); ?></th>
-                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_DURATION'); ?></th>
-                                <th scope="col"><?php echo Text::_('COM_BIOTIME_COL_STATUS'); ?></th>
-                                <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_STAGES'); ?></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                        <?php foreach ($this->requests as $r) : ?>
-                            <tr>
-                                <th scope="row" class="bt-nowrap"><?php echo LayoutHelper::render('biotime.leaveid', ['request' => $r, 'target' => 'bt-leave-m' . $r['id']]); ?></th>
-                                <td class="bt-strong"><?php echo $e($r['leave'] !== '' ? $r['leave'] : '—'); ?></td>
-                                <td class="bt-nowrap"><?php echo $e($at($r['from'])); ?></td>
-                                <td class="bt-nowrap"><?php echo $e($at($r['to'])); ?></td>
-                                <td class="bt-nowrap"><?php echo $e(Ui::leaveDuration($r)); ?></td>
-                                <td><?php echo LayoutHelper::render('biotime.leavestatus', ['status' => $r['status']]); ?></td>
-                                <td><?php echo LayoutHelper::render('biotime.leavestages', ['stages' => $r['stages'], 'f' => $f]); ?></td>
-                            </tr>
-                            <tr class="bt-leave-detail-row">
-                                <td colspan="7"><?php echo LayoutHelper::render('biotime.leavedetails', ['request' => $r, 'f' => $f, 'id' => 'bt-leave-m' . $r['id']]); ?></td>
-                            </tr>
-                            <?php if ($this->cancellable($r)) : ?>
-                                <tr class="bt-leave-action-row">
-                                    <td colspan="7"><?php echo $this->leaveActionForm('cancel', $r['id']); ?></td>
-                                </tr>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
+                <ol class="bt-leave-cards">
+                    <?php foreach ($this->requests as $r) : ?>
+                        <?php $tone = Ui::leaveStatus((int) $r['status'])[1]; ?>
+                        <li class="bt-leave-card bt-tone-<?php echo $tone; ?>">
+                            <article aria-labelledby="bt-leave-<?php echo (int) $r['id']; ?>">
+                                <header class="bt-leave-card-head">
+                                    <div class="bt-leave-card-name">
+                                        <span class="bt-leave-card-id"><?php echo Text::_('COM_BIOTIME_LEAVE_ID'); ?> #<?php echo (int) $r['id']; ?></span>
+                                        <h3 class="bt-leave-card-title" id="bt-leave-<?php echo (int) $r['id']; ?>"><?php echo $e($r['leave'] !== '' ? $r['leave'] : '—'); ?></h3>
+                                    </div>
+                                    <?php echo LayoutHelper::render('biotime.leavestatus', ['status' => $r['status']]); ?>
+                                </header>
+                                <dl class="bt-leave-facts">
+                                    <div><dt><?php echo Text::_('COM_BIOTIME_DATE_FROM'); ?></dt><dd><?php echo $e($at($r['from'])); ?></dd></div>
+                                    <div><dt><?php echo Text::_('COM_BIOTIME_DATE_TO'); ?></dt><dd><?php echo $e($at($r['to'])); ?></dd></div>
+                                    <div><dt><?php echo Text::_('COM_BIOTIME_LEAVE_DURATION'); ?></dt><dd><?php echo $e(Ui::leaveDuration($r)); ?></dd></div>
+                                    <div><dt><?php echo Text::_('COM_BIOTIME_LEAVE_APPLIED'); ?></dt><dd><?php echo $e($at($r['applied'] ?? null)); ?></dd></div>
+                                </dl>
+                                <div class="bt-leave-card-body">
+                                    <section class="bt-leave-box">
+                                        <h4 class="bt-leave-box-title"><?php echo Text::_('COM_BIOTIME_LEAVE_STAGES'); ?></h4>
+                                        <?php echo LayoutHelper::render('biotime.leavestages', ['stages' => $r['stages'], 'f' => $f]); ?>
+                                    </section>
+                                    <section class="bt-leave-box">
+                                        <h4 class="bt-leave-box-title"><?php echo Text::_('COM_BIOTIME_LEAVE_PUNCHES'); ?></h4>
+                                        <?php echo LayoutHelper::render('biotime.leavepunches', ['request' => $r, 'f' => $f]); ?>
+                                    </section>
+                                    <section class="bt-leave-box">
+                                        <h4 class="bt-leave-box-title"><?php echo Text::_('COM_BIOTIME_LEAVE_REASON'); ?></h4>
+                                        <p class="bt-leave-reason"><?php echo $e($r['reason'] ?? '—'); ?></p>
+                                        <h4 class="bt-leave-box-title"><?php echo Text::_('COM_BIOTIME_LEAVE_ATTACHMENT'); ?></h4>
+                                        <p class="bt-leave-reason"><?php echo LayoutHelper::render('biotime.leaveattachment', ['request' => $r]); ?></p>
+                                        <?php if (($r['remark'] ?? null) !== null) : ?>
+                                            <h4 class="bt-leave-box-title"><?php echo Text::_('COM_BIOTIME_LEAVE_DECISION_REMARK'); ?></h4>
+                                            <p class="bt-leave-reason"><?php echo $e($r['remark']); ?></p>
+                                        <?php endif; ?>
+                                    </section>
+                                </div>
+                                <?php if ($this->cancellable($r)) : ?>
+                                    <footer class="bt-leave-card-foot"><?php echo $this->leaveActionForm('cancel', $r['id']); ?></footer>
+                                <?php endif; ?>
+                            </article>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
             <?php endif; ?>
         </section>
     <?php endif; ?>

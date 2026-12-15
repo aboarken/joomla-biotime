@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.29] - 2026-12-15
+
+### Changed
+- **My Leaves: one card per request, every detail shown.** The table and the Leave ID to click are replaced by a card for each request, in the feel of the school's staff site (navy headings with a short gold bar, pale blue cards, white boxes, rounded corners). Each card shows the Leave ID, leave type and status; From, To, Duration and Applied; then the **approval stages**, the **punches** (date, time, device), the **reason**, the **attachment** and the decision remark. Each card has its own background and an edge in its status colour, so requests are easy to tell apart. **Cancel request** is at the bottom of the card. Works in dark mode and on phones. My Approvals is unchanged.
+
 ## [1.3.28] - 2026-12-15
 
 ### Changed
