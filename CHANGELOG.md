@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.33] - 2026-12-15
+
+### Changed
+- **My Leaves and My Approvals: back to one list, with a line between requests** (design A). Each request is on white with an edge in its status colour, and a clear line separates it from the next. The separate blocks with a header strip (1.3.32) are gone.
+
 ## [1.3.32] - 2026-12-15
 
 ### Changed
