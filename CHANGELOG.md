@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.34] - 2026-12-15
+
+### Changed
+- **My Leaves and My Approvals: back to the table, with every detail shown.** One row per request as before 1.3.29 (Leave ID, leave type, From, To, Duration, status, approval stages; on My Approvals also the Approval ID, the employee, and your stage, decision, date and remark on decided ones). Under each row its details are always shown on a **grey band across the whole width**: punches (date, time, device), applied, reason, attachment and decision remark; nothing to click. A clear line separates one request from the next. On My Leaves, **Cancel request** is under the leave's name; on My Approvals the remark with **Approve** and **Reject** is under the details. The cards of 1.3.29–1.3.33 are removed.
+
 ## [1.3.33] - 2026-12-15
 
 ### Changed

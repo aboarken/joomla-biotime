@@ -1,7 +1,7 @@
 /**
  * The Request Leave form on My Leaves: the Whole day / Specific time choice and the attachment
- * check. (1.3.21 to 1.3.29 also opened a request's details from its Leave ID; since 1.3.30 every
- * detail is shown on the request's card.)
+ * check. (1.3.21 to 1.3.28 also opened a request's details from its Leave ID; since 1.3.29 the
+ * details are always shown.)
  *
  * @license GNU General Public License version 2 or later
  */
