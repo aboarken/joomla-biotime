@@ -79,7 +79,7 @@ $cards = [
                         <?php foreach ($this->waiting as $r) : ?>
                             <tr>
                                 <th scope="row" class="bt-nowrap bt-approval-id">#<?php echo (int) $r['approval_id']; ?></th>
-                                <td class="bt-nowrap bt-leave-num">#<?php echo (int) $r['id']; ?></td>
+                                <td class="bt-nowrap"><?php echo LayoutHelper::render('biotime.leaveid', ['request' => $r, 'target' => 'bt-leave-w' . $r['approval_id']]); ?></td>
                                 <td class="bt-strong"><?php echo $who($r); ?></td>
                                 <td><?php echo $e($r['leave'] !== '' ? $r['leave'] : '—'); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['from'])); ?></td>
@@ -133,7 +133,7 @@ $cards = [
                         <?php foreach ($this->decided as $r) : ?>
                             <tr>
                                 <th scope="row" class="bt-nowrap bt-approval-id">#<?php echo (int) $r['approval_id']; ?></th>
-                                <td class="bt-nowrap bt-leave-num">#<?php echo (int) $r['id']; ?></td>
+                                <td class="bt-nowrap"><?php echo LayoutHelper::render('biotime.leaveid', ['request' => $r, 'target' => 'bt-leave-d' . $r['approval_id']]); ?></td>
                                 <td class="bt-strong"><?php echo $who($r); ?></td>
                                 <td><?php echo $e($r['leave'] !== '' ? $r['leave'] : '—'); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['from'])); ?></td>

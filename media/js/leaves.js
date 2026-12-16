@@ -1,12 +1,31 @@
 /**
- * The Request Leave form on My Leaves: the Whole day / Specific time choice and the attachment
- * check. (1.3.21 to 1.3.28 also opened a request's details from its Leave ID; since 1.3.29 the
- * details are always shown.)
+ * Leave request details on My Leaves, My Approvals and the Leaves Dashboard (1.3.21; again since
+ * 1.3.37): each request's ID is a button that opens and closes its details in the row under it
+ * (punches, applied, reason, attachment, decision remark). They start closed; without JavaScript
+ * they stay open and the ID does nothing. The row itself stays (closed, it is only the line
+ * between two requests). The Request Leave form's
+ * Whole days / Specific time choice and attachment check, below.
  *
  * @license GNU General Public License version 2 or later
  */
 (() => {
   'use strict';
+
+  const init = (button) => {
+    const details = document.getElementById(button.getAttribute('aria-controls') || '');
+
+    if (!details) {
+      return;
+    }
+
+    const show = (open) => {
+      details.hidden = !open;
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+
+    show(false);
+    button.addEventListener('click', () => show(details.hidden));
+  };
 
   /*
    * Request Leave (1.3.21): Whole days shows From and To date; Specific time shows one date and
@@ -57,8 +76,14 @@
     }
   };
 
-  // Each form once; again for the new content when the page updates itself (refresh.js).
+  // Each button and form once; again for the new content when the page updates itself (refresh.js).
   const start = () => {
+    document.querySelectorAll('button.bt-leave-id').forEach((el) => {
+      if (el.dataset.btLeaveReady !== '1') {
+        el.dataset.btLeaveReady = '1';
+        init(el);
+      }
+    });
     document.querySelectorAll('form.bt-request-form').forEach((el) => {
       if (el.dataset.btLeaveReady !== '1') {
         el.dataset.btLeaveReady = '1';

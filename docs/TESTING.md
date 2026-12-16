@@ -69,6 +69,12 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.37 – Clickable Leave ID, Status last
+
+1. My Leaves, My Approvals and the Leaves Dashboard: the details start closed; clicking a Leave ID
+   opens its grey band (punches, applied, reason, attachment, decision remark), clicking again
+   closes it. Status is the last column (My Leaves, Leaves Dashboard).
+
 ### 1.3.36 – Leaves Dashboard
 
 1. Options → Permissions: allow *View the Leaves Dashboard* for a test group only. A user outside it
