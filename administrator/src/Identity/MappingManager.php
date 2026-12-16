@@ -148,8 +148,10 @@ final class MappingManager
         // 1.3.7 (audit): only a match that was found and is waiting (or was suspended) can be confirmed,
         // for the same employee. A "Not found" row may hold a code the user typed into their own
         // profile field (refused by matching because they can edit it): never confirm that.
-        if ($mapping === null || $mapping->empCode === null || $mapping->employeeId === null
-            || !\in_array($mapping->status, [UserMapping::STATUS_PENDING, UserMapping::STATUS_SUSPENDED], true)) {
+        if (
+            $mapping === null || $mapping->empCode === null || $mapping->employeeId === null
+            || !\in_array($mapping->status, [UserMapping::STATUS_PENDING, UserMapping::STATUS_SUSPENDED], true)
+        ) {
             throw new MappingException('COM_BIOTIME_MAPPING_ERR_NOTHING_TO_CONFIRM');
         }
 

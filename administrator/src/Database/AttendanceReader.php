@@ -214,13 +214,15 @@ final class AttendanceReader
             [':code' => $empCode]
         ), 'name');
 
-        foreach ($this->optional(
-            "SELECT COALESCE(NULLIF(t.alias, ''), NULLIF(t.terminal_name, ''), te.terminal_sn) AS name
+        foreach (
+            $this->optional(
+                "SELECT COALESCE(NULLIF(t.alias, ''), NULLIF(t.terminal_name, ''), te.terminal_sn) AS name
                FROM iclock_terminalemployee te
                LEFT JOIN iclock_terminal t ON t.sn = te.terminal_sn
               WHERE te.emp_code = :code",
-            [':code' => $empCode]
-        ) as $r) {
+                [':code' => $empCode]
+            ) as $r
+        ) {
             $names[] = $r['name'];
         }
 
@@ -444,14 +446,16 @@ final class AttendanceReader
             // optional() reads each of them once per request.
             $own = $i === 0 ? $this->fromBulk('attschedule', (int) $id, $from, $to) : null;
 
-            foreach ($own ?? $this->optional(
-                "SELECT s.{$column} AS k, to_char(s.start_date, 'YYYY-MM-DD') AS sd, to_char(s.end_date, 'YYYY-MM-DD') AS ed, s.shift_id, sh.cycle_unit, sh.shift_cycle
+            foreach (
+                $own ?? $this->optional(
+                    "SELECT s.{$column} AS k, to_char(s.start_date, 'YYYY-MM-DD') AS sd, to_char(s.end_date, 'YYYY-MM-DD') AS ed, s.shift_id, sh.cycle_unit, sh.shift_cycle
                    FROM {$table} s
                    JOIN att_attshift sh ON sh.id = s.shift_id
                   WHERE s.{$column} = :id AND s.start_date <= CAST(:to AS date) AND s.end_date >= CAST(:from AS date)
                   ORDER BY s.start_date",
-                [':id' => (int) $id] + $range
-            ) as $r) {
+                    [':id' => (int) $id] + $range
+                ) as $r
+            ) {
                 $assignments[$i][] = $r;
                 $shiftIds[(int) $r['shift_id']] = true;
             }
@@ -466,15 +470,17 @@ final class AttendanceReader
                 $params[':s' . $n] = $shiftId;
             }
 
-            foreach ($this->optional(
-                "SELECT d.shift_id, d.day_index, to_char(d.in_time, 'HH24:MI:SS') AS d_in, to_char(d.out_time, 'HH24:MI:SS') AS d_out,
+            foreach (
+                $this->optional(
+                    "SELECT d.shift_id, d.day_index, to_char(d.in_time, 'HH24:MI:SS') AS d_in, to_char(d.out_time, 'HH24:MI:SS') AS d_out,
                         t.alias, to_char(t.in_time, 'HH24:MI:SS') AS t_in, t.duration, t.in_above_margin
                    FROM att_shiftdetail d
                    JOIN att_timeinterval t ON t.id = d.time_interval_id
                   WHERE d.shift_id IN (" . implode(', ', array_keys($params)) . ')
                   ORDER BY d.shift_id, d.day_index, t.in_time',
-                $params
-            ) as $r) {
+                    $params
+                ) as $r
+            ) {
                 $details[(int) $r['shift_id']][(int) $r['day_index']][] = self::entry(
                     $r['alias'],
                     // A shift day's own start, unless unset (null or 00:00): then the timetable's.
@@ -723,8 +729,10 @@ final class AttendanceReader
 
         // Already read ahead (e.g. the Manager Dashboard's whole team, then one of them again):
         // keep it. Reading one employee here would replace the team's rows (1.0.9).
-        if ($this->bulkRange !== null && $from->format('Y-m-d') >= $this->bulkRange[0] && $to->format('Y-m-d') <= $this->bulkRange[1]
-            && array_diff($codes, array_keys($this->bulk['punches'] ?? [])) === []) {
+        if (
+            $this->bulkRange !== null && $from->format('Y-m-d') >= $this->bulkRange[0] && $to->format('Y-m-d') <= $this->bulkRange[1]
+            && array_diff($codes, array_keys($this->bulk['punches'] ?? [])) === []
+        ) {
             return;
         }
 

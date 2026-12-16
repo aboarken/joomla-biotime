@@ -89,8 +89,10 @@ final class DbConfig
             throw new \InvalidArgumentException('ca');
         }
 
-        if ($viaIp !== '' && ($engine !== self::ENGINE_PGSQL || filter_var($viaIp, FILTER_VALIDATE_IP) === false)
-            || $viaPort < 0 || $viaPort > 65535 || $viaIp === '' && $viaPort !== 0) {
+        if (
+            $viaIp !== '' && ($engine !== self::ENGINE_PGSQL || filter_var($viaIp, FILTER_VALIDATE_IP) === false)
+            || $viaPort < 0 || $viaPort > 65535 || $viaIp === '' && $viaPort !== 0
+        ) {
             throw new \InvalidArgumentException('via');
         }
     }

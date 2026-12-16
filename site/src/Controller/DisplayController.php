@@ -81,8 +81,10 @@ final class DisplayController extends BaseController
         // the report without the site template, its cookie notices and pop-ups.
         $format = $this->input->getCmd('format', 'html');
 
-        if ($format !== 'html'
-            && ($format !== 'raw' || $view !== 'manager' || !\in_array($this->input->getCmd('layout', ''), ['print', 'pdf'], true))) {
+        if (
+            $format !== 'html'
+            && ($format !== 'raw' || $view !== 'manager' || !\in_array($this->input->getCmd('layout', ''), ['print', 'pdf'], true))
+        ) {
             throw new RouteNotFoundException(Text::_('JERROR_PAGE_NOT_FOUND'), 404);
         }
 
