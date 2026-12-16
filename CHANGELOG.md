@@ -10,6 +10,9 @@ Versions follow the component manifest (`biotime.xml`) and use [Semantic Version
   - **Menu item options:** *Leave types*: tick the ZKBioTime leave types the page shows (none = every type). *Approvers may act*: Yes gives a user who approves a request's current stage in ZKBioTime the remark with **Approve** and **Reject** under it (ZKBioTime's workflow still decides who may approve; *Leave actions in the portal* must be on).
   - **New permission** *View the Leaves Dashboard* (`zkb.leavesboard.view`), not granted to anyone by default: give it only to staff who may see everyone's leave, such as HR. Its users can also download any request's portal attachment.
 
+### Security
+- **PDF library: setasign/fpdi 2.6.10 → 2.6.11** (bundled with mPDF for the Manager Dashboard's PDF), fixing two denial-of-service advisories published on 8 December 2026 (GHSA-63p4-h685-pcv4, GHSA-xpmm-53f7-7x9j). The portal only writes PDFs and never reads uploaded ones with it, so it was not exposed in practice.
+
 ## [1.3.35] - 2026-12-15
 
 ### Fixed
