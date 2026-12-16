@@ -168,14 +168,14 @@ $cards = [
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_FROM'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_TO'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_DURATION'); ?></th>
-                                <th scope="col"><?php echo Text::_('COM_BIOTIME_COL_STATUS'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_STAGES'); ?></th>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_COL_STATUS'); ?></th>
                             </tr>
                         </thead>
                         <tbody>
                         <?php foreach ($this->requests as $r) : ?>
                             <tr>
-                                <th scope="row" class="bt-nowrap bt-leave-num">#<?php echo (int) $r['id']; ?></th>
+                                <th scope="row" class="bt-nowrap"><?php echo LayoutHelper::render('biotime.leaveid', ['request' => $r, 'target' => 'bt-leave-m' . $r['id']]); ?></th>
                                 <td class="bt-strong bt-leave-name">
                                     <?php echo $e($r['leave'] !== '' ? $r['leave'] : '—'); ?>
                                     <?php if ($this->cancellable($r)) : ?>
@@ -185,8 +185,8 @@ $cards = [
                                 <td class="bt-nowrap"><?php echo $e($at($r['from'])); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['to'])); ?></td>
                                 <td class="bt-nowrap"><?php echo $e(Ui::leaveDuration($r)); ?></td>
-                                <td><?php echo LayoutHelper::render('biotime.leavestatus', ['status' => $r['status']]); ?></td>
                                 <td><?php echo LayoutHelper::render('biotime.leavestages', ['stages' => $r['stages'], 'f' => $f]); ?></td>
+                                <td><?php echo LayoutHelper::render('biotime.leavestatus', ['status' => $r['status']]); ?></td>
                             </tr>
                             <tr class="bt-leave-detail-row">
                                 <td colspan="7"><?php echo LayoutHelper::render('biotime.leavedetails', ['request' => $r, 'f' => $f, 'id' => 'bt-leave-m' . $r['id']]); ?></td>

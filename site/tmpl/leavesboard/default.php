@@ -17,8 +17,8 @@ use Joomla\CMS\Layout\LayoutHelper;
 /*
  * Leaves Dashboard (1.3.36): cards (requests, pending, approved, rejected, revoked; each filters
  * the list), From – To and Status, then every employee's requests: one row each (Leave ID,
- * employee, leave type, From, To, Duration, status, approval stages) with its details on a grey
- * band under it; Approve and Reject under a request this user may decide, when the menu item
+ * employee, leave type, From, To, Duration, approval stages, status; 1.3.37: the Leave ID opens
+ * the details on a grey band under it); Approve and Reject under a request this user may decide, when the menu item
  * allows it.
  */
 
@@ -122,21 +122,21 @@ $cards = [
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_FROM'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_DATE_TO'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_DURATION'); ?></th>
-                                <th scope="col"><?php echo Text::_('COM_BIOTIME_COL_STATUS'); ?></th>
                                 <th scope="col"><?php echo Text::_('COM_BIOTIME_LEAVE_STAGES'); ?></th>
+                                <th scope="col"><?php echo Text::_('COM_BIOTIME_COL_STATUS'); ?></th>
                             </tr>
                         </thead>
                         <tbody>
                         <?php foreach ($this->requests as $r) : ?>
                             <tr>
-                                <th scope="row" class="bt-nowrap bt-leave-num">#<?php echo (int) $r['id']; ?></th>
+                                <th scope="row" class="bt-nowrap"><?php echo LayoutHelper::render('biotime.leaveid', ['request' => $r, 'target' => 'bt-leave-b' . (int) $r['id']]); ?></th>
                                 <td class="bt-strong"><?php echo $who($r); ?></td>
                                 <td><?php echo $e($r['leave'] !== '' ? $r['leave'] : '—'); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['from'])); ?></td>
                                 <td class="bt-nowrap"><?php echo $e($at($r['to'])); ?></td>
                                 <td class="bt-nowrap"><?php echo $e(Ui::leaveDuration($r)); ?></td>
-                                <td><?php echo LayoutHelper::render('biotime.leavestatus', ['status' => $r['status']]); ?></td>
                                 <td><?php echo LayoutHelper::render('biotime.leavestages', ['stages' => $r['stages'], 'f' => $f]); ?></td>
+                                <td><?php echo LayoutHelper::render('biotime.leavestatus', ['status' => $r['status']]); ?></td>
                             </tr>
                             <tr class="bt-leave-detail-row">
                                 <td colspan="8"><?php echo LayoutHelper::render('biotime.leavedetails', ['request' => $r, 'f' => $f, 'id' => 'bt-leave-b' . (int) $r['id']]); ?></td>

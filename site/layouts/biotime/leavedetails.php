@@ -1,9 +1,10 @@
 <?php
 
 /**
- * A leave request's details on My Leaves and My Approvals (1.3.21; always shown since 1.3.34, on a
- * grey band under the request): its punches (date, time, device), when it was applied for, the
- * reason, the attachment (a PDF sent with Request Leave is a download) and the decision remark.
+ * A leave request's details on My Leaves, My Approvals and the Leaves Dashboard (1.3.21), on a
+ * grey band under the request, opened from its Leave ID (1.3.37; always shown in 1.3.34–1.3.36):
+ * its punches (date, time, device), when it was applied for, the reason, the attachment (a PDF
+ * sent with Request Leave is a download) and the decision remark.
  *
  * @license GNU General Public License version 2 or later
  */

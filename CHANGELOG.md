@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.37] - 2026-12-16
+
+### Changed
+- **My Leaves, My Approvals and the Leaves Dashboard: the Leave ID opens the details again.** The Leave ID is a button: click it to show or hide the request's **Punches, Applied, Reason, Attachment and Decision remark** on the grey band under its row (closed at first; without JavaScript they stay open). The **Status** column is now the last one on My Leaves and the Leaves Dashboard.
+
 ## [1.3.36] - 2026-12-16
 
 ### Added

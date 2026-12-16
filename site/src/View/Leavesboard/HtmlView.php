@@ -69,6 +69,8 @@ final class HtmlView extends BaseHtmlView
         $this->prepareLeaveActions($model);
         $this->leaveActions = $this->leaveActions && $model->allowsActions();
         $this->decidable    = $this->leaveActions && $this->problem === '' ? $model->decidable() : [];
+        // The Leave ID opens the request's details (1.3.37).
+        $this->getDocument()->getWebAssetManager()->useScript('com_biotime.leaves');
         $model->logPage('leavesboard', 'requests=' . \count($this->requests) . ' from=' . $this->from . ' to=' . $this->to);
 
         parent::display($tpl);
