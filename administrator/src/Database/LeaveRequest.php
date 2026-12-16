@@ -79,8 +79,10 @@ final class LeaveRequest
         $start = new \DateTimeImmutable($first, $zone);
         $end   = new \DateTimeImmutable($last, $zone);
 
-        if ($start < $day->modify('-' . self::PAST_DAYS . ' days') || $end > $day->modify('+' . self::FUTURE_DAYS . ' days')
-            || $start->diff($end)->days >= self::MAX_DAYS) {
+        if (
+            $start < $day->modify('-' . self::PAST_DAYS . ' days') || $end > $day->modify('+' . self::FUTURE_DAYS . ' days')
+            || $start->diff($end)->days >= self::MAX_DAYS
+        ) {
             throw new LeaveActionException(LeaveActionException::BAD_DATES);
         }
 

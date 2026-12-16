@@ -144,7 +144,7 @@ td.bt-mgr-late { background-color: #fffbeb; }
 <htmlpageheader name="letterhead">
     <table class="letterhead">
         <?php if ($logo !== '') : ?>
-            <tr><td colspan="2" style="text-align: center;"><img src="<?php echo $e($logo); ?>" style="max-height: 20mm;"></td></tr>
+            <tr><td colspan="2" style="text-align: center;"><img src="<?php echo $e($logo); ?>" alt="" style="max-height: 20mm;"></td></tr>
         <?php endif; ?>
         <tr><td colspan="2" class="sitename"><?php echo $e($site); ?></td></tr>
         <?php if ($head['left'] !== '' || $head['right'] !== '') : ?>

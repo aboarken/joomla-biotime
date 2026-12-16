@@ -252,9 +252,14 @@ final class LeaveWriter
             $start = $leave->start->format('Y-m-d H:i:sP');
             $end   = $leave->end->format('Y-m-d H:i:sP');
 
-            if ($this->rows($pdo, 'SELECT 1 FROM att_leave l JOIN workflow_workflowinstance w ON w.id = l.workflowinstance_ptr_id
+            if (
+                $this->rows(
+                    $pdo,
+                    'SELECT 1 FROM att_leave l JOIN workflow_workflowinstance w ON w.id = l.workflowinstance_ptr_id
                 WHERE w.employee_id = :emp AND w.approval_status IN (:pending, :approved) AND l.start_time < :end AND l.end_time > :start LIMIT 1',
-                [':emp' => $employeeId, ':pending' => LeaveReader::PENDING, ':approved' => LeaveReader::APPROVED, ':end' => $end, ':start' => $start]) !== []) {
+                    [':emp' => $employeeId, ':pending' => LeaveReader::PENDING, ':approved' => LeaveReader::APPROVED, ':end' => $end, ':start' => $start]
+                ) !== []
+            ) {
                 throw new LeaveActionException(LeaveActionException::OVERLAP);
             }
 

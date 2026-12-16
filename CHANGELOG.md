@@ -3,6 +3,15 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- **Automatic revoke remark for one day** now reads "no approval action for 1 day" instead of "1 days": the singular string used the `_ONE` suffix, which Joomla's `Text::plural()` never looks up; it is now `_1`, as the Joomla manual describes.
+- **PDF report logo** has an `alt` attribute (empty, as on the print page, because the site name is printed beside it), following the manual's WCAG 2.2 AA target.
+
+### Changed
+- Code style: the PHP classes now pass PSR-12, the coding standard the Joomla manual asks for (29 layout fixes made by `phpcbf`: multi-line `if`/`foreach` conditions and similar; no behaviour change). Long lines remain as PSR-12 warnings only, and templates keep Joomla's `<?php if (...) : ?>` style.
+
 ## [1.3.37] - 2026-12-16
 
 ### Changed

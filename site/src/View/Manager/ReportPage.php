@@ -39,5 +39,4 @@ final class ReportPage
             . '<body class="bt-report-page">' . "\n" . $body . "\n" . '</body>' . "\n"
             . '</html>' . "\n";
     }
-
 }

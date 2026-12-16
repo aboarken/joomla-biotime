@@ -45,8 +45,6 @@ use BiotimePortal\Component\Biotime\Administrator\Security\SecretProvider;
 use BiotimePortal\Component\Biotime\Administrator\Settings\SettingsRepository;
 
 return new class () implements ServiceProviderInterface {
-
-
     public function register(Container $container): void
     {
         $namespace = '\\BiotimePortal\\Component\\Biotime';
