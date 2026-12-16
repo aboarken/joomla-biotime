@@ -3,7 +3,7 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.3.38] - 2026-12-16
 
 ### Fixed
 - **Automatic revoke remark for one day** now reads "no approval action for 1 day" instead of "1 days": the singular string used the `_ONE` suffix, which Joomla's `Text::plural()` never looks up; it is now `_1`, as the Joomla manual describes.

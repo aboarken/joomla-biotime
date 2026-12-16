@@ -69,6 +69,13 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.38 – Joomla manual audit
+
+1. Integration Settings: *Revoke unanswered leave requests* Yes, *Revoke after (days)* 1; leave a request unanswered for a day: its remark in
+   ZKBioTime reads "no approval action for 1 day" (not "1 days").
+2. Manager Dashboard → PDF report with a logo: the report looks as before (the logo now has
+   `alt=""`).
+
 ### 1.3.37 – Clickable Leave ID, Status last
 
 1. My Leaves, My Approvals and the Leaves Dashboard: the details start closed; clicking a Leave ID
