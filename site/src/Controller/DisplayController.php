@@ -47,6 +47,8 @@ final class DisplayController extends BaseController
         'manager'    => 'zkb.manager.view',
         'leaves'     => 'zkb.leaves.view',
         'approvals'  => 'zkb.approvals.view',
+        // 1.3.36: every employee's leave requests (the menu item chooses the leave types).
+        'leavesboard' => 'zkb.leavesboard.view',
     ];
 
     /**

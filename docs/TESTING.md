@@ -69,6 +69,18 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.36 – Leaves Dashboard
+
+1. Options → Permissions: allow *View the Leaves Dashboard* for a test group only. A user outside it
+   gets "not authorised" on the page.
+2. Add a menu item of type Leaves Dashboard: the *Leave types* option lists ZKBioTime's leave types.
+   Tick one: only that type is listed; none ticked: every type.
+3. The page lists every employee's requests for From – To; the Status filter and the cards filter
+   the list; details (punches, reason, attachment) show under each row; attachments download.
+4. *Approvers may act* = Yes (and Leave actions in the portal on): Approve and Reject appear only
+   under requests waiting at the user's ZKBioTime stage; approving works and returns to the page.
+   *Approvers may act* = No: no buttons.
+
 ### 1.3.35 – Long Manager Dashboard pages
 
 1. Manager Dashboard, From 4 months ago to today (or longer), all departments: the page opens (no

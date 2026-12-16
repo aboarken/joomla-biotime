@@ -53,12 +53,12 @@ final class LeaveController extends BaseController
 
     public function approve(): void
     {
-        $this->act('leave.approve', 'zkb.approvals.view', 'approvals');
+        $this->act('leave.approve', ['zkb.approvals.view', 'zkb.leavesboard.view'], 'approvals');
     }
 
     public function reject(): void
     {
-        $this->act('leave.reject', 'zkb.approvals.view', 'approvals');
+        $this->act('leave.reject', ['zkb.approvals.view', 'zkb.leavesboard.view'], 'approvals');
     }
 
     public function cancel(): void
@@ -213,7 +213,9 @@ final class LeaveController extends BaseController
 
         $user = $this->app->getIdentity();
 
-        if (!$user->authorise('zkb.leaves.view', 'com_biotime') && !$user->authorise('zkb.approvals.view', 'com_biotime')) {
+        $board = $user->authorise('zkb.leavesboard.view', 'com_biotime');
+
+        if (!$user->authorise('zkb.leaves.view', 'com_biotime') && !$user->authorise('zkb.approvals.view', 'com_biotime') && !$board) {
             throw new NotAllowed(Text::_('COM_BIOTIME_NOT_AUTHORISED'), 403);
         }
 
@@ -233,6 +235,11 @@ final class LeaveController extends BaseController
         try {
             $kept = $requestId > 0 ? $component->getLeaveAttachmentStore()->get($requestId) : null;
             $name = $requestId > 0 ? $component->getLeaveReader()->attachmentFor($requestId, (int) $identity->employeeId(), $kept) : null;
+
+            // Leaves Dashboard (1.3.36): its users see every employee's requests and attachments.
+            if ($name === null && $board && $requestId > 0) {
+                $name = $component->getLeaveReader()->attachmentOfRequest($requestId, $kept);
+            }
         } catch (DbException | \RuntimeException) {
             $name = null;
         }
@@ -260,7 +267,8 @@ final class LeaveController extends BaseController
         $this->app->close();
     }
 
-    private function act(string $action, string $permission, string $view): void
+    /** @param string|list<string> $permission any one of them */
+    private function act(string $action, string|array $permission, string $view): void
     {
         $guard = $this->guard($permission, $view, static fn ($settings): bool => $settings->leaveActions(), 'COM_BIOTIME_LEAVE_ACTION_OFF');
 
@@ -326,7 +334,7 @@ final class LeaveController extends BaseController
      *
      * @return array{0: int, 1: \BiotimePortal\Component\Biotime\Administrator\Extension\BiotimeComponent, 2: \BiotimePortal\Component\Biotime\Administrator\Identity\Identity}|null
      */
-    private function guard(string $permission, string $view, \Closure $enabled, string $offMessage): ?array
+    private function guard(string|array $permission, string $view, \Closure $enabled, string $offMessage): ?array
     {
         $this->noCache();
 
@@ -344,7 +352,8 @@ final class LeaveController extends BaseController
 
         $user = $this->app->getIdentity();
 
-        if (!$user->authorise($permission, 'com_biotime')) {
+        // Any one of the permissions (1.3.36: Approve and Reject also from the Leaves Dashboard).
+        if (array_filter((array) $permission, static fn (string $p): bool => $user->authorise($p, 'com_biotime')) === []) {
             throw new NotAllowed(Text::_('COM_BIOTIME_NOT_AUTHORISED'), 403);
         }
 
