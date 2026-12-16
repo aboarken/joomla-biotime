@@ -3,6 +3,13 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.36] - 2026-12-16
+
+### Added
+- **New menu page: Leaves Dashboard.** Every employee's leave requests in ZKBioTime that touch the days chosen (From – To, this month and the next by default, and a Status filter), shown like My Approvals: one row per request (Leave ID, employee, leave type, From, To, Duration, status, approval stages) with its details on a grey band under it. Cards count the requests by status and filter the list; at most 500 requests per page.
+  - **Menu item options:** *Leave types*: tick the ZKBioTime leave types the page shows (none = every type). *Approvers may act*: Yes gives a user who approves a request's current stage in ZKBioTime the remark with **Approve** and **Reject** under it (ZKBioTime's workflow still decides who may approve; *Leave actions in the portal* must be on).
+  - **New permission** *View the Leaves Dashboard* (`zkb.leavesboard.view`), not granted to anyone by default: give it only to staff who may see everyone's leave, such as HR. Its users can also download any request's portal attachment.
+
 ## [1.3.35] - 2026-12-15
 
 ### Fixed

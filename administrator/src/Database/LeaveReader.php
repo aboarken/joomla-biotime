@@ -24,7 +24,7 @@ use BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachment;
  *    by employees (personnel_employee_flow_role); or the employee a stage was sent to (targeted).
  *
  * Only the logged-in employee's own requests, or those waiting for them or decided by them, are
- * read. The attachment is only its file name (the file stays on the ZKBioTime server).
+ * read; the Leaves Dashboard (1.3.36, its own Joomla permission) reads every employee's. The attachment is only its file name (the file stays on the ZKBioTime server).
  */
 final class LeaveReader
 {
@@ -135,6 +135,40 @@ final class LeaveReader
         }, $rows)));
     }
 
+    /** Leaves Dashboard (1.3.36): at most this many requests on one page. */
+    public const BOARD_MAX = 500;
+
+    /**
+     * Leaves Dashboard (1.3.36): every employee's leave requests that touch the days From – To
+     * ("Y-m-d", the ZKBioTime server's days), newest leave first, with their stages and punches.
+     * Only the leave types (pay code ids) given; none: every leave type.
+     *
+     * @param list<int> $payCodes
+     *
+     * @return list<array<string, mixed>>
+     *
+     * @throws DbException
+     */
+    public function allRequests(array $payCodes, string $from, string $to, int $limit = self::BOARD_MAX): array
+    {
+        $types  = array_values(array_unique(array_filter(array_map('intval', $payCodes), static fn (int $i): bool => $i > 0)));
+        $params = [':from' => $from, ':to' => $to, ':tz1' => $this->timezone, ':tz2' => $this->timezone];
+        $where  = ' WHERE l.start_time < ((CAST(:to AS date) + 1)::timestamp AT TIME ZONE :tz1)
+                      AND l.end_time >= (CAST(:from AS date)::timestamp AT TIME ZONE :tz2)';
+
+        if ($types !== []) {
+            // Integers only (cast above), so the list is safe in the statement.
+            $where .= ' AND l.pay_code_id IN (' . implode(',', $types) . ')';
+        }
+
+        $rows = $this->q()->rows(
+            self::SELECT . self::FROM . $where . ' ORDER BY l.start_time DESC, w.id DESC LIMIT ' . max(1, min($limit, self::BOARD_MAX)),
+            $params
+        );
+
+        return $this->withPunches($this->withStages(array_map(fn (array $r): array => $this->request($r), $rows)));
+    }
+
     /**
      * The portal's attachment of a request (1.3.21), for the employee who sent it and its
      * approvers: whoever decided or was sent one of its stages, and the approver roles of the stage
@@ -162,6 +196,23 @@ final class LeaveReader
                                  WHERE ni.workflow_instance_id = w.id AND ni.active = TRUE AND ni.approval_time IS NULL AND f.employee_id = :role_emp))',
             [':id' => $requestId, ':owner' => $employeeId, ':emp' => $employeeId, ':role_emp' => $employeeId]
         );
+
+        if ($rows === []) {
+            return null;
+        }
+
+        return LeaveAttachment::stored($kept) ?? LeaveAttachment::stored(self::text($rows[0]['attachment'] ?? null, 255));
+    }
+
+    /**
+     * A request's portal attachment for the Leaves Dashboard (1.3.36), whose users may see every
+     * employee's requests (Joomla permission zkb.leavesboard.view, checked by the caller).
+     *
+     * @throws DbException
+     */
+    public function attachmentOfRequest(int $requestId, ?string $kept = null): ?string
+    {
+        $rows = $this->q()->rows('SELECT l.attachment FROM att_leave l WHERE l.workflowinstance_ptr_id = :id', [':id' => $requestId]);
 
         if ($rows === []) {
             return null;

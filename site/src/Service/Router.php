@@ -19,14 +19,14 @@ use Joomla\CMS\Component\Router\Rules\StandardRules;
 use Joomla\CMS\Menu\AbstractMenu;
 
 /**
- * SEF router. The seven menu item types plus the day details page. No URL value ever selects the
+ * SEF router. The eight menu item types (1.3.36: the Leaves Dashboard) plus the day details page. No URL value ever selects the
  * employee: months and dates only narrow the logged-in employee's own data.
  */
 final class Router extends RouterView
 {
     public function __construct(SiteApplication $app, AbstractMenu $menu)
     {
-        foreach (['dashboard', 'attendance', 'calendar', 'punches', 'manager', 'leaves', 'approvals'] as $view) {
+        foreach (['dashboard', 'attendance', 'calendar', 'punches', 'manager', 'leaves', 'approvals', 'leavesboard'] as $view) {
             $this->registerView(new RouterViewConfiguration($view));
         }
 

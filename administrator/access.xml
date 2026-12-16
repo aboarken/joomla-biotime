@@ -17,5 +17,6 @@
         <action name="zkb.manager.view" title="COM_BIOTIME_ACCESS_MANAGER_VIEW" description="COM_BIOTIME_ACCESS_MANAGER_VIEW_DESC" />
         <action name="zkb.leaves.view" title="COM_BIOTIME_ACCESS_LEAVES_VIEW" description="COM_BIOTIME_ACCESS_LEAVES_VIEW_DESC" />
         <action name="zkb.approvals.view" title="COM_BIOTIME_ACCESS_APPROVALS_VIEW" description="COM_BIOTIME_ACCESS_APPROVALS_VIEW_DESC" />
+        <action name="zkb.leavesboard.view" title="COM_BIOTIME_ACCESS_LEAVESBOARD_VIEW" description="COM_BIOTIME_ACCESS_LEAVESBOARD_VIEW_DESC" />
     </section>
 </access>

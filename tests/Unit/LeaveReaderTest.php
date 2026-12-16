@@ -114,6 +114,36 @@ final class LeaveReaderTest extends TestCase
         self::assertSame(['ticket.pdf', false], [$bob[500]['attachment'], $bob[500]['portal_file']]);
     }
 
+    /** 1.3.36: the Leaves Dashboard reads every employee's requests touching the days chosen. */
+    public function testTheLeavesDashboardListsEveryonesRequestsForTheDaysAndTypes(): void
+    {
+        $reader = $this->real();
+
+        // November: Bob's and nobody else's (Alice's is 1 December), newest leave first.
+        self::assertSame([505, 500, 504, 501], array_column($reader->allRequests([], '2026-11-01', '2026-11-30'), 'id'));
+        self::assertSame([505, 501], array_column($reader->allRequests([31], '2026-11-01', '2026-11-30'), 'id'), 'Sick Leave only');
+        self::assertSame([503, 502], array_column($reader->allRequests([30], '2026-12-01', '2026-12-31'), 'id'), 'Alice\'s too');
+        // A leave touching the first or the last day counts (500 is on 24 November, Riyadh time).
+        self::assertSame([500], array_column($reader->allRequests([], '2026-11-24', '2026-11-24'), 'id'));
+        self::assertSame([], $reader->allRequests([], '2026-10-01', '2026-10-31'));
+
+        $first = $reader->allRequests([], '2026-11-24', '2026-11-24')[0];
+        self::assertSame('Bob B', $first['employee']);
+        self::assertNotEmpty($first['stages'], 'with its stages');
+        self::assertCount(4, $first['punches'], 'and its punches');
+        self::assertCount(2, $reader->allRequests([], '2026-11-01', '2026-11-30', 2), 'at most the limit');
+    }
+
+    public function testTheLeavesDashboardGivesAnyRequestsPortalAttachment(): void
+    {
+        $reader = $this->real();
+
+        self::assertSame('doctor-note.pdf', $reader->attachmentOfRequest(502), 'Alice\'s, to a Leaves Dashboard user');
+        self::assertSame('kept.pdf', $reader->attachmentOfRequest(501, 'portal/kept.pdf'), 'kept by the portal');
+        self::assertNull($reader->attachmentOfRequest(500), 'ZKBioTime keeps its own files');
+        self::assertNull($reader->attachmentOfRequest(9999, 'portal/kept.pdf'), 'no such request');
+    }
+
     public function testWithoutTheGrantTheErrorSaysSo(): void
     {
         $q      = new CatalogueQuery('pgsql', ['FROM att_leave' => static fn (): array => throw new DbException(DbException::QUERY, 'permission denied for table att_leave')]);
