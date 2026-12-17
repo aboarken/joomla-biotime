@@ -7,7 +7,9 @@
 \defined('_JEXEC') or die;
 
 use BiotimePortal\Component\Biotime\Administrator\Attendance\AttendanceService;
+use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Router\Route;
 use Joomla\CMS\Session\Session;
 use Joomla\CMS\Layout\LayoutHelper;
 
@@ -22,6 +24,22 @@ use Joomla\CMS\Layout\LayoutHelper;
 $f     = $this->f;
 $e     = fn (string $text): string => $this->escape($text);
 $min   = fn (?int $minutes): string => LayoutHelper::render('biotime.minutes', ['minutes' => $minutes, 'f' => $f]);
+// Days of absence (1.3.39): red when any, "—" when none.
+$absence = fn (int $days): string => $days > 0 ? '<strong class="bt-absent-days">' . $e(Text::plural('COM_BIOTIME_N_DAYS', $days)) . '</strong>' : '<span class="bt-check-none">—</span>';
+
+// Days shown (1.3.39): one checkbox per day of the week, Monday first; none ticked shows every day.
+$daysPicker = '<span class="bt-weekdays" role="group" aria-label="' . $e(Text::_('COM_BIOTIME_MANAGER_DAYS_SHOWN')) . '">';
+
+foreach (\BiotimePortal\Component\Biotime\Administrator\Attendance\WeekdaySelection::ALL as $n) {
+    $daysPicker .= '<label class="bt-weekday"><input type="checkbox" name="days[]" value="' . $n . '"' . ($n === 1 ? ' id="bt-days"' : '')
+        . (\in_array($n, $this->weekdays, true) ? ' checked' : '') . '> ' . $e($f->weekday($n, true)) . '</label>';
+}
+
+$daysPicker .= '</span>';
+
+// Export columns (1.3.39): a checkbox above each column, sent with the Export PDF form.
+$pick = fn (string $value, string $label): string => '<label class="bt-col-pick"><input type="checkbox" form="bt-export-form" name="cols[]" value="' . $e($value) . '" checked>'
+    . '<span class="visually-hidden">' . $e(Text::sprintf('COM_BIOTIME_MANAGER_EXPORT_COLUMN', $label)) . '</span></label>';
 
 // Department list: the manager's department, then those below it (indented).
 $deptSelect = '<select class="bt-input" id="bt-dept" name="dept"><option value="">' . $e(Text::_('COM_BIOTIME_MANAGER_ALL_DEPARTMENTS')) . '</option>';
@@ -95,6 +113,8 @@ $range = $this->from === $this->to ? $f->date($this->from) : $f->date($this->fro
                 ['id' => 'bt-code', 'label' => Text::_('COM_BIOTIME_MANAGER_SEARCH_ID'), 'html' => '<input class="bt-input" type="search" id="bt-code" name="code" maxlength="20" autocomplete="off" placeholder="' . $e(Text::_('COM_BIOTIME_MANAGER_SEARCH_ID_HINT')) . '" value="' . $e($this->code) . '">'],
                 ['id' => 'bt-from', 'label' => Text::_('COM_BIOTIME_DATE_FROM'), 'html' => $dateInput('bt-from', 'from', $this->from)],
                 ['id' => 'bt-to', 'label' => Text::_('COM_BIOTIME_DATE_TO'), 'html' => $dateInput('bt-to', 'to', $this->to)],
+                ['break' => true],
+                ['id' => 'bt-days', 'label' => Text::_('COM_BIOTIME_MANAGER_DAYS_SHOWN'), 'html' => $daysPicker],
             ],
         ]); ?>
 
@@ -141,11 +161,12 @@ $range = $this->from === $this->to ? $f->date($this->from) : $f->date($this->fro
                                 <?php foreach ($this->dates as $date) :
                                     $dt = new DateTimeImmutable($date);
                                     ?>
-                                    <th scope="col" class="bt-mgr-date"><?php echo $e($f->date($date)); ?><span class="bt-sub"><?php echo $e($f->weekday((int) $dt->format('N'))); ?></span></th>
+                                    <th scope="col" class="bt-mgr-date"><?php echo $pick($date, $f->date($date)); ?><?php echo $e($f->date($date)); ?><span class="bt-sub"><?php echo $e($f->weekday((int) $dt->format('N'))); ?></span></th>
                                 <?php endforeach; ?>
-                                <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_COL_LATE'); ?></th>
-                                <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_COL_EARLY'); ?></th>
-                                <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_MANAGER_TOTAL'); ?></th>
+                                <th scope="col" class="bt-num"><?php echo $pick('absence', Text::_('COM_BIOTIME_MANAGER_ABSENCE')); ?><?php echo Text::_('COM_BIOTIME_MANAGER_ABSENCE'); ?></th>
+                                <th scope="col" class="bt-num"><?php echo $pick('late', Text::_('COM_BIOTIME_COL_LATE')); ?><?php echo Text::_('COM_BIOTIME_COL_LATE'); ?></th>
+                                <th scope="col" class="bt-num"><?php echo $pick('early', Text::_('COM_BIOTIME_COL_EARLY')); ?><?php echo Text::_('COM_BIOTIME_COL_EARLY'); ?></th>
+                                <th scope="col" class="bt-num"><?php echo $pick('total', Text::_('COM_BIOTIME_MANAGER_TOTAL')); ?><?php echo Text::_('COM_BIOTIME_MANAGER_TOTAL'); ?></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -160,6 +181,7 @@ $range = $this->from === $this->to ? $f->date($this->from) : $f->date($this->fro
                                 <?php foreach ($this->dates as $date) : ?>
                                     <?php echo LayoutHelper::render('biotime.managercell', ['day' => $row['days'][$date] ?? null, 'f' => $f]); ?>
                                 <?php endforeach; ?>
+                                <td class="bt-num"><?php echo $absence($row['absent']); ?></td>
                                 <td class="bt-num"><?php echo $min($row['late']); ?></td>
                                 <td class="bt-num"><?php echo $min($row['early']); ?></td>
                                 <td class="bt-num"><?php echo $row['late'] + $row['early'] > 0 ? '<strong class="bt-late">' . $e($f->duration($row['late'] + $row['early'])) . '</strong>' : '<span class="bt-check-none">—</span>'; ?></td>
@@ -180,13 +202,28 @@ $range = $this->from === $this->to ? $f->date($this->from) : $f->date($this->fro
                 <?php // Export PDF (1.0.11): every employee of every page on letterhead paper, in a new tab with the print dialog. ?>
                 <?php // A4 (blue) then A3 (green), 1.0.17. A3: the whole period in one table, every employee one row; A4: up to 12 days per table. ?>
                 <div class="bt-export">
-                    <?php foreach (['a4' => 'COM_BIOTIME_MANAGER_EXPORT_PDF_A4', 'a3' => 'COM_BIOTIME_MANAGER_EXPORT_PDF_A3'] as $paper => $key) : ?>
-                        <a class="bt-btn bt-btn--<?php echo $paper; ?>" href="<?php echo $this->filterUrl(['layout' => 'pdf', 'format' => 'raw', 'paper' => $paper, Session::getFormToken() => '1']); ?>" rel="nofollow">
-                            <svg class="bt-btn-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M9.5 1.75H4.25a1.5 1.5 0 0 0-1.5 1.5v9.5a1.5 1.5 0 0 0 1.5 1.5h7.5a1.5 1.5 0 0 0 1.5-1.5V5.5zM9.5 1.75V5.5h3.75M8 7.5v4.5M6 10l2 2 2-2"/></svg>
-                            <?php echo Text::_($key); ?>
-                        </a>
-                    <?php endforeach; ?>
-                    <span class="bt-export-hint"><?php echo $e(Text::plural('COM_BIOTIME_MANAGER_EXPORT_HINT', $this->rowCount)); ?></span>
+                    <form class="bt-export-form" id="bt-export-form" method="get" action="<?php echo Route::_('index.php?option=com_biotime&view=manager'); ?>">
+                        <input type="hidden" name="option" value="com_biotime">
+                        <input type="hidden" name="view" value="manager">
+                        <input type="hidden" name="layout" value="pdf">
+                        <input type="hidden" name="format" value="raw">
+                        <?php if (($itemId = Factory::getApplication()->getInput()->getInt('Itemid', 0)) > 0) : ?><input type="hidden" name="Itemid" value="<?php echo $itemId; ?>"><?php endif; ?>
+                        <input type="hidden" name="<?php echo Session::getFormToken(); ?>" value="1">
+                        <?php foreach ($this->exportFilters() as $name => $value) : ?>
+                            <input type="hidden" name="<?php echo $e($name); ?>" value="<?php echo $e($value); ?>">
+                        <?php endforeach; ?>
+                        <?php foreach (['a4' => 'COM_BIOTIME_MANAGER_EXPORT_PDF_A4', 'a3' => 'COM_BIOTIME_MANAGER_EXPORT_PDF_A3'] as $paper => $key) : ?>
+                            <button type="submit" class="bt-btn bt-btn--<?php echo $paper; ?>" name="paper" value="<?php echo $paper; ?>">
+                                <svg class="bt-btn-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M9.5 1.75H4.25a1.5 1.5 0 0 0-1.5 1.5v9.5a1.5 1.5 0 0 0 1.5 1.5h7.5a1.5 1.5 0 0 0 1.5-1.5V5.5zM9.5 1.75V5.5h3.75M8 7.5v4.5M6 10l2 2 2-2"/></svg>
+                                <?php echo Text::_($key); ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </form>
+                    <span class="bt-export-cols" data-bt-cols-bar hidden>
+                        <button type="button" class="bt-btn bt-btn--ghost bt-btn--sm" data-bt-cols="all"><?php echo Text::_('COM_BIOTIME_MANAGER_SELECT_ALL'); ?></button>
+                        <button type="button" class="bt-btn bt-btn--ghost bt-btn--sm" data-bt-cols="none"><?php echo Text::_('COM_BIOTIME_MANAGER_UNSELECT_ALL'); ?></button>
+                    </span>
+                    <span class="bt-export-hint"><?php echo $e(Text::plural('COM_BIOTIME_MANAGER_EXPORT_HINT', $this->rowCount)); ?> <?php echo Text::_('COM_BIOTIME_MANAGER_EXPORT_COLUMNS_HINT'); ?></span>
                 </div>
             <?php endif; ?>
         </section>

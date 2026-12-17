@@ -143,4 +143,34 @@
   } else {
     start();
   }
+
+  // Export columns (1.3.39): Select all / Unselect all tick or untick the checkbox above every
+  // column of the Manager Dashboard's table. Without JavaScript the buttons stay hidden.
+  const initColumns = () => {
+    document.querySelectorAll('[data-bt-cols-bar]').forEach((bar) => {
+      if (bar.dataset.btReady === '1') {
+        return;
+      }
+
+      bar.dataset.btReady = '1';
+      bar.hidden = false;
+      bar.querySelectorAll('button[data-bt-cols]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const on = button.dataset.btCols === 'all';
+
+          document.querySelectorAll('input[name="cols[]"][form="bt-export-form"]').forEach((box) => {
+            box.checked = on;
+          });
+        });
+      });
+    });
+  };
+
+  document.addEventListener('bt:refreshed', initColumns);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initColumns);
+  } else {
+    initColumns();
+  }
 })();
