@@ -81,6 +81,9 @@ class HtmlView extends BaseHtmlView
     /** @var list<int> the days of the week shown (1.3.39, WeekdaySelection; ISO 1 = Monday) */
     public array $weekdays = WeekdaySelection::ALL;
 
+    /** @var list<string> the totals the report shows (1.3.39, ExportColumns: those ticked) */
+    public array $totals = ExportColumns::TOTALS;
+
     /** @var array<string, string> part => error kind */
     public array $errors = [];
 
@@ -185,12 +188,20 @@ class HtmlView extends BaseHtmlView
                     }
                 }
 
+                // The report: only the columns ticked in the table's header (1.3.39); its totals and
+                // cards count only those dates.
+                if ($this->report) {
+                    ['dates' => $this->dates, 'totals' => $this->totals] = ExportColumns::parse($input->get('cols', null, 'raw'), $this->dates);
+                }
+
+                $shown = array_flip($this->dates);
+
                 foreach ($this->employees as $e) {
                     $row     = ['employee' => $e, 'days' => [], 'late' => 0, 'early' => 0, 'absent' => 0];
                     $matches = $this->status === '';
 
                     foreach ($read['days'][$e['emp_code']] ?? [] as $day) {
-                        if (!WeekdaySelection::includes($this->weekdays, $day->date)) {
+                        if (!isset($shown[$day->date])) {
                             continue;
                         }
 
@@ -330,6 +341,25 @@ class HtmlView extends BaseHtmlView
             [Text::_('COM_BIOTIME_CARD_WORKED'), $this->escape($f->duration($s->workedMinutes)), Ui::cardTone('COM_BIOTIME_CARD_WORKED'), ''],
             [Text::_('COM_BIOTIME_CARD_OVERTIME'), $this->escape($f->duration($s->overtimeMinutes)), Ui::cardTone('COM_BIOTIME_CARD_OVERTIME'), ''],
         ];
+    }
+
+    /**
+     * The filters the Export PDF form sends with the columns ticked (1.3.39): the same as the
+     * page's links, without the page number.
+     *
+     * @return array<string, string>
+     */
+    public function exportFilters(): array
+    {
+        return array_filter([
+            'dept'   => $this->dept > 0 ? (string) $this->dept : '',
+            'emp'    => $this->emp,
+            'code'   => $this->code,
+            'from'   => $this->from,
+            'to'     => $this->to,
+            'status' => $this->status,
+            'days'   => WeekdaySelection::query($this->weekdays),
+        ], static fn (string $v): bool => $v !== '');
     }
 
     /** This page with the same filters, changed by $changes ('' removes one). */

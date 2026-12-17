@@ -151,7 +151,7 @@ $meta = [
                             <?php endforeach; ?>
                         </div>
 
-                        <?php if ($this->rows === [] || $this->dates === []) : ?>
+                        <?php if ($this->rows === [] || ($this->dates === [] && $this->totals === [])) : ?>
                             <p class="bt-empty"><?php echo Text::_('COM_BIOTIME_NO_DAYS'); ?></p>
                         <?php else : ?>
                             <?php foreach ($this->dateChunks as $i => $dates) :
@@ -168,11 +168,11 @@ $meta = [
                                                 <?php foreach ($dates as $date) : ?>
                                                     <th scope="col" class="bt-mgr-date"><?php echo $e($f->date($date)); ?><span class="bt-sub"><?php echo $e($f->weekday((int) (new DateTimeImmutable($date))->format('N'), true)); ?></span></th>
                                                 <?php endforeach; ?>
-                                                <?php if ($last) : ?>
-                                                    <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_MANAGER_ABSENCE'); ?></th>
-                                                    <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_COL_LATE'); ?></th>
-                                                    <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_COL_EARLY'); ?></th>
-                                                    <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_MANAGER_TOTAL'); ?></th>
+                                                <?php if ($last && $this->totals !== []) : ?>
+                                                    <?php if (\in_array('absence', $this->totals, true)) : ?><th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_MANAGER_ABSENCE'); ?></th><?php endif; ?>
+                                                    <?php if (\in_array('late', $this->totals, true)) : ?><th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_COL_LATE'); ?></th><?php endif; ?>
+                                                    <?php if (\in_array('early', $this->totals, true)) : ?><th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_COL_EARLY'); ?></th><?php endif; ?>
+                                                    <?php if (\in_array('total', $this->totals, true)) : ?><th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_MANAGER_TOTAL'); ?></th><?php endif; ?>
                                                 <?php endif; ?>
                                             </tr>
                                         </thead>
@@ -188,11 +188,11 @@ $meta = [
                                                 <?php foreach ($dates as $date) : ?>
                                                     <?php echo LayoutHelper::render('biotime.managercell', ['day' => $row['days'][$date] ?? null, 'f' => $f]); ?>
                                                 <?php endforeach; ?>
-                                                <?php if ($last) : ?>
-                                                    <td class="bt-num"><?php echo $row['absent'] > 0 ? '<strong class="bt-absent-days">' . $e(Text::plural('COM_BIOTIME_N_DAYS', $row['absent'])) . '</strong>' : '<span class="bt-check-none">—</span>'; ?></td>
-                                                    <td class="bt-num"><?php echo $min($row['late']); ?></td>
-                                                    <td class="bt-num"><?php echo $min($row['early']); ?></td>
-                                                    <td class="bt-num"><?php echo $row['late'] + $row['early'] > 0 ? '<strong class="bt-late">' . $e($f->duration($row['late'] + $row['early'])) . '</strong>' : '<span class="bt-check-none">—</span>'; ?></td>
+                                                <?php if ($last && $this->totals !== []) : ?>
+                                                    <?php if (\in_array('absence', $this->totals, true)) : ?><td class="bt-num"><?php echo $row['absent'] > 0 ? '<strong class="bt-absent-days">' . $e(Text::plural('COM_BIOTIME_N_DAYS', $row['absent'])) . '</strong>' : '<span class="bt-check-none">—</span>'; ?></td><?php endif; ?>
+                                                    <?php if (\in_array('late', $this->totals, true)) : ?><td class="bt-num"><?php echo $min($row['late']); ?></td><?php endif; ?>
+                                                    <?php if (\in_array('early', $this->totals, true)) : ?><td class="bt-num"><?php echo $min($row['early']); ?></td><?php endif; ?>
+                                                    <?php if (\in_array('total', $this->totals, true)) : ?><td class="bt-num"><?php echo $row['late'] + $row['early'] > 0 ? '<strong class="bt-late">' . $e($f->duration($row['late'] + $row['early'])) . '</strong>' : '<span class="bt-check-none">—</span>'; ?></td><?php endif; ?>
                                                 <?php endif; ?>
                                             </tr>
                                         <?php endforeach; ?>

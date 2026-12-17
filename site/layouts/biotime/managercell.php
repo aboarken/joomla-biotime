@@ -34,7 +34,7 @@ $tip   = $day === null ? '' : implode(' · ', array_filter([
 ]));
 $class = $day === null ? '' : ($day->status === 'holiday' ? 'bt-row-holiday' : ($day->status === 'other' ? 'bt-row-leave' : ($day->weekend ? 'bt-row-weekend' : ($late + $early > 0 ? 'bt-mgr-late' : ''))));
 ?>
-<td class="bt-inout <?php echo $class; ?>"<?php echo $tip !== '' ? ' title="' . $e($tip) . '"' : ''; ?>>
+<td class="bt-inout <?php echo $class; ?><?php echo $day !== null && $day->punches === [] && $day->status !== null ? ' bt-inout--status' : ''; ?>"<?php echo $tip !== '' ? ' title="' . $e($tip) . '"' : ''; ?>>
     <?php if ($day === null) : ?>
         <span class="bt-check-none">—</span>
     <?php elseif ($day->punches === [] && $day->status !== null) : ?>
