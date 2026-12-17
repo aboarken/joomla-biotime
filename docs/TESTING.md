@@ -69,6 +69,10 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.42 – Select All / Unselect All
+
+1. Manager Dashboard: the buttons read "Select All" and "Unselect All".
+
 ### 1.3.41 – Coloured Select all / Unselect all
 
 1. Manager Dashboard: Select all is teal, Unselect all slate grey, both with white text and the
