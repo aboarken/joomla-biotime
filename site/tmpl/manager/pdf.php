@@ -130,6 +130,7 @@ div.head-sub { font-size: <?php echo $dense ? '5.5pt' : '6.5pt'; ?>; font-weight
 .bt-check-missing { color: #dc2626; font-weight: bold; }
 .bt-check-none { color: #9ca3af; }
 .bt-late { color: #b45309; font-weight: bold; }
+.bt-absent-days { color: #dc2626; font-weight: bold; }
 .bt-mgr-mins { display: block; color: #b45309; font-weight: bold; font-size: <?php echo $dense ? '5.5pt' : '6.5pt'; ?>; }
 span.bt-badge { font-weight: bold; font-size: <?php echo $dense ? '5.5pt' : '6.5pt'; ?>; padding: 0.2mm 1mm; }
 .bt-dot { display: none; }
@@ -223,7 +224,8 @@ td.bt-mgr-late { background-color: #fffbeb; }
             // column, so long names or large totals never push columns off the page.
             $nameWidth  = $this->paper === 'a3' ? 10 : 14;
             $totalWidth = $last ? ($this->paper === 'a3' ? 3.4 : 6.5) : 0;
-            $dateWidth  = round((100 - $nameWidth - 3 * $totalWidth) / max(1, \count($dates)), 3);
+            // 1.3.39: four totals (Absence, Late In, Early Out, Total).
+            $dateWidth  = round((100 - $nameWidth - 4 * $totalWidth) / max(1, \count($dates)), 3);
             // A narrow date column breaks its date after a separator (2026-10- / 24), never inside a number.
             $dateHead = static fn (string $text): string => (string) preg_replace('~([-/.])(?=\d)~u', '$1&#8203;', $e($text));
             ?>
@@ -235,6 +237,7 @@ td.bt-mgr-late { background-color: #fffbeb; }
                             <th style="width: <?php echo $dateWidth; ?>%;"><?php echo $dateHead($f->date($date)); ?><div class="head-sub"><?php echo $e($f->weekday((int) (new DateTimeImmutable($date))->format('N'), true)); ?></div></th>
                         <?php endforeach; ?>
                         <?php if ($last) : ?>
+                            <th class="bt-num" style="width: <?php echo $totalWidth; ?>%;"><?php echo Text::_('COM_BIOTIME_MANAGER_ABSENCE'); ?></th>
                             <th class="bt-num" style="width: <?php echo $totalWidth; ?>%;"><?php echo Text::_('COM_BIOTIME_COL_LATE'); ?></th>
                             <th class="bt-num" style="width: <?php echo $totalWidth; ?>%;"><?php echo Text::_('COM_BIOTIME_COL_EARLY'); ?></th>
                             <th class="bt-num" style="width: <?php echo $totalWidth; ?>%;"><?php echo Text::_('COM_BIOTIME_MANAGER_TOTAL'); ?></th>
@@ -251,6 +254,7 @@ td.bt-mgr-late { background-color: #fffbeb; }
                             <?php echo LayoutHelper::render('biotime.managercell', ['day' => $row['days'][$date] ?? null, 'f' => $f, 'blocks' => true]); ?>
                         <?php endforeach; ?>
                         <?php if ($last) : ?>
+                            <td class="bt-num"><?php echo $row['absent'] > 0 ? '<span class="bt-absent-days">' . $e(Text::plural('COM_BIOTIME_N_DAYS', $row['absent'])) . '</span>' : '<span class="bt-check-none">—</span>'; ?></td>
                             <td class="bt-num"><?php echo $min($row['late']); ?></td>
                             <td class="bt-num"><?php echo $min($row['early']); ?></td>
                             <td class="bt-num"><?php echo $row['late'] + $row['early'] > 0 ? '<span class="bt-late">' . $e($f->duration($row['late'] + $row['early'])) . '</span>' : '<span class="bt-check-none">—</span>'; ?></td>

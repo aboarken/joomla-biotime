@@ -10,9 +10,11 @@ namespace BiotimePortal\Component\Biotime\Site\View\Manager;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use BiotimePortal\Component\Biotime\Administrator\Attendance\ChartData;
 use BiotimePortal\Component\Biotime\Administrator\Attendance\Day;
 use BiotimePortal\Component\Biotime\Administrator\Attendance\DayFilter;
 use BiotimePortal\Component\Biotime\Administrator\Attendance\Summary;
+use BiotimePortal\Component\Biotime\Administrator\Attendance\WeekdaySelection;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbException;
 use BiotimePortal\Component\Biotime\Administrator\Support\SourceException;
 use BiotimePortal\Component\Biotime\Site\Model\ManagerModel;
@@ -61,9 +63,10 @@ class HtmlView extends BaseHtmlView
 
     /**
      * One row per employee shown (with the status filter: those with at least one matching day):
-     * their days by date, and their Late In and Early Out over the period (minutes).
+     * their days by date, and their Late In and Early Out over the period (minutes). 1.3.39: their
+     * days of absence; all on the days of the week shown.
      *
-     * @var list<array{employee: array{emp_code: string, name: string, department: ?string}, days: array<string, Day>, late: int, early: int}>
+     * @var list<array{employee: array{emp_code: string, name: string, department: ?string}, days: array<string, Day>, late: int, early: int, absent: int}>
      */
     public array $rows = [];
 
@@ -72,8 +75,11 @@ class HtmlView extends BaseHtmlView
 
     public int $afternoonPunches = 0;
 
-    /** @var list<string> the period's dates up to today, the table's columns */
+    /** @var list<string> the period's dates up to today on the days shown, the table's columns */
     public array $dates = [];
+
+    /** @var list<int> the days of the week shown (1.3.39, WeekdaySelection; ISO 1 = Monday) */
+    public array $weekdays = WeekdaySelection::ALL;
 
     /** @var array<string, string> part => error kind */
     public array $errors = [];
@@ -134,7 +140,8 @@ class HtmlView extends BaseHtmlView
         // The report: on a page (print) or as a PDF file made on the server (pdf, 1.2.0).
         $this->report = \in_array($this->getLayout(), ['print', 'pdf'], true);
 
-        $this->status = DayFilter::valid($input->getCmd('status', ''));
+        $this->status   = DayFilter::valid($input->getCmd('status', ''));
+        $this->weekdays = WeekdaySelection::parse($input->get('days', null, 'raw'));
         $this->today  = $model->attendance()->today();
         [$this->from, $this->to] = $model->managerRange();
         $this->year  = (int) substr($this->to, 0, 4);
@@ -172,20 +179,28 @@ class HtmlView extends BaseHtmlView
                 $all          = [];
 
                 for ($d = new \DateTimeImmutable($this->from); $d->format('Y-m-d') <= min($this->to, $this->today); $d = $d->modify('+1 day')) {
-                    $this->dates[] = $d->format('Y-m-d');
+                    // Only the days of the week shown (1.3.39); their totals and cards count only them.
+                    if (\in_array((int) $d->format('N'), $this->weekdays, true)) {
+                        $this->dates[] = $d->format('Y-m-d');
+                    }
                 }
 
                 foreach ($this->employees as $e) {
-                    $row     = ['employee' => $e, 'days' => [], 'late' => 0, 'early' => 0];
+                    $row     = ['employee' => $e, 'days' => [], 'late' => 0, 'early' => 0, 'absent' => 0];
                     $matches = $this->status === '';
 
                     foreach ($read['days'][$e['emp_code']] ?? [] as $day) {
+                        if (!WeekdaySelection::includes($this->weekdays, $day->date)) {
+                            continue;
+                        }
+
                         $all[]                   = $day;
                         $this->morningPunches   += $day->checkIn !== null ? 1 : 0;
                         $this->afternoonPunches += $day->checkOut !== null ? 1 : 0;
                         $row['days'][$day->date] = $day;
                         $row['late']            += $day->late ?? 0;
                         $row['early']           += $day->early ?? 0;
+                        $row['absent']          += ChartData::kind($day) === 'absent' ? 1 : 0;
                         $matches                 = $matches || DayFilter::matches($day, $this->status);
                     }
 
@@ -327,6 +342,7 @@ class HtmlView extends BaseHtmlView
             'from'   => $this->from,
             'to'     => $this->to,
             'status' => $this->status,
+            'days'   => WeekdaySelection::query($this->weekdays),
         ], $changes), static fn ($v): bool => $v !== '' && $v !== null);
 
         return $this->url('view=manager' . ($query !== [] ? '&' . http_build_query($query) : ''));

@@ -3,6 +3,12 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.39] - 2026-12-17
+
+### Added
+- **Manager Dashboard: Absence column.** A new column before Late In gives each employee's **days of absence** in the period (e.g. "4 days", red; "—" when none), on the page, the printed report and the PDF.
+- **Manager Dashboard: Days shown.** A row of checkboxes (Mon … Sun) in the filter bar chooses which days of the week are shown, e.g. untick Friday and Saturday to leave out the weekend. The table, its totals (Absence, Late In, Early Out, Total), the cards and the printed report and PDF show only the days ticked; none ticked shows every day.
+
 ## [1.3.38] - 2026-12-16
 
 ### Fixed

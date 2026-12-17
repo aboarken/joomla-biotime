@@ -22,6 +22,18 @@ use Joomla\CMS\Layout\LayoutHelper;
 $f     = $this->f;
 $e     = fn (string $text): string => $this->escape($text);
 $min   = fn (?int $minutes): string => LayoutHelper::render('biotime.minutes', ['minutes' => $minutes, 'f' => $f]);
+// Days of absence (1.3.39): red when any, "—" when none.
+$absence = fn (int $days): string => $days > 0 ? '<strong class="bt-absent-days">' . $e(Text::plural('COM_BIOTIME_N_DAYS', $days)) . '</strong>' : '<span class="bt-check-none">—</span>';
+
+// Days shown (1.3.39): one checkbox per day of the week, Monday first; none ticked shows every day.
+$daysPicker = '<span class="bt-weekdays" role="group" aria-label="' . $e(Text::_('COM_BIOTIME_MANAGER_DAYS_SHOWN')) . '">';
+
+foreach (\BiotimePortal\Component\Biotime\Administrator\Attendance\WeekdaySelection::ALL as $n) {
+    $daysPicker .= '<label class="bt-weekday"><input type="checkbox" name="days[]" value="' . $n . '"' . ($n === 1 ? ' id="bt-days"' : '')
+        . (\in_array($n, $this->weekdays, true) ? ' checked' : '') . '> ' . $e($f->weekday($n, true)) . '</label>';
+}
+
+$daysPicker .= '</span>';
 
 // Department list: the manager's department, then those below it (indented).
 $deptSelect = '<select class="bt-input" id="bt-dept" name="dept"><option value="">' . $e(Text::_('COM_BIOTIME_MANAGER_ALL_DEPARTMENTS')) . '</option>';
@@ -95,6 +107,8 @@ $range = $this->from === $this->to ? $f->date($this->from) : $f->date($this->fro
                 ['id' => 'bt-code', 'label' => Text::_('COM_BIOTIME_MANAGER_SEARCH_ID'), 'html' => '<input class="bt-input" type="search" id="bt-code" name="code" maxlength="20" autocomplete="off" placeholder="' . $e(Text::_('COM_BIOTIME_MANAGER_SEARCH_ID_HINT')) . '" value="' . $e($this->code) . '">'],
                 ['id' => 'bt-from', 'label' => Text::_('COM_BIOTIME_DATE_FROM'), 'html' => $dateInput('bt-from', 'from', $this->from)],
                 ['id' => 'bt-to', 'label' => Text::_('COM_BIOTIME_DATE_TO'), 'html' => $dateInput('bt-to', 'to', $this->to)],
+                ['break' => true],
+                ['id' => 'bt-days', 'label' => Text::_('COM_BIOTIME_MANAGER_DAYS_SHOWN'), 'html' => $daysPicker],
             ],
         ]); ?>
 
@@ -143,6 +157,7 @@ $range = $this->from === $this->to ? $f->date($this->from) : $f->date($this->fro
                                     ?>
                                     <th scope="col" class="bt-mgr-date"><?php echo $e($f->date($date)); ?><span class="bt-sub"><?php echo $e($f->weekday((int) $dt->format('N'))); ?></span></th>
                                 <?php endforeach; ?>
+                                <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_MANAGER_ABSENCE'); ?></th>
                                 <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_COL_LATE'); ?></th>
                                 <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_COL_EARLY'); ?></th>
                                 <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_MANAGER_TOTAL'); ?></th>
@@ -160,6 +175,7 @@ $range = $this->from === $this->to ? $f->date($this->from) : $f->date($this->fro
                                 <?php foreach ($this->dates as $date) : ?>
                                     <?php echo LayoutHelper::render('biotime.managercell', ['day' => $row['days'][$date] ?? null, 'f' => $f]); ?>
                                 <?php endforeach; ?>
+                                <td class="bt-num"><?php echo $absence($row['absent']); ?></td>
                                 <td class="bt-num"><?php echo $min($row['late']); ?></td>
                                 <td class="bt-num"><?php echo $min($row['early']); ?></td>
                                 <td class="bt-num"><?php echo $row['late'] + $row['early'] > 0 ? '<strong class="bt-late">' . $e($f->duration($row['late'] + $row['early'])) . '</strong>' : '<span class="bt-check-none">—</span>'; ?></td>

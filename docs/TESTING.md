@@ -69,6 +69,13 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.39 – Manager Dashboard: Absence column, Days shown
+
+1. Manager Dashboard: the Absence column comes before Late In and counts each employee's absent
+   days in the period; "—" when none. Also in Export PDF (A4 and A3) and the printed report.
+2. Untick Friday and Saturday under Days shown: those dates disappear from the table, the totals
+   and the cards count only the other days; Export PDF keeps the same choice. Tick none: every day.
+
 ### 1.3.38 – Joomla manual audit
 
 1. Integration Settings: *Revoke unanswered leave requests* Yes, *Revoke after (days)* 1; leave a request unanswered for a day: its remark in

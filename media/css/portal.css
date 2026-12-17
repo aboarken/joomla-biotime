@@ -728,6 +728,31 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Manager Dashboard (1.3.39): days of absence in the totals */
+.com-biotime .bt-absent-days {
+  color: var(--bt-missing);
+  white-space: nowrap;
+}
+
+/* Days shown (1.3.39): the days of the week as small checkboxes in one line */
+.com-biotime .bt-weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  min-height: 2.5rem;
+}
+
+.com-biotime .bt-weekday {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  margin: 0;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 .com-biotime .bt-sched {
   display: block;
   white-space: nowrap;
