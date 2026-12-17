@@ -28,10 +28,11 @@ $min   = fn (?int $minutes): string => LayoutHelper::render('biotime.minutes', [
 $absence = fn (int $days): string => $days > 0 ? '<strong class="bt-absent-days">' . $e(Text::plural('COM_BIOTIME_N_DAYS', $days)) . '</strong>' : '<span class="bt-check-none">—</span>';
 
 
-// Export columns (1.3.39): one small chip per column (each date and the totals) under the export
-// buttons, sent with the Export PDF form; every one ticked at first.
-$chip = fn (string $value, string $label, string $sub = ''): string => '<label class="bt-col-chip"><input type="checkbox" form="bt-export-form" name="cols[]" value="' . $e($value) . '" checked>'
-    . '<span>' . $e($label) . ($sub !== '' ? ' <small>' . $e($sub) . '</small>' : '') . '</span></label>';
+// Export columns (1.3.39; 1.3.40 inside the header): a small checkbox beside each column's name,
+// sent with the Export PDF form; every one ticked at first. The whole name is its label.
+$pick = fn (string $value, string $label, string $sub = ''): string => '<label class="bt-col-pick"><input type="checkbox" form="bt-export-form" name="cols[]" value="' . $e($value) . '" checked'
+    . ' aria-label="' . $e(Text::sprintf('COM_BIOTIME_MANAGER_EXPORT_COLUMN', $label)) . '">'
+    . '<span class="bt-col-pick-text">' . $e($label) . ($sub !== '' ? '<span class="bt-sub">' . $e($sub) . '</span>' : '') . '</span></label>';
 
 // Department list: the manager's department, then those below it (indented).
 $deptSelect = '<select class="bt-input" id="bt-dept" name="dept"><option value="">' . $e(Text::_('COM_BIOTIME_MANAGER_ALL_DEPARTMENTS')) . '</option>';
@@ -151,12 +152,12 @@ $range = $this->from === $this->to ? $f->date($this->from) : $f->date($this->fro
                                 <?php foreach ($this->dates as $date) :
                                     $dt = new DateTimeImmutable($date);
                                     ?>
-                                    <th scope="col" class="bt-mgr-date"><?php echo $e($f->date($date)); ?><span class="bt-sub"><?php echo $e($f->weekday((int) $dt->format('N'))); ?></span></th>
+                                    <th scope="col" class="bt-mgr-date"><?php echo $pick($date, $f->date($date), $f->weekday((int) $dt->format('N'))); ?></th>
                                 <?php endforeach; ?>
-                                <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_MANAGER_ABSENCE'); ?></th>
-                                <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_COL_LATE'); ?></th>
-                                <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_COL_EARLY'); ?></th>
-                                <th scope="col" class="bt-num"><?php echo Text::_('COM_BIOTIME_MANAGER_TOTAL'); ?></th>
+                                <th scope="col" class="bt-num"><?php echo $pick('absence', Text::_('COM_BIOTIME_MANAGER_ABSENCE')); ?></th>
+                                <th scope="col" class="bt-num"><?php echo $pick('late', Text::_('COM_BIOTIME_COL_LATE')); ?></th>
+                                <th scope="col" class="bt-num"><?php echo $pick('early', Text::_('COM_BIOTIME_COL_EARLY')); ?></th>
+                                <th scope="col" class="bt-num"><?php echo $pick('total', Text::_('COM_BIOTIME_MANAGER_TOTAL')); ?></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -215,15 +216,6 @@ $range = $this->from === $this->to ? $f->date($this->from) : $f->date($this->fro
                             <?php endforeach; ?>
                         </form>
                     </div>
-                    <fieldset class="bt-col-chips">
-                        <legend class="bt-label"><?php echo Text::_('COM_BIOTIME_MANAGER_EXPORT_COLUMNS'); ?></legend>
-                        <?php foreach ($this->dates as $date) : ?>
-                            <?php echo $chip($date, $f->date($date), $f->weekday((int) (new DateTimeImmutable($date))->format('N'), true)); ?>
-                        <?php endforeach; ?>
-                        <?php foreach (['absence' => 'COM_BIOTIME_MANAGER_ABSENCE', 'late' => 'COM_BIOTIME_COL_LATE', 'early' => 'COM_BIOTIME_COL_EARLY', 'total' => 'COM_BIOTIME_MANAGER_TOTAL'] as $value => $key) : ?>
-                            <?php echo $chip($value, Text::_($key)); ?>
-                        <?php endforeach; ?>
-                    </fieldset>
                     <span class="bt-export-hint"><?php echo $e(Text::plural('COM_BIOTIME_MANAGER_EXPORT_HINT', $this->rowCount)); ?> <?php echo Text::_('COM_BIOTIME_MANAGER_EXPORT_COLUMNS_HINT'); ?></span>
                 </div>
             <?php endif; ?>

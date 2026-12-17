@@ -71,9 +71,10 @@ those releases.
 
 ### 1.3.40 – Manager Dashboard export bar
 
-1. The filter bar has no Days shown; the table headers have no checkboxes.
-2. Under the table: Select all, Unselect all, Export PDF (A4), Export PDF (A3) in one row, the same
-   size; under them the "Columns to export" chips. Untick some chips, Export PDF: only those columns.
+1. The filter bar has no Days shown.
+2. Each column's header has a small checkbox beside its name; unticking dims and strikes it through.
+3. Under the table: Select all, Unselect all, Export PDF (A4), Export PDF (A3) in one row, the same
+   size. Untick some columns, Export PDF: only the ticked columns.
 
 ### 1.3.39 – Manager Dashboard: Absence column, Days shown, columns to export
 

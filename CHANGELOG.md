@@ -7,7 +7,7 @@ Versions follow the component manifest (`biotime.xml`) and use [Semantic Version
 
 ### Changed
 - **Manager Dashboard: Days shown removed** from the filter bar; the table shows every day of the period again.
-- **Manager Dashboard: choosing the columns to export moved out of the table.** The checkboxes above each column are gone; the columns are now small chips under the export buttons ("Columns to export": each date with its weekday, then Absence, Late In, Early Out and Total), ticked by default. **Select all** and **Unselect all** come before **Export PDF (A4)** and **Export PDF (A3)**, all four the same size.
+- **Manager Dashboard: a nicer column checkbox for the export.** The checkbox that stood above each column is now a small checkbox beside the column's name, inside its header (each date, Absence, Late In, Early Out, Total); a column left out of the export is dimmed and struck through. **Select all** and **Unselect all** come before **Export PDF (A4)** and **Export PDF (A3)**, all four the same size.
 
 ## [1.3.39] - 2026-12-17
 
