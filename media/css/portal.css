@@ -1495,6 +1495,29 @@
   border-color: #166534;
 }
 
+/* Select all (teal) and Unselect all (slate), 1.3.41: white text, like the Export PDF buttons. */
+.com-biotime .bt-btn--select {
+  background: #0f766e;
+  border-color: #0f766e;
+}
+
+.com-biotime .bt-btn--select:hover,
+.com-biotime .bt-btn--select:focus-visible {
+  background: #115e59;
+  border-color: #115e59;
+}
+
+.com-biotime .bt-btn--unselect {
+  background: #475569;
+  border-color: #475569;
+}
+
+.com-biotime .bt-btn--unselect:hover,
+.com-biotime .bt-btn--unselect:focus-visible {
+  background: #334155;
+  border-color: #334155;
+}
+
 .com-biotime .bt-export-hint {
   font-size: 0.8125rem;
   color: var(--bt-text-muted);

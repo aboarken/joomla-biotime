@@ -69,6 +69,11 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.41 – Coloured Select all / Unselect all
+
+1. Manager Dashboard: Select all is teal, Unselect all slate grey, both with white text and the
+   same size as the Export PDF buttons; both still tick and untick every column.
+
 ### 1.3.40 – Manager Dashboard export bar
 
 1. The filter bar has no Days shown.
