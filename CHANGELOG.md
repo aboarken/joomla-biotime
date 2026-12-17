@@ -3,6 +3,12 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.40] - 2026-12-17
+
+### Changed
+- **Manager Dashboard: Days shown removed** from the filter bar; the table shows every day of the period again.
+- **Manager Dashboard: a nicer column checkbox for the export.** The checkbox that stood above each column is now a small checkbox beside the column's name, inside its header (each date, Absence, Late In, Early Out, Total); a column left out of the export is dimmed and struck through. **Select all** and **Unselect all** come before **Export PDF (A4)** and **Export PDF (A3)**, all four the same size.
+
 ## [1.3.39] - 2026-12-17
 
 ### Added
