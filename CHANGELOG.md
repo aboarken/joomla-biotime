@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.42] - 2026-12-17
+
+### Changed
+- **Manager Dashboard:** the buttons read **Select All** and **Unselect All**.
+
 ## [1.3.41] - 2026-12-17
 
 ### Changed
