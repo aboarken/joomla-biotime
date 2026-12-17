@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.41] - 2026-12-17
+
+### Changed
+- **Manager Dashboard: Select all and Unselect all in colour**: Select all is teal and Unselect all slate grey, with white text, next to the blue Export PDF (A4) and green Export PDF (A3).
+
 ## [1.3.40] - 2026-12-17
 
 ### Changed

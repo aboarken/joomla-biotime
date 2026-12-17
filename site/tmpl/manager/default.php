@@ -195,8 +195,8 @@ $range = $this->from === $this->to ? $f->date($this->from) : $f->date($this->fro
                 <div class="bt-export">
                     <div class="bt-export-bar">
                         <span class="bt-export-cols" data-bt-cols-bar hidden>
-                            <button type="button" class="bt-btn bt-btn--ghost" data-bt-cols="all"><?php echo Text::_('COM_BIOTIME_MANAGER_SELECT_ALL'); ?></button>
-                            <button type="button" class="bt-btn bt-btn--ghost" data-bt-cols="none"><?php echo Text::_('COM_BIOTIME_MANAGER_UNSELECT_ALL'); ?></button>
+                            <button type="button" class="bt-btn bt-btn--select" data-bt-cols="all"><?php echo Text::_('COM_BIOTIME_MANAGER_SELECT_ALL'); ?></button>
+                            <button type="button" class="bt-btn bt-btn--unselect" data-bt-cols="none"><?php echo Text::_('COM_BIOTIME_MANAGER_UNSELECT_ALL'); ?></button>
                         </span>
                         <form class="bt-export-form" id="bt-export-form" method="get" action="<?php echo Route::_('index.php?option=com_biotime&view=manager'); ?>">
                             <input type="hidden" name="option" value="com_biotime">
