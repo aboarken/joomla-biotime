@@ -14,7 +14,6 @@ use BiotimePortal\Component\Biotime\Administrator\Attendance\ChartData;
 use BiotimePortal\Component\Biotime\Administrator\Attendance\Day;
 use BiotimePortal\Component\Biotime\Administrator\Attendance\DayFilter;
 use BiotimePortal\Component\Biotime\Administrator\Attendance\Summary;
-use BiotimePortal\Component\Biotime\Administrator\Attendance\WeekdaySelection;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbException;
 use BiotimePortal\Component\Biotime\Administrator\Support\SourceException;
 use BiotimePortal\Component\Biotime\Site\Model\ManagerModel;
@@ -64,7 +63,7 @@ class HtmlView extends BaseHtmlView
     /**
      * One row per employee shown (with the status filter: those with at least one matching day):
      * their days by date, and their Late In and Early Out over the period (minutes). 1.3.39: their
-     * days of absence; all on the days of the week shown.
+     * days of absence.
      *
      * @var list<array{employee: array{emp_code: string, name: string, department: ?string}, days: array<string, Day>, late: int, early: int, absent: int}>
      */
@@ -75,11 +74,8 @@ class HtmlView extends BaseHtmlView
 
     public int $afternoonPunches = 0;
 
-    /** @var list<string> the period's dates up to today on the days shown, the table's columns */
+    /** @var list<string> the period's dates up to today, the table's columns */
     public array $dates = [];
-
-    /** @var list<int> the days of the week shown (1.3.39, WeekdaySelection; ISO 1 = Monday) */
-    public array $weekdays = WeekdaySelection::ALL;
 
     /** @var list<string> the totals the report shows (1.3.39, ExportColumns: those ticked) */
     public array $totals = ExportColumns::TOTALS;
@@ -143,8 +139,7 @@ class HtmlView extends BaseHtmlView
         // The report: on a page (print) or as a PDF file made on the server (pdf, 1.2.0).
         $this->report = \in_array($this->getLayout(), ['print', 'pdf'], true);
 
-        $this->status   = DayFilter::valid($input->getCmd('status', ''));
-        $this->weekdays = WeekdaySelection::parse($input->get('days', null, 'raw'));
+        $this->status = DayFilter::valid($input->getCmd('status', ''));
         $this->today  = $model->attendance()->today();
         [$this->from, $this->to] = $model->managerRange();
         $this->year  = (int) substr($this->to, 0, 4);
@@ -182,10 +177,7 @@ class HtmlView extends BaseHtmlView
                 $all          = [];
 
                 for ($d = new \DateTimeImmutable($this->from); $d->format('Y-m-d') <= min($this->to, $this->today); $d = $d->modify('+1 day')) {
-                    // Only the days of the week shown (1.3.39); their totals and cards count only them.
-                    if (\in_array((int) $d->format('N'), $this->weekdays, true)) {
-                        $this->dates[] = $d->format('Y-m-d');
-                    }
+                    $this->dates[] = $d->format('Y-m-d');
                 }
 
                 // The report: only the columns ticked in the table's header (1.3.39); its totals and
@@ -358,7 +350,6 @@ class HtmlView extends BaseHtmlView
             'from'   => $this->from,
             'to'     => $this->to,
             'status' => $this->status,
-            'days'   => WeekdaySelection::query($this->weekdays),
         ], static fn (string $v): bool => $v !== '');
     }
 
@@ -372,7 +363,6 @@ class HtmlView extends BaseHtmlView
             'from'   => $this->from,
             'to'     => $this->to,
             'status' => $this->status,
-            'days'   => WeekdaySelection::query($this->weekdays),
         ], $changes), static fn ($v): bool => $v !== '' && $v !== null);
 
         return $this->url('view=manager' . ($query !== [] ? '&' . http_build_query($query) : ''));
