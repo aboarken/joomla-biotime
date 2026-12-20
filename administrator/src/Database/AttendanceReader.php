@@ -290,6 +290,10 @@ final class AttendanceReader
         foreach ($this->calculated($employee, $from, $to) as $date => $c) {
             if (!isset($days[$date])) {
                 $days[$date] = $c;
+            } elseif (($days[$date]['overtime'] ?? 0) === 0 && ($c['overtime'] ?? 0) > 0) {
+                // 1.3.45: a day in att_payloadbase without overtime there takes the overtime pay
+                // codes (Normal OT) ZKBioTime keeps in att_payloadpaycode; before, they were lost.
+                $days[$date]['overtime'] = $c['overtime'];
             }
         }
 
@@ -360,6 +364,10 @@ final class AttendanceReader
         foreach ($this->fromBulk('paycode', $employee['id'], $from, $to) ?? $this->optional(self::sql('paycode', '= :emp'), $range) as $r) {
             $date    = (string) $r['d'];
             $minutes = max(0, (int) round((float) $r['minutes']));
+            // 1.3.45: a row with its time only in duration (seconds), minutes left empty.
+            if ($minutes === 0 && (int) ($r['duration'] ?? 0) > 0 && ($r['minutes'] ?? null) === null) {
+                $minutes = (int) round(((int) $r['duration']) / 60);
+            }
             $day($days, $date);
             $d = &$days[$date];
 
@@ -371,7 +379,10 @@ final class AttendanceReader
                 $matches(self::PAY_CODES['weekend'], $r['symbol'], $r['name']) => $d['off'] = true,
                 $matches(self::PAY_CODES['regular'], $r['symbol'], $r['name']) => null,
                 // Overtime ("Normal OT", 1.3.17; only the codes of the settings, 1.3.18), not leave.
-                self::isOvertimeCode($r['symbol'], $r['name'], $this->overtimeCodes) => $d['overtime'] = ($d['overtime'] ?? 0) + $minutes,
+                // 1.3.45: also any pay code of ZKBioTime's overtime kind (att_paycode.code_type 2),
+                // whatever its name, e.g. a renamed "Normal OT" whose row keeps another alias.
+                self::isOvertimeCode($r['symbol'], $r['name'], $this->overtimeCodes)
+                    || $this->isOvertimeType($r['pay_code_id'] ?? null)          => $d['overtime'] = ($d['overtime'] ?? 0) + $minutes,
                 // Any other pay code with time is a leave type defined in ZKBioTime, whatever its
                 // name or language (1.3.7 audit: only names containing the English word "leave" were
                 // recognised, so e.g. "إجازة سنوية" showed as Absent). Used only on days without punches.
@@ -591,6 +602,27 @@ final class AttendanceReader
             'end'    => $end,
             'cutoff' => $cutoff,
         ];
+    }
+
+    /** att_paycode.code_type of overtime pay codes (ZKBioTime 9.5). */
+    public const OVERTIME_CODE_TYPE = 2;
+
+    /** @var array<int, true>|null ids of the overtime pay codes, read once */
+    private ?array $overtimeTypes = null;
+
+    /** Whether a pay code id is one of ZKBioTime's overtime kind (1.3.45); att_paycode unreadable: no. */
+    private function isOvertimeType(mixed $id): bool
+    {
+        if ($id === null || $id === '') {
+            return false;
+        }
+
+        $this->overtimeTypes ??= array_fill_keys(array_map(
+            static fn (array $r): int => (int) $r['id'],
+            $this->optional('SELECT id FROM att_paycode WHERE code_type = :type', [':type' => self::OVERTIME_CODE_TYPE])
+        ), true);
+
+        return isset($this->overtimeTypes[(int) $id]);
     }
 
     /**
@@ -903,7 +935,7 @@ final class AttendanceReader
                LEFT JOIN att_timeinterval t ON t.id = c.time_table_id
               WHERE c.emp_id {$who} AND c.att_date >= CAST(:from AS date) AND c.att_date <= CAST(:to AS date)
               ORDER BY c.att_date, c.check_in",
-            'paycode' => "SELECT emp_id AS k, to_char(att_date, 'YYYY-MM-DD') AS d, pay_code_alias AS name, pay_code_symbol AS symbol, minutes
+            'paycode' => "SELECT emp_id AS k, to_char(att_date, 'YYYY-MM-DD') AS d, pay_code_alias AS name, pay_code_symbol AS symbol, minutes, duration, pay_code_id
                FROM att_payloadpaycode
               WHERE emp_id {$who} AND att_date >= CAST(:from AS date) AND att_date <= CAST(:to AS date)",
             'attcode' => "SELECT emp_id AS k, to_char(att_date, 'YYYY-MM-DD') AS d, SUM(minutes) AS minutes

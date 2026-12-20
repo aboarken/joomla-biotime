@@ -211,6 +211,62 @@ final class AttendanceReaderTest extends TestCase
         self::assertSame(90, $period->summary()->overtimeMinutes);
     }
 
+    public function testNormalOtCountsOnDaysOfTheBaseTableAndByOvertimeKind(): void
+    {
+        $answers = $this->answers();
+        // 2026-11-02: no overtime in att_payloadbase, Normal OT in the pay codes (1.3.45: was lost).
+        $answers['FROM att_payloadbase'][0]['total_ot'] = null;
+        $answers['FROM att_payloadpaycode'] = [
+            ['d' => '2026-11-02', 'name' => 'Normal OT', 'symbol' => 'NOT', 'minutes' => '45.0', 'duration' => 2700, 'pay_code_id' => 9],
+            // A renamed overtime code: of the overtime kind in att_paycode (code_type 2).
+            ['d' => '2026-11-09', 'name' => 'Extra Hours', 'symbol' => 'XH', 'minutes' => '20.0', 'duration' => 1200, 'pay_code_id' => 12],
+            // Not overtime: a leave type.
+            ['d' => '2026-11-12', 'name' => 'Annual Leave', 'symbol' => 'AL', 'minutes' => '480.0', 'duration' => 28800, 'pay_code_id' => 3],
+        ];
+        $answers['FROM att_paycode'] = [['id' => 12], ['id' => 9]];
+
+        $r    = $this->reader(new CatalogueQuery('pgsql', $answers));
+        $days = array_column($r->days($r->employee('E1'), new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-30')), null, 'date');
+
+        self::assertSame(45, $days['2026-11-02']['overtime'], 'Normal OT on a day of att_payloadbase');
+        self::assertSame(443, $days['2026-11-02']['worked'], 'the rest still from att_payloadbase');
+        self::assertSame(20, $days['2026-11-09']['overtime'], 'overtime kind, whatever the name');
+        self::assertArrayNotHasKey('overtime', $days['2026-11-12']);
+        self::assertSame('Annual Leave', $days['2026-11-12']['leave_name']);
+    }
+
+    public function testASaturdayOfTheEmployeesOwnScheduleIsAWorkingDay(): void
+    {
+        $answers = $this->answers();
+        // Saturday 21 November: a timetable for this employee (e.g. Saturday staff); Saturday 14th: none.
+        $answers['FROM att_tempschedule'][] = ['d' => '2026-11-21', 's' => '08:00:00', 'e' => '12:00:00', 'alias' => 'Saturday', 'in_above_margin' => 60];
+
+        $service = new AttendanceService(
+            fn () => $this->reader(new CatalogueQuery('pgsql', $answers)),
+            Fakes::cache($this->cache),
+            new ArrayLogger(),
+            new \DateTimeZone('Asia/Riyadh'),
+            static fn () => new \DateTimeImmutable('2026-11-25 12:00:00', new \DateTimeZone('UTC')),
+            [5, 6]
+        );
+        $period = $service->month(Identity::matched(5, '11', 'E1'), 2026, 11);
+
+        self::assertSame([false, 'absent'], [$period->day('2026-11-21')->weekend, $period->day('2026-11-21')->status], 'a working Saturday without punches');
+        self::assertSame([true, 'weekend'], [$period->day('2026-11-14')->weekend, $period->day('2026-11-14')->status]);
+        self::assertSame(['2026-11-21'], $service->workingWeekendDates(Identity::matched(5, '11', 'E1'), new \DateTimeImmutable('2026-11-13'), new \DateTimeImmutable('2026-11-22')));
+    }
+
+    public function testBaseOvertimeIsNotCountedTwice(): void
+    {
+        $answers = $this->answers();
+        $answers['FROM att_payloadpaycode'] = [['d' => '2026-11-02', 'name' => 'Normal OT', 'symbol' => 'NOT', 'minutes' => '30.0', 'duration' => 1800, 'pay_code_id' => 9]];
+
+        $r    = $this->reader(new CatalogueQuery('pgsql', $answers));
+        $days = array_column($r->days($r->employee('E1'), new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-30')), null, 'date');
+
+        self::assertSame(30, $days['2026-11-02']['overtime']);
+    }
+
     public function testEveryDeviceTheEmployeeUsesIsListed(): void
     {
         $q = new CatalogueQuery('pgsql', [

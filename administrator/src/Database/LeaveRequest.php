@@ -49,11 +49,13 @@ final class LeaveRequest
     }
 
     /**
-     * @param list<int> $weekend ISO weekdays that are not working days (Settings::weekendDays())
+     * @param list<int>    $weekend ISO weekdays that are not working days (Settings::weekendDays())
+     * @param list<string> $working dates (Y-m-d) of those weekdays that are working days of this
+     *                              employee's own shift (1.3.45, e.g. staff who work on Saturdays)
      *
      * @throws LeaveActionException BAD_TYPE, REQUIRED, BAD_DATES or NO_WORKING_DAY
      */
-    public static function from(int $payCodeId, string $fromDate, string $toDate, string $fromTime, string $toTime, string $reason, \DateTimeZone $zone, array $weekend, string $today): self
+    public static function from(int $payCodeId, string $fromDate, string $toDate, string $fromTime, string $toTime, string $reason, \DateTimeZone $zone, array $weekend, string $today, array $working = []): self
     {
         if ($payCodeId <= 0) {
             throw new LeaveActionException(LeaveActionException::BAD_TYPE);
@@ -92,7 +94,7 @@ final class LeaveRequest
                 throw new LeaveActionException(LeaveActionException::BAD_DATES);
             }
 
-            if (\in_array((int) $start->format('N'), $weekend, true)) {
+            if (self::isWeekend($start, $weekend, $working)) {
                 throw new LeaveActionException(LeaveActionException::NO_WORKING_DAY);
             }
 
@@ -106,14 +108,14 @@ final class LeaveRequest
         // Calendar days, weekend days included, as ZKBioTime counts them (1.3.21: its own requests
         // on the server tested, e.g. 12 July – 1 August = 21). Only weekend days: refused.
         $days    = 0;
-        $working = false;
+        $workday = false;
 
         for ($d = $start; $d <= $end; $d = $d->modify('+1 day')) {
             $days++;
-            $working = $working || !\in_array((int) $d->format('N'), $weekend, true);
+            $workday = $workday || !self::isWeekend($d, $weekend, $working);
         }
 
-        if (!$working) {
+        if (!$workday) {
             throw new LeaveActionException(LeaveActionException::NO_WORKING_DAY);
         }
 
@@ -123,5 +125,11 @@ final class LeaveRequest
     private static function time(string $value): bool
     {
         return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $value) === 1;
+    }
+
+    /** A weekend day for this employee: a weekend weekday that is not one of their shift's working dates. */
+    private static function isWeekend(\DateTimeImmutable $d, array $weekend, array $working): bool
+    {
+        return \in_array((int) $d->format('N'), $weekend, true) && !\in_array($d->format('Y-m-d'), $working, true);
     }
 }

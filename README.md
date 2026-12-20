@@ -66,7 +66,7 @@ as an option is chosen. The component styles everything itself
 | Holiday | a holiday of ZKBioTime (for everyone, the department or the attendance group), without punches |
 | Leave | leave as ZKBioTime calculated it (e.g. *Annual Leave*, shown by its name), without punches |
 | Rest Day | a day off in the employee's schedule, without punches |
-| Weekend | a weekend day without punches (Friday and Saturday by default, *Integration Settings → System → Weekend days*). A weekend day **with** a check-in or check-out loses the weekend tag and is shown like any other day. |
+| Weekend | a weekend day without punches (Friday and Saturday by default, *Integration Settings → System → Weekend days*). A weekend day **with** a check-in or check-out loses the weekend tag and is shown like any other day. A weekend day with a timetable in the employee's own ZKBioTime schedule (e.g. staff who work on Saturdays) is a working day for that employee (1.3.45). |
 
 **Check-in** is the first punch **before the cut-off** and **check-out** the last punch **from the
 cut-off on**: the end of the check-in window of the day's timetable, or 12:00 on a day without
@@ -163,7 +163,7 @@ the Joomla server that each employee only ever sees their own records.
 | | Cache time (minutes) | 0–60, default 5; see *Cache*. |
 | | Date format, Time format | How the portal shows dates and times. |
 | | ZKBioTime server time zone | Default: Joomla's server time zone. |
-| | Weekend days | Default Friday and Saturday. A weekend day without punches is *Weekend*, not *Absent*; with a punch it is shown like any other day. |
+| | Weekend days | Default Friday and Saturday. A weekend day without punches is *Weekend*, not *Absent*; with a punch it is shown like any other day. For an employee whose own ZKBioTime schedule has a timetable on that day it is a working day (1.3.45). |
 
 Settings are stored in the component's own table `#__biotime_settings`, not in Joomla's
 component options, because Joomla's Options page replaces every option on save and the database
