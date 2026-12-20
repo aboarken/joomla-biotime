@@ -69,6 +69,14 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.45 – Normal OT and working Saturdays
+
+1. An employee with Normal OT in ZKBioTime (Attendance → Calculate): My Attendance and the
+   Manager Dashboard's Overtime card show it on that day.
+2. An employee whose shift has a timetable on Saturday: a past Saturday without punches is Absent,
+   with punches Present (not Weekend). An employee without Saturday in the shift: Weekend.
+3. Request Leave for that Saturday as the Saturday employee: accepted; as another employee: refused.
+
 ### 1.3.44 – 600 employees for every period
 
 1. Manager Dashboard, All Departments, From–To 31 days: every employee (up to 600) is listed, no

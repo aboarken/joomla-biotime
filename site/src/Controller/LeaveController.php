@@ -10,11 +10,14 @@ namespace BiotimePortal\Component\Biotime\Site\Controller;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use BiotimePortal\Component\Biotime\Administrator\Attendance\AttendanceService;
+use BiotimePortal\Component\Biotime\Administrator\Attendance\DateRange;
 use BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachment;
 use BiotimePortal\Component\Biotime\Administrator\Audit\AuditLogInterface;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbException;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveActionException;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveRequest;
+use BiotimePortal\Component\Biotime\Administrator\Identity\Identity;
 use BiotimePortal\Component\Biotime\Administrator\Support\SourceException;
 use BiotimePortal\Component\Biotime\Site\Model\LeavesModel;
 use Joomla\CMS\Access\Exception\NotAllowed;
@@ -120,7 +123,9 @@ final class LeaveController extends BaseController
                 $typed['reason'],
                 $service->serverZone(),
                 $service->weekendDays(),
-                $service->today()
+                $service->today(),
+                // Weekend weekdays the employee's own shift works (1.3.45, e.g. Saturday staff).
+                self::workingWeekendDates($service, $identity, $typed['from'], $span === 'time' ? $typed['from'] : $typed['to'])
             );
         } catch (LeaveActionException $e) {
             // Nothing was sent to ZKBioTime: not counted, not recorded.
@@ -403,5 +408,25 @@ final class LeaveController extends BaseController
         }
 
         return Route::_('index.php?option=com_biotime&view=' . $view, false);
+    }
+
+    /**
+     * The requested dates that are weekend weekdays but working days of the employee's shift.
+     *
+     * @return list<string>
+     */
+    private static function workingWeekendDates(AttendanceService $service, Identity $identity, string $from, string $to): array
+    {
+        // As LeaveRequest reads them (dd-mm-yyyy or yyyy-mm-dd).
+        $start = DateRange::parse($from);
+        $end   = DateRange::parse($to);
+
+        if ($start === null || $end === null) {
+            return [];
+        }
+
+        $zone = $service->serverZone();
+
+        return $service->workingWeekendDates($identity, new \DateTimeImmutable($start, $zone), new \DateTimeImmutable($end, $zone));
     }
 }

@@ -64,7 +64,7 @@ final class AttendanceService
      * code is recognised, whatever its name. 7 (1.3.18): overtime only from the overtime pay codes
      * of the settings (1.3.17 also counted codes holding the worked time).
      */
-    public const CACHE_VERSION = 7;
+    public const CACHE_VERSION = 8;
 
     /** The first year the portal offers (year lists, month navigation). */
     public const FIRST_YEAR = 2025;
@@ -191,6 +191,44 @@ final class AttendanceService
     public function weekendDays(): array
     {
         return $this->weekendDays;
+    }
+
+    /**
+     * A day the employee's own schedule makes a working day (1.3.45): ZKBioTime calculated or
+     * planned a timetable for it, and it is not a day off there.
+     *
+     * @param array<string, mixed>|null $row the day as read (AttendanceReader::days())
+     */
+    public static function scheduledWork(?array $row): bool
+    {
+        return $row !== null && isset($row['sched_start']) && empty($row['off']);
+    }
+
+    /**
+     * The dates from $from to $to that are weekend weekdays but working days of this employee's own
+     * shift (1.3.45, Request Leave). At most 62 days are looked at; unreadable: none.
+     *
+     * @return list<string>
+     */
+    public function workingWeekendDates(Identity $identity, \DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        if ($to < $from || $from->diff($to)->days > 62) {
+            return [];
+        }
+
+        $dates = [];
+
+        try {
+            foreach ($this->range($identity, $from, $to)->days as $day) {
+                if (!$day->weekend && \in_array((int) (new \DateTimeImmutable($day->date))->format('N'), $this->weekendDays, true)) {
+                    $dates[] = $day->date;
+                }
+            }
+        } catch (\Throwable) {
+            return [];
+        }
+
+        return $dates;
     }
 
     public function month(Identity $identity, int $year, int $month): Period
@@ -389,7 +427,9 @@ final class AttendanceService
             // timetable (the end of its check-in window), else 12:00.
             [$checkIn, $checkOut] = self::checkTimes($p, $row['cutoff'] ?? self::CHECK_OUT_FROM);
 
-            $weekend = \in_array((int) $d->format('N'), $this->weekendDays, true);
+            // A weekend weekday is a working day for an employee whose own shift has a timetable
+            // on it (1.3.45: e.g. staff who work on Saturdays were absent-free "Weekend" there).
+            $weekend = \in_array((int) $d->format('N'), $this->weekendDays, true) && !self::scheduledWork($row);
             $status  = null;
             $derived = true;
             $punched = $p !== [] || $checkIn !== null || $checkOut !== null;

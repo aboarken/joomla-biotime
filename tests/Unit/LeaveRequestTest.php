@@ -45,6 +45,16 @@ final class LeaveRequestTest extends TestCase
         self::assertSame(1.0, self::from('14-12-2026', null, '07:00', '15:00')->days);
     }
 
+    public function testAWeekendDayOfTheEmployeesShiftCanBeRequested(): void
+    {
+        $zone = new \DateTimeZone('Asia/Riyadh');
+        // Saturday 12 December 2026 is a working day of this employee's shift (1.3.45).
+        $leave = LeaveRequest::from(30, '12-12-2026', '12-12-2026', '', '', 'Visit', $zone, [5, 6], '2026-12-08', ['2026-12-12']);
+        self::assertSame(1.0, $leave->days);
+        $part = LeaveRequest::from(30, '12-12-2026', '12-12-2026', '09:00', '11:00', 'Visit', $zone, [5, 6], '2026-12-08', ['2026-12-12']);
+        self::assertTrue($part->partDay);
+    }
+
     public function testTheReasonIsPlainTextAndShortened(): void
     {
         self::assertSame('Family visit', self::from('14-12-2026', reason: "  Family\x07<b>visit</b> ")->reason, 'no tags, control characters are spaces');

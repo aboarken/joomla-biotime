@@ -3,6 +3,12 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.45] - 2026-12-20
+
+### Fixed
+- **Overtime (Normal OT) is counted again.** On days ZKBioTime keeps in `att_payloadbase`, overtime came only from that table's overtime link, and the **Normal OT** pay code it writes separately in `att_payloadpaycode` was ignored. It now counts when the base table has none (never twice). A pay code of ZKBioTime's overtime kind (`att_paycode.code_type` 2) also counts, whatever its name; a pay code row with its time only in seconds (`duration`) is read too. Cached months are recalculated.
+- **Saturday (or any weekend day) is a working day for staff whose own shift works it.** The portal's weekend (Friday and Saturday by default) applied to everyone, so Saturday staff showed "Weekend" instead of present or absent. A weekend day with a timetable in the employee's own ZKBioTime schedule (calculated, shift or temporary schedule) is now a working day for that employee; the weekend setting still applies to everyone else. **Request Leave** accepts such a day too.
+
 ## [1.3.44] - 2026-12-20
 
 ### Changed
