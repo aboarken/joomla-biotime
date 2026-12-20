@@ -69,6 +69,13 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.46 – Overtime from the punches
+
+1. An employee who punched in before the shift's start or out after its end: the Overtime card
+   (My Attendance, Manager Dashboard) and the day's details show that time.
+2. An employee with punches on a weekend day or holiday without a shift: first to last punch.
+3. A day with one punch only: no overtime.
+
 ### 1.3.45 – Normal OT and working Saturdays
 
 1. An employee with Normal OT in ZKBioTime (Attendance → Calculate): My Attendance and the
