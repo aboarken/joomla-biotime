@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.43] - 2026-12-20
+
+### Changed
+- **Manager Dashboard shows every employee when it opens.** Opening the page (today) no longer stops at 300 employees with "… employees match. For this period at most 300 can be shown at a time": a short period now shows every employee the manager may see (up to 2000, as many as the employee list holds), 50 per page. The limit still keeps long periods quick: employees × days stays within 300 × 31 (a week: up to 1328 employees; 31 days: 300; a whole year: 25).
+
 ## [1.3.42] - 2026-12-17
 
 ### Changed
