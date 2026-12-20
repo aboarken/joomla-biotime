@@ -3,6 +3,12 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.44] - 2026-12-20
+
+### Changed
+- **Manager Dashboard: up to 600 employees for every period**, from one day to a whole year (1.3.43: 2000 for a few days, 300 for 31 days, 25 for a year). With more than 600, the page still asks to choose a department or an employee.
+- **More memory and time for large reads.** The page (and its PDF) raise PHP's memory and time limits for the employees × days they read, never lowering them. A PDF of a long period for many employees is heavy (a month for 600: about 512 MB; a whole year for 600: several GB) and may still pass the server's own limits; choose a department or a shorter period then.
+
 ## [1.3.43] - 2026-12-20
 
 ### Changed

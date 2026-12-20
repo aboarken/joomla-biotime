@@ -69,6 +69,12 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.44 – 600 employees for every period
+
+1. Manager Dashboard, All Departments, From–To 31 days: every employee (up to 600) is listed, no
+   "at most 300" message; Export PDF (A4, A3) works.
+2. A longer period (e.g. 3 months): the page opens; note how long the PDF takes.
+
 ### 1.3.43 – Every employee on the Manager Dashboard
 
 1. Open the Manager Dashboard (today) as a manager who sees more than 300 employees: every
