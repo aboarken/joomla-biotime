@@ -69,6 +69,13 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.43 – Every employee on the Manager Dashboard
+
+1. Open the Manager Dashboard (today) as a manager who sees more than 300 employees: every
+   employee is listed (50 per page) and the cards count them all; no "at most 300" message.
+2. Export PDF for today: every employee is in it.
+3. Choose 31 days: with more than 300 employees the message asks to narrow the list, as before.
+
 ### 1.3.42 – Select All / Unselect All
 
 1. Manager Dashboard: the buttons read "Select All" and "Unselect All".

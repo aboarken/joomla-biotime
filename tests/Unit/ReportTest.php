@@ -170,12 +170,15 @@ final class ReportTest extends TestCase
      */
     public function testALongPeriodReadsFewerEmployeesAtOnce(): void
     {
-        self::assertSame(300, TeamLimit::employees('2026-11-23', '2026-11-23'), 'one day');
+        // 1.3.43: a short period shows every employee (up to TeamReader's 2000), not only 300.
+        self::assertSame(2000, TeamLimit::employees('2026-11-23', '2026-11-23'), 'one day (the page\'s default): everyone');
+        self::assertSame(2000, TeamLimit::employees('2026-11-23', '2026-11-26'), 'four days');
+        self::assertSame(1328, TeamLimit::employees('2026-11-23', '2026-11-29'), 'a week');
         self::assertSame(300, TeamLimit::employees('2026-10-01', '2026-10-31'), '31 days, as before');
         self::assertSame(290, TeamLimit::employees('2026-10-01', '2026-11-01'), '32 days');
         self::assertSame(103, TeamLimit::employees('2026-09-01', '2026-11-29'), '90 days');
         self::assertSame(25, TeamLimit::employees('2026-08-01', '2027-07-31'), 'a school year');
-        self::assertSame(300, TeamLimit::employees('2026-11-23', '2026-11-01'), 'To before From counts one day');
+        self::assertSame(2000, TeamLimit::employees('2026-11-23', '2026-11-01'), 'To before From counts one day');
 
         // Every chunk of a year's report has at most 31 dates on A3 and 12 on A4.
         $year = array_map(static fn (int $i): string => (new \DateTimeImmutable('2026-08-01'))->modify('+' . $i . ' days')->format('Y-m-d'), range(0, 364));
