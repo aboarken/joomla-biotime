@@ -208,7 +208,8 @@ final class AttendanceReaderTest extends TestCase
         self::assertSame(443, $days['2026-11-02']['worked']);
         self::assertArrayNotHasKey('leave_name', $days['2026-11-06'], 'overtime is not leave');
         self::assertSame(30, $period->day('2026-11-02')->overtime);
-        self::assertSame(90, $period->summary()->overtimeMinutes);
+        // 1.3.46: plus the time worked after the shift on the 9th (16:00, shift to 15:30) and 19th (15:35).
+        self::assertSame(90 + 30 + 5, $period->summary()->overtimeMinutes);
     }
 
     public function testNormalOtCountsOnDaysOfTheBaseTableAndByOvertimeKind(): void
@@ -336,7 +337,7 @@ final class AttendanceReaderTest extends TestCase
         $s = $period->summary();
         self::assertSame([27, 35, 62, 2, 2, 3], [$s->lateMinutes, $s->earlyMinutes, $s->lateEarlyMinutes(), $s->lateDays, $s->earlyDays, $s->holidayDays]);
         self::assertSame(443 + 235 + 220, $s->workedMinutes);
-        self::assertSame(30, $s->overtimeMinutes);
+        self::assertSame(30 + 30 + 5, $s->overtimeMinutes, 'ZKBioTime\'s 30, and after the shift on the 9th and 19th');
         self::assertSame(['department' => 'Information Technology', 'position' => 'Developer', 'hire_date' => '2024-09-01', 'name' => 'Alice A'], $this->service(new CatalogueQuery('pgsql', $this->answers()))->profile($alice));
     }
 

@@ -472,7 +472,7 @@ final class AttendanceService
                 isset($row['late']) ? (int) $row['late'] : null,
                 isset($row['early']) ? (int) $row['early'] : null,
                 isset($row['worked']) ? (int) $row['worked'] : null,
-                isset($row['overtime']) ? (int) $row['overtime'] : null,
+                self::overtime($row, $p),
                 $status,
                 $raw,
                 $weekend,
@@ -700,6 +700,59 @@ final class AttendanceService
         }
 
         return [$in, $out];
+    }
+
+    /**
+     * A day's overtime in minutes (1.3.46): everything worked outside the scheduled hours, from the
+     * punches, or ZKBioTime's own overtime when that is more (never both added).
+     *  - a day with a shift (holidays and weekend days included): from the first punch to the
+     *    shift's start, and from its end to the last punch;
+     *  - a day without a shift (weekend day, holiday or day off): from the first to the last punch.
+     * One punch alone gives no time.
+     *
+     * @param array<string, mixed>|null $row     the day as read (AttendanceReader::days())
+     * @param list<Punch>               $punches the day's punches, in time order
+     */
+    public static function overtime(?array $row, array $punches): ?int
+    {
+        $zk    = isset($row['overtime']) ? (int) $row['overtime'] : null;
+        $times = array_values(array_filter(array_map(static fn (Punch $p): ?int => self::secondsOfDay($p->time), $punches), static fn (?int $s): bool => $s !== null));
+
+        if (\count($times) < 2) {
+            return $zk;
+        }
+
+        $first = min($times);
+        $last  = max($times);
+        $start = self::secondsOfDay($row['sched_start'] ?? null);
+        $end   = self::secondsOfDay($row['sched_end'] ?? null);
+        // No shift that day (weekend, holiday or day off without one): all of it. With a shift, even
+        // on a holiday or a weekend day: only the time outside it.
+        $free  = !empty($row['off']) || $start === null || $end === null;
+
+        if ($free) {
+            $seconds = $last - $first;
+        } else {
+            $seconds = max(0, min($start, $last) - $first);
+
+            // A shift that ends after midnight: only the time before its start is counted.
+            if ($end > $start) {
+                $seconds += max(0, $last - max($end, $first));
+            }
+        }
+
+        $minutes = intdiv($seconds, 60);
+
+        return $zk === null && $minutes === 0 ? null : max($zk ?? 0, $minutes);
+    }
+
+    private static function secondsOfDay(mixed $time): ?int
+    {
+        if (!\is_string($time) || !preg_match('/^(\d{2}):(\d{2})(?::(\d{2}))?$/', $time, $m)) {
+            return null;
+        }
+
+        return (int) $m[1] * 3600 + (int) $m[2] * 60 + (int) ($m[3] ?? 0);
     }
 
     /** "YYYY-MM-DD HH:MM[:SS]" (or with T), kept as the server recorded it: never shifted. */

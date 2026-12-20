@@ -3,6 +3,15 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.46] - 2026-12-20
+
+### Changed
+- **Overtime is everything worked outside the shift**, worked out from the punches (1.3.45 showed only the overtime ZKBioTime calculated, and the server tested had calculated none since June 2026):
+  - a day with a shift (holidays and weekend days included): from the first punch to the shift's start, and from its end to the last punch;
+  - a day without a shift (a weekend day, holiday or day off): from the first to the last punch;
+  - ZKBioTime's own overtime (Normal OT, Holiday OT) when it is more; the two are never added. One punch alone gives no overtime.
+  It shows on the Overtime cards (My Dashboard, My Attendance, Manager Dashboard) and on the day's details.
+
 ## [1.3.45] - 2026-12-20
 
 ### Fixed
