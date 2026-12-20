@@ -10,6 +10,7 @@ namespace BiotimePortal\Component\Biotime\Site\View\Manager;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use BiotimePortal\Component\Biotime\Administrator\Support\ResourceLimit;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Uri\Uri;
 
@@ -65,12 +66,12 @@ final class RawView extends HtmlView
         $app   = Factory::getApplication();
         $title = (string) $this->getDocument()->getTitle();
 
-        if (\function_exists('set_time_limit')) {
-            @set_time_limit(180);
-        }
+        // 1.3.44: time and memory grow with the report (every employee for a month: 2000 × 31).
+        $cells = \count($this->rows) * max(1, \count($this->dates));
+        ResourceLimit::atLeastTime(ResourceLimit::pdfSeconds($cells));
 
         $tmp   = rtrim((string) $app->get('tmp_path', JPATH_ROOT . '/tmp'), '/\\') . '/com_biotime_pdf';
-        $bytes = (new PdfReport(JPATH_ADMINISTRATOR . '/components/com_biotime/vendor', $tmp))->render($html, $this->paper, $title);
+        $bytes = (new PdfReport(JPATH_ADMINISTRATOR . '/components/com_biotime/vendor', $tmp))->render($html, $this->paper, $title, $cells);
         $file  = PdfReport::fileName($title);
 
         $this->getDocument()->setMimeEncoding('application/pdf');

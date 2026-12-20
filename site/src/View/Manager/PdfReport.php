@@ -29,13 +29,15 @@ final class PdfReport
     {
     }
 
-    /** The PDF (bytes) of $html on A4 or A3 landscape. */
-    public function render(string $html, string $paper, string $title): string
+    /**
+     * The PDF (bytes) of $html on A4 or A3 landscape. $cells: employees × days in it (1.3.44: the
+     * memory it is given grows with it; 300 × 31 took about 160 MB and 10 seconds).
+     */
+    public function render(string $html, string $paper, string $title, int $cells = 0): string
     {
         require_once $this->vendorDir . '/autoload.php';
 
-        // The largest report (300 employees × 31 days on A3) needs about 160 MB and 10 seconds.
-        self::atLeastMemory(512 * 1024 * 1024);
+        \BiotimePortal\Component\Biotime\Administrator\Support\ResourceLimit::atLeastMemory(\BiotimePortal\Component\Biotime\Administrator\Support\ResourceLimit::pdfBytes($cells));
 
         if (!is_dir($this->tempDir)) {
             @mkdir($this->tempDir, 0755, true);
@@ -88,29 +90,6 @@ final class PdfReport
             if ($need > $limit) {
                 ini_set('pcre.backtrack_limit', (string) $limit);
             }
-        }
-    }
-
-    /** Raises PHP's memory limit to $bytes when it is lower (never lowers it; -1 means none). */
-    private static function atLeastMemory(int $bytes): void
-    {
-        $current = trim((string) ini_get('memory_limit'));
-
-        if ($current === '-1') {
-            return;
-        }
-
-        $value = (int) $current;
-        $unit  = strtolower(substr($current, -1));
-        $value *= match ($unit) {
-            'g'     => 1024 ** 3,
-            'm'     => 1024 ** 2,
-            'k'     => 1024,
-            default => 1,
-        };
-
-        if ($value < $bytes) {
-            @ini_set('memory_limit', (string) $bytes);
         }
     }
 

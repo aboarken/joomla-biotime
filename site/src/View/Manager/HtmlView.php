@@ -15,6 +15,7 @@ use BiotimePortal\Component\Biotime\Administrator\Attendance\Day;
 use BiotimePortal\Component\Biotime\Administrator\Attendance\DayFilter;
 use BiotimePortal\Component\Biotime\Administrator\Attendance\Summary;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbException;
+use BiotimePortal\Component\Biotime\Administrator\Support\ResourceLimit;
 use BiotimePortal\Component\Biotime\Administrator\Support\SourceException;
 use BiotimePortal\Component\Biotime\Site\Model\ManagerModel;
 use BiotimePortal\Component\Biotime\Site\View\PortalViewTrait;
@@ -87,7 +88,7 @@ class HtmlView extends BaseHtmlView
     public string $problem = '';
 
     /**
-     * More employees match than are read at once (1.0.4): the manager narrows the list with a
+     * More employees match than are read at once (1.0.4; 1.3.44: 600 for every period): the manager narrows the list with a
      * department, an employee or an Employee ID first. Keeps the page small enough for Joomla
      * (whose plugins scan the whole page) and quick to read.
      */
@@ -170,6 +171,11 @@ class HtmlView extends BaseHtmlView
                     $this->problem   = 'exportlimit';
                     $this->employees = [];
                 }
+
+                // 1.3.44: up to 600 employees for up to a year: memory and time for what is read.
+                $cells = \count($this->employees) * ((int) (new \DateTimeImmutable($this->from))->diff(new \DateTimeImmutable(max($this->from, min($this->to, $this->today))))->days + 1);
+                ResourceLimit::atLeastMemory(ResourceLimit::pageBytes($cells));
+                ResourceLimit::atLeastTime(ResourceLimit::pageSeconds($cells));
 
                 // The page uses the cache (1.2.8); the printed report and the PDF read current data.
                 $read         = $model->teamDays($this->employees, $this->from, $this->to, !$this->report);
