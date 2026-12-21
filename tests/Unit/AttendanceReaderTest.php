@@ -208,30 +208,31 @@ final class AttendanceReaderTest extends TestCase
         self::assertSame(443, $days['2026-11-02']['worked']);
         self::assertArrayNotHasKey('leave_name', $days['2026-11-06'], 'overtime is not leave');
         self::assertSame(30, $period->day('2026-11-02')->overtime);
-        // 1.3.46: plus the time worked after the shift on the 9th (16:00, shift to 15:30) and 19th (15:35).
-        self::assertSame(90 + 30 + 5, $period->summary()->overtimeMinutes);
+        self::assertSame(90, $period->summary()->overtimeMinutes, 'Normal OT only, for the dates chosen (1.3.47)');
     }
 
-    public function testNormalOtCountsOnDaysOfTheBaseTableAndByOvertimeKind(): void
+    public function testNormalOtCountsOnDaysOfTheBaseTable(): void
     {
         $answers = $this->answers();
         // 2026-11-02: no overtime in att_payloadbase, Normal OT in the pay codes (1.3.45: was lost).
         $answers['FROM att_payloadbase'][0]['total_ot'] = null;
         $answers['FROM att_payloadpaycode'] = [
             ['d' => '2026-11-02', 'name' => 'Normal OT', 'symbol' => 'NOT', 'minutes' => '45.0', 'duration' => 2700, 'pay_code_id' => 9],
-            // A renamed overtime code: of the overtime kind in att_paycode (code_type 2).
-            ['d' => '2026-11-09', 'name' => 'Extra Hours', 'symbol' => 'XH', 'minutes' => '20.0', 'duration' => 1200, 'pay_code_id' => 12],
+            // Holiday OT: not counted unless added to Overtime pay codes (1.3.47).
+            ['d' => '2026-11-09', 'name' => 'Holiday OT', 'symbol' => 'HOT', 'minutes' => '20.0', 'duration' => 1200, 'pay_code_id' => 7],
             // Not overtime: a leave type.
             ['d' => '2026-11-12', 'name' => 'Annual Leave', 'symbol' => 'AL', 'minutes' => '480.0', 'duration' => 28800, 'pay_code_id' => 3],
         ];
-        $answers['FROM att_paycode'] = [['id' => 12], ['id' => 9]];
+
+        $answers['FROM att_paycode'] = [['id' => 7], ['id' => 9]];
 
         $r    = $this->reader(new CatalogueQuery('pgsql', $answers));
         $days = array_column($r->days($r->employee('E1'), new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-30')), null, 'date');
 
         self::assertSame(45, $days['2026-11-02']['overtime'], 'Normal OT on a day of att_payloadbase');
         self::assertSame(443, $days['2026-11-02']['worked'], 'the rest still from att_payloadbase');
-        self::assertSame(20, $days['2026-11-09']['overtime'], 'overtime kind, whatever the name');
+        self::assertSame(0, $days['2026-11-09']['overtime'] ?? 0, 'Holiday OT is not Normal OT');
+        self::assertArrayNotHasKey('leave_name', $days['2026-11-09'], 'nor leave');
         self::assertArrayNotHasKey('overtime', $days['2026-11-12']);
         self::assertSame('Annual Leave', $days['2026-11-12']['leave_name']);
     }
@@ -337,7 +338,7 @@ final class AttendanceReaderTest extends TestCase
         $s = $period->summary();
         self::assertSame([27, 35, 62, 2, 2, 3], [$s->lateMinutes, $s->earlyMinutes, $s->lateEarlyMinutes(), $s->lateDays, $s->earlyDays, $s->holidayDays]);
         self::assertSame(443 + 235 + 220, $s->workedMinutes);
-        self::assertSame(30 + 30 + 5, $s->overtimeMinutes, 'ZKBioTime\'s 30, and after the shift on the 9th and 19th');
+        self::assertSame(30, $s->overtimeMinutes, 'ZKBioTime\'s overtime only (1.3.47)');
         self::assertSame(['department' => 'Information Technology', 'position' => 'Developer', 'hire_date' => '2024-09-01', 'name' => 'Alice A'], $this->service(new CatalogueQuery('pgsql', $this->answers()))->profile($alice));
     }
 

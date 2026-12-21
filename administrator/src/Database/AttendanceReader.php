@@ -379,10 +379,11 @@ final class AttendanceReader
                 $matches(self::PAY_CODES['weekend'], $r['symbol'], $r['name']) => $d['off'] = true,
                 $matches(self::PAY_CODES['regular'], $r['symbol'], $r['name']) => null,
                 // Overtime ("Normal OT", 1.3.17; only the codes of the settings, 1.3.18), not leave.
-                // 1.3.45: also any pay code of ZKBioTime's overtime kind (att_paycode.code_type 2),
-                // whatever its name, e.g. a renamed "Normal OT" whose row keeps another alias.
-                self::isOvertimeCode($r['symbol'], $r['name'], $this->overtimeCodes)
-                    || $this->isOvertimeType($r['pay_code_id'] ?? null)          => $d['overtime'] = ($d['overtime'] ?? 0) + $minutes,
+                // Only the codes of the settings (Normal OT by default); 1.3.47: no longer every code of
+                // the overtime kind (1.3.45), which also added Holiday OT.
+                self::isOvertimeCode($r['symbol'], $r['name'], $this->overtimeCodes) => $d['overtime'] = ($d['overtime'] ?? 0) + $minutes,
+                // Other overtime codes (e.g. Holiday OT, att_paycode.code_type 2): neither overtime nor leave.
+                $this->isOvertimeType($r['pay_code_id'] ?? null)                => null,
                 // Any other pay code with time is a leave type defined in ZKBioTime, whatever its
                 // name or language (1.3.7 audit: only names containing the English word "leave" were
                 // recognised, so e.g. "إجازة سنوية" showed as Absent). Used only on days without punches.
@@ -610,7 +611,7 @@ final class AttendanceReader
     /** @var array<int, true>|null ids of the overtime pay codes, read once */
     private ?array $overtimeTypes = null;
 
-    /** Whether a pay code id is one of ZKBioTime's overtime kind (1.3.45); att_paycode unreadable: no. */
+    /** Whether a pay code id is one of ZKBioTime's overtime kind; att_paycode unreadable: no. */
     private function isOvertimeType(mixed $id): bool
     {
         if ($id === null || $id === '') {

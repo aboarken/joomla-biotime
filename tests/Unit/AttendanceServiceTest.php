@@ -186,7 +186,7 @@ final class AttendanceServiceTest extends TestCase
         self::assertSame(['Morning', '08:00:00', '17:00:00'], [$d2->schedule, $d2->schedStart, $d2->schedEnd]);
         self::assertSame(['Late Shift', '09:00:00', '18:00:00'], [$d3->schedule, $d3->schedStart, $d3->schedEnd]);
         self::assertSame([15, 180, 345], [$d3->late, $d3->early, $d3->worked], 'as ZKBioTime calculated them, nothing recalculated');
-        self::assertSame([0, 0, 540, 2], [$d2->late, $d2->early, $d2->worked, $d2->overtime], 'overtime: 07:58 to 08:00 and 17:00 to 17:01 (1.3.46)');
+        self::assertSame([0, 0, 540, 1], [$d2->late, $d2->early, $d2->worked, $d2->overtime], 'ZKBioTime\'s overtime only (1.3.47)');
         self::assertSame(['09:15:00', '15:00:00'], [$d3->checkIn, $d3->checkOut], 'check-in and check-out from the punches');
         self::assertTrue($d3->checkFromPunches);
         self::assertSame(['present', 'present', 'absent'], [$d2->status, $d3->status, $period->day('2026-11-05')->status]);
@@ -590,20 +590,5 @@ final class AttendanceServiceTest extends TestCase
         $day = $this->service()->month($this->alice, 2026, 11)->day('2026-11-10');
 
         self::assertSame(['other', 'Leave'], [$day->status, $day->statusRaw]);
-    }
-
-    public function testOvertimeIsEverythingWorkedOutsideTheShift(): void
-    {
-        $p   = static fn (string ...$t): array => array_map(static fn (string $x): Punch => new Punch('2026-11-02', $x, '0', 'Gate', 'HQ'), $t);
-        $day = ['sched_start' => '07:30:00', 'sched_end' => '15:30:00'];
-
-        self::assertSame(30 + 90, AttendanceService::overtime($day, $p('07:00:00', '17:00:00')), 'before and after the shift');
-        self::assertNull(AttendanceService::overtime($day, $p('07:40:00', '15:00:00')), 'inside the shift');
-        self::assertSame(60, AttendanceService::overtime($day + ['overtime' => 60], $p('07:30:00', '15:40:00')), 'ZKBioTime\'s when more, never added');
-        self::assertSame(300, AttendanceService::overtime(['off' => true], $p('08:00:00', '10:00:00', '13:00:00')), 'no shift: all of it');
-        self::assertSame(240, AttendanceService::overtime(['holiday' => 'National Day'], $p('09:00:00', '13:00:00')), 'a holiday without a shift');
-        self::assertSame(60, AttendanceService::overtime($day + ['holiday' => 'National Day'], $p('07:30:00', '16:30:00')), 'a holiday with a shift: outside it only');
-        self::assertNull(AttendanceService::overtime(['off' => true], $p('09:00:00')), 'one punch alone');
-        self::assertSame(30, AttendanceService::overtime(['sched_start' => '22:00:00', 'sched_end' => '06:00:00'], $p('21:30:00', '23:00:00')), 'a night shift: before its start');
     }
 }

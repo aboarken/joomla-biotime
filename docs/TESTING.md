@@ -69,6 +69,12 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.47 – Overtime is Normal OT
+
+1. Manager Dashboard, February 2026, All Departments: the Overtime card equals the sum of Normal OT
+   minutes in ZKBioTime for those dates (`att_payloadpaycode`, pay code Normal OT).
+2. My Attendance for one employee and a few dates: the same as ZKBioTime's report for them.
+
 ### 1.3.46 – Overtime from the punches
 
 1. An employee who punched in before the shift's start or out after its end: the Overtime card
