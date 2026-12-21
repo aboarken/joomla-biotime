@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.47] - 2026-12-21
+
+### Changed
+- **Overtime is ZKBioTime's Normal OT again**, for the dates chosen: the sum of the minutes of the codes in *Integration Settings → Overtime pay codes* (Normal OT by default), as ZKBioTime calculated them. 1.3.46's overtime from the punches (time outside the shift) is removed, and Holiday OT is no longer added (1.3.45); add it to *Overtime pay codes* to count it. Other overtime codes are never shown as leave. Cached months are recalculated.
+
 ## [1.3.46] - 2026-12-20
 
 ### Changed

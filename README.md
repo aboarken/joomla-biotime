@@ -209,9 +209,8 @@ re-verified against ZKBioTime's database once a day. Every administrative change
 ### 4. Calculated attendance (schedules, late-in, early-out, ...)
 
 Each day's schedule, late-in, early-out, worked time, overtime, holidays, leave and days off are
-ZKBioTime's own calculation, read from its database. One exception, overtime (1.3.46): everything
-worked outside the shift, from the punches (on a day without a shift, first to last punch), or
-ZKBioTime's own overtime when that is more. A day shows
+ZKBioTime's own calculation, read from its database; Joomla never calculates them. Overtime is the
+minutes of the codes in *Overtime pay codes* (Normal OT by default). A day shows
 late-in and early-out once ZKBioTime has calculated it (Auto Calculate, e.g. nightly); today and
 later days show their schedule from the employee's shift. Details:
 [docs/DATABASE.md](docs/DATABASE.md).
