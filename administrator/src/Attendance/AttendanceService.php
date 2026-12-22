@@ -64,7 +64,7 @@ final class AttendanceService
      * code is recognised, whatever its name. 7 (1.3.18): overtime only from the overtime pay codes
      * of the settings (1.3.17 also counted codes holding the worked time).
      */
-    public const CACHE_VERSION = 10;
+    public const CACHE_VERSION = 11;
 
     /** The first year the portal offers (year lists, month navigation). */
     public const FIRST_YEAR = 2025;
@@ -475,7 +475,9 @@ final class AttendanceService
                 $status,
                 $raw,
                 $weekend,
-                $derived
+                $derived,
+                // Leave as ZKBioTime calculated it, or a leave request (pending or approved) for the date.
+                isset($row['leave_name']) || !empty($row['leave']) || !empty($row['leave_request'])
             );
 
             // "No schedule" only for a day ZKBioTime has a row for (and not a holiday).

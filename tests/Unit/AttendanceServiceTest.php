@@ -608,6 +608,8 @@ final class AttendanceServiceTest extends TestCase
         self::assertSame([null, null], [$d->earlyOvertime(), $d->lateOvertime()], 'no check-out: skipped');
         $d = $day(null, null, '08:00:00', '12:00:00');
         self::assertSame([null, null], [$d->earlyOvertime(), $d->lateOvertime()], 'no schedule: skipped');
+        $d = new Day('2026-11-02', [], true, 'Day', '07:30:00', '15:30:00', null, null, '07:00:00', '13:00:00', true, null, null, null, 'present', null, false, false, true);
+        self::assertSame([null, null], [$d->earlyOvertime(), $d->lateOvertime()], 'a leave that day (e.g. early leave): skipped');
         $d = $day('22:00:00', '06:00:00', '21:30:00', '23:00:00');
         self::assertSame([30, 0], [$d->earlyOvertime(), $d->lateOvertime()], 'a night shift: before its start only');
     }

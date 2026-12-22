@@ -71,7 +71,9 @@ final class Day
         public readonly ?string $status,
         public readonly ?string $statusRaw,
         public readonly bool $weekend = false,
-        public readonly bool $statusFromPunches = false
+        public readonly bool $statusFromPunches = false,
+        /** A leave on this date, whole day or part of it (1.3.49): no Early or Late Overtime. */
+        public readonly bool $onLeave = false
     ) {
     }
 
@@ -128,7 +130,7 @@ final class Day
     /**
      * Early Overtime (1.3.48): minutes from the check-in to the start of the day's schedule, e.g.
      * check-in 07:00 for a 07:30 start = 30. Only on a day with a schedule and with both the
-     * check-in and the check-out; otherwise null (not calculated).
+     * check-in and the check-out, and without leave (1.3.49); otherwise null (not calculated).
      */
     public function earlyOvertime(): ?int
     {
@@ -156,7 +158,7 @@ final class Day
     /** A schedule start and end, a check-in and a check-out: only then is overtime calculated. */
     private function overtimeCounted(): bool
     {
-        return $this->schedStart !== null && $this->schedEnd !== null && $this->checkIn !== null && $this->checkOut !== null;
+        return !$this->onLeave && $this->schedStart !== null && $this->schedEnd !== null && $this->checkIn !== null && $this->checkOut !== null;
     }
 
     /** The punch recorded at this time ("HH:MM:SS"), e.g. the one behind the check-in. */

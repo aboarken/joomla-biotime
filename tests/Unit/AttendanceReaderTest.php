@@ -68,6 +68,8 @@ final class AttendanceReaderTest extends TestCase
             // Schedules for the dates ZKBioTime has not calculated.
             'FROM att_tempschedule'   => [['d' => '2026-11-23', 's' => '09:00:00', 'e' => '13:00:00', 'alias' => 'Exam duty', 'in_above_margin' => 60]],
             'FROM att_temporaryschedule' => [],
+            // Leave requests, pending or approved (1.3.49).
+            'FROM att_leave l'        => [],
             // A weekly shift, Sunday to Thursday (day_index 0–4), from Sunday 1 November.
             'FROM att_attschedule'    => [['sd' => '2026-11-01', 'ed' => '2026-12-31', 'shift_id' => 7, 'cycle_unit' => 1, 'shift_cycle' => 1]],
             'FROM att_groupschedule'  => [],
@@ -232,6 +234,27 @@ final class AttendanceReaderTest extends TestCase
         }
 
         self::assertSame('Annual Leave', $days['2026-11-12']['leave_name']);
+    }
+
+    public function testNoOvertimeOnADayWithLeave(): void
+    {
+        $answers = $this->answers();
+        // An early leave on the 9th (08:00 to 16:00 for a 07:30-15:30 day: 30 minutes otherwise).
+        $answers['FROM att_leave l'] = [['sd' => '2026-11-09', 'ed' => '2026-11-09']];
+
+        $service = new AttendanceService(
+            fn () => $this->reader(new CatalogueQuery('pgsql', $answers)),
+            Fakes::cache($this->cache),
+            new ArrayLogger(),
+            new \DateTimeZone('Asia/Riyadh'),
+            static fn () => new \DateTimeImmutable('2026-11-25 12:00:00', new \DateTimeZone('UTC')),
+            [5, 6]
+        );
+        $day = $service->month(Identity::matched(5, '11', 'E1'), 2026, 11)->day('2026-11-09');
+
+        self::assertTrue($day->onLeave);
+        self::assertSame([null, null], [$day->earlyOvertime(), $day->lateOvertime()], 'leave: skipped');
+        self::assertSame('present', $day->status, 'still present: the employee punched');
     }
 
     public function testASaturdayOfTheEmployeesOwnScheduleIsAWorkingDay(): void

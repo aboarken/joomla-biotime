@@ -3,6 +3,11 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.49] - 2026-12-22
+
+### Changed
+- **No Early or Late Overtime on a day with leave.** A day with a leave request (pending or approved; a whole day or part of a day, e.g. an early leave), or with leave in ZKBioTime's calculation, is skipped, even when the employee punched in and out. Cached months are recalculated.
+
 ## [1.3.48] - 2026-12-22
 
 ### Changed
