@@ -280,6 +280,14 @@ final class AttendanceReader
             $days[$date]['holiday'] = $name;
         }
 
+        // Dates with a leave request, pending or approved, whole day or part of a day (e.g. an
+        // early leave), 1.3.49: Early and Late Overtime are not calculated on them.
+        foreach ($this->leaveDates($employee, $from, $to) as $date) {
+            if (isset($days[$date])) {
+                $days[$date]['leave_request'] = true;
+            }
+        }
+
         ksort($days);
 
         return array_values(array_map(static function (array $d): array {
@@ -571,6 +579,30 @@ final class AttendanceReader
         ];
     }
 
+    /**
+     * The dates from $from to $to covered by the employee's leave requests that are pending or
+     * approved (att_leave), in the server's time zone. Unreadable: none.
+     *
+     * @return list<string> Y-m-d
+     */
+    private function leaveDates(array $employee, \DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        $first = $from->format('Y-m-d');
+        $last  = $to->format('Y-m-d');
+        $dates = [];
+
+        foreach ($this->fromBulk('leavereq', $employee['id'], $from, $to) ?? $this->optional(self::sql('leavereq', '= :emp'), $this->tzRange($from, $to) + [':emp' => $employee['id']]) as $r) {
+            $d   = new \DateTimeImmutable(max((string) $r['sd'], $first));
+            $end = min((string) $r['ed'], $last);
+
+            for (; $d->format('Y-m-d') <= $end; $d = $d->modify('+1 day')) {
+                $dates[$d->format('Y-m-d')] = true;
+            }
+        }
+
+        return array_keys($dates);
+    }
+
     /** att_paycode.code_type of overtime pay codes (ZKBioTime 9.5). */
     public const OVERTIME_CODE_TYPE = 2;
 
@@ -810,6 +842,7 @@ final class AttendanceReader
             'attcode'      => [fn (): array => $this->optional(self::sql('attcode', $who), $range)],
             'tempschedule' => [fn (): array => $this->optional(self::sql('tempschedule', $who), $this->tzRange($from, $to))],
             'temporary'    => [fn (): array => $this->optional(self::sql('temporary', $who), $range)],
+            'leavereq'     => [fn (): array => $this->optional(self::sql('leavereq', $who), $this->tzRange($from, $to))],
             'attschedule'  => [fn (): array => $this->optional(
                 "SELECT s.employee_id AS k, to_char(s.start_date, 'YYYY-MM-DD') AS sd, to_char(s.end_date, 'YYYY-MM-DD') AS ed, s.shift_id, sh.cycle_unit, sh.shift_cycle
                    FROM att_attschedule s
@@ -850,7 +883,7 @@ final class AttendanceReader
             return match ($kind) {
                 'punches'     => substr((string) $r['punch_time'], 0, 10) >= $first && substr((string) $r['punch_time'], 0, 10) <= $last,
                 'base'        => $r['att_date'] >= $first && $r['att_date'] <= $last,
-                'attschedule' => $r['sd'] <= $last && $r['ed'] >= $first,
+                'attschedule', 'leavereq' => $r['sd'] <= $last && $r['ed'] >= $first,
                 default       => $r['d'] >= $first && $r['d'] <= $last,
             };
         }));
@@ -928,6 +961,12 @@ final class AttendanceReader
                JOIN att_timeinterval t ON t.id = x.time_interval_id
               WHERE x.employee_id {$who} AND x.att_date >= CAST(:from AS date) AND x.att_date <= CAST(:to AS date)
               ORDER BY x.att_date, t.in_time",
+            // Leave requests pending (1) or approved (2), 1.3.49.
+            'leavereq' => "SELECT w.employee_id AS k, to_char(l.start_time AT TIME ZONE :tz1, 'YYYY-MM-DD') AS sd, to_char(l.end_time AT TIME ZONE :tz2, 'YYYY-MM-DD') AS ed
+               FROM att_leave l
+               JOIN workflow_workflowinstance w ON w.id = l.workflowinstance_ptr_id
+              WHERE w.employee_id {$who} AND w.approval_status IN (1, 2)
+                AND CAST(l.start_time AS date) <= CAST(:to AS date) AND CAST(l.end_time AS date) >= CAST(:from AS date) - 1",
         };
     }
 

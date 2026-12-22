@@ -211,7 +211,7 @@ re-verified against ZKBioTime's database once a day. Every administrative change
 Each day's schedule, late-in, early-out, worked time, holidays, leave and days off are
 ZKBioTime's own calculation, read from its database. One exception, overtime (1.3.48): **Early
 Overtime** (check-in to the schedule's start) and **Late Overtime** (the schedule's end to check-out),
-worked out by the portal on days with a schedule, a check-in and a check-out. A day shows
+worked out by the portal on days with a schedule, a check-in and a check-out, and without leave (1.3.49). A day shows
 late-in and early-out once ZKBioTime has calculated it (Auto Calculate, e.g. nightly); today and
 later days show their schedule from the employee's shift. Details:
 [docs/DATABASE.md](docs/DATABASE.md).

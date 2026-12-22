@@ -69,6 +69,12 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.49 – No overtime on days with leave
+
+1. An employee with an early leave (part of a day, pending or approved) who punched in before the
+   schedule and out after it: that day has no Early or Late Overtime, and the cards leave it out.
+2. The same employee on a day without leave: Early and Late Overtime as before.
+
 ### 1.3.48 – Early Overtime and Late Overtime
 
 1. An employee with check-in 07:00 and check-out 16:00 on a 07:30–15:30 day: the day's details show
