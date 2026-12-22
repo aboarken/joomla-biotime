@@ -337,7 +337,8 @@ class HtmlView extends BaseHtmlView
             [Text::_('COM_BIOTIME_CARD_EARLY_TOTAL'), $this->escape($f->duration($s->earlyMinutes)), Ui::cardTone('COM_BIOTIME_CARD_EARLY_TOTAL'), 'early'],
             [Text::_('COM_BIOTIME_CARD_LATE_EARLY'), $this->escape($f->duration($s->lateEarlyMinutes())), Ui::cardTone('COM_BIOTIME_CARD_LATE_EARLY'), ''],
             [Text::_('COM_BIOTIME_CARD_WORKED'), $this->escape($f->duration($s->workedMinutes)), Ui::cardTone('COM_BIOTIME_CARD_WORKED'), ''],
-            [Text::_('COM_BIOTIME_CARD_OVERTIME'), $this->escape($f->duration($s->overtimeMinutes)), Ui::cardTone('COM_BIOTIME_CARD_OVERTIME'), ''],
+            [Text::_('COM_BIOTIME_CARD_EARLY_OVERTIME'), $this->escape($f->duration($s->earlyOvertimeMinutes)), Ui::cardTone('COM_BIOTIME_CARD_EARLY_OVERTIME'), ''],
+            [Text::_('COM_BIOTIME_CARD_LATE_OVERTIME'), $this->escape($f->duration($s->lateOvertimeMinutes)), Ui::cardTone('COM_BIOTIME_CARD_LATE_OVERTIME'), ''],
         ];
     }
 

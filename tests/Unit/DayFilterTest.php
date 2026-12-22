@@ -17,7 +17,7 @@ final class DayFilterTest extends TestCase
 {
     private static function day(?string $status, int $punches = 0, ?int $late = null, ?int $early = null): Day
     {
-        return new Day('2026-11-02', array_fill(0, $punches, null), true, null, null, null, null, null, null, null, true, $late, $early, null, null, $status, null);
+        return new Day('2026-11-02', array_fill(0, $punches, null), true, null, null, null, null, null, null, null, true, $late, $early, null, $status, null);
     }
 
     public function testOnlyKnownFiltersAreKept(): void
@@ -48,11 +48,11 @@ final class DayFilterTest extends TestCase
     public function testLeavesAndDaysPresent(): void
     {
         $days = [
-            new Day('2026-11-01', [null], true, null, null, null, null, null, '07:30:00', '15:00:00', true, null, null, null, null, 'present', null),
-            new Day('2026-11-02', [], true, null, null, null, null, null, null, null, true, null, null, null, null, 'absent', null),
-            new Day('2026-11-03', [], true, null, null, null, null, null, null, null, true, null, null, null, null, 'other', 'Annual Leave'),
-            new Day('2026-11-04', [], true, null, null, null, null, null, null, null, true, null, null, null, null, 'holiday', null),
-            new Day('2026-11-06', [], true, null, null, null, null, null, null, null, true, null, null, null, null, 'weekend', null, true),
+            new Day('2026-11-01', [null], true, null, null, null, null, null, '07:30:00', '15:00:00', true, null, null, null, 'present', null),
+            new Day('2026-11-02', [], true, null, null, null, null, null, null, null, true, null, null, null, 'absent', null),
+            new Day('2026-11-03', [], true, null, null, null, null, null, null, null, true, null, null, null, 'other', 'Annual Leave'),
+            new Day('2026-11-04', [], true, null, null, null, null, null, null, null, true, null, null, null, 'holiday', null),
+            new Day('2026-11-06', [], true, null, null, null, null, null, null, null, true, null, null, null, 'weekend', null, true),
         ];
 
         self::assertTrue(DayFilter::matches($days[2], 'leave'));

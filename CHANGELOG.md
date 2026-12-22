@@ -3,6 +3,18 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.48] - 2026-12-22
+
+### Changed
+- **Early Overtime and Late Overtime replace Overtime.** Each day, from its own schedule:
+  - **Early Overtime**: from the check-in to the schedule's start (check-in 07:00 for a 07:30 start = 30 minutes);
+  - **Late Overtime**: from the schedule's end to the check-out (check-out 16:00 for a 15:30 end = 30 minutes);
+  - only on a day with a schedule, a check-in and a check-out; a day without the check-in or the check-out is skipped.
+  Two cards, *Early Overtime* and *Late Overtime*, replace the *Overtime* card on My Dashboard, My Attendance and the Manager Dashboard; the day's details show both.
+
+### Removed
+- **Everything about ZKBioTime's Normal OT**: the overtime pay codes are no longer read (`att_payloadpaycode`, `att_payloadovertime`), and *Integration Settings → Overtime pay codes* is gone. Overtime pay codes (Normal OT, Holiday OT) are still never shown as leave. Cached months are recalculated.
+
 ## [1.3.47] - 2026-12-21
 
 ### Changed

@@ -75,7 +75,8 @@ final class Ui
         'COM_BIOTIME_CARD_EARLY_TOTAL'          => 'fuchsia',
         'COM_BIOTIME_CARD_LATE_EARLY'           => 'crimson',
         'COM_BIOTIME_CARD_WORKED'               => 'brown',
-        'COM_BIOTIME_CARD_OVERTIME'             => 'stone',
+        'COM_BIOTIME_CARD_EARLY_OVERTIME'       => 'stone',
+        'COM_BIOTIME_CARD_LATE_OVERTIME'        => 'purple',
     ];
 
     /** The card's own colour (1.0.5); slate for a card not in the list. */

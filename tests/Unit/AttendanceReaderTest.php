@@ -93,7 +93,8 @@ final class AttendanceReaderTest extends TestCase
             $emp  = $r->employee('E1');
             $days = array_column($r->days($emp, new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-30')), null, 'date');
 
-            self::assertSame([12, 25, 443, 30], [$days['2026-11-02']['late'], $days['2026-11-02']['early'], $days['2026-11-02']['worked'], $days['2026-11-02']['overtime']], 'stored in ' . $unit);
+            self::assertSame([12, 25, 443], [$days['2026-11-02']['late'], $days['2026-11-02']['early'], $days['2026-11-02']['worked']], 'stored in ' . $unit);
+            self::assertArrayNotHasKey('overtime', $days['2026-11-02'], 'ZKBioTime\'s overtime is not read (1.3.48)');
             self::assertSame(['Day 07:30-15:30', '07:30:00', '15:30:00', '11:30:00'], [$days['2026-11-02']['schedule'], $days['2026-11-02']['sched_start'], $days['2026-11-02']['sched_end'], $days['2026-11-02']['cutoff']]);
             self::assertArrayNotHasKey('check_in', $days['2026-11-02'], 'check-in is told from the punches, not taken from ZKBioTime');
             self::assertTrue($days['2026-11-04']['absent']);
@@ -203,37 +204,33 @@ final class AttendanceReaderTest extends TestCase
         self::assertSame(['other', 'إجازة سنوية'], [$period->day('2026-11-11')->status, $period->day('2026-11-11')->statusRaw], 'leave in any language');
         self::assertSame('regular', $days['2026-11-02']['leave_name'] ?? 'regular', 'Regular is not leave');
         self::assertSame([12, 25], [$period->summary()->lateMinutes, $period->summary()->earlyMinutes]);
-        // Overtime from Normal OT only (1.3.18): 30 and 60, never the worked time (443).
-        self::assertSame([30, 60], [$days['2026-11-02']['overtime'], $days['2026-11-06']['overtime']]);
+        // ZKBioTime's Normal OT is not read (1.3.48): overtime is Early and Late Overtime.
+        self::assertArrayNotHasKey('overtime', $days['2026-11-02']);
         self::assertSame(443, $days['2026-11-02']['worked']);
         self::assertArrayNotHasKey('leave_name', $days['2026-11-06'], 'overtime is not leave');
-        self::assertSame(30, $period->day('2026-11-02')->overtime);
-        self::assertSame(90, $period->summary()->overtimeMinutes, 'Normal OT only, for the dates chosen (1.3.47)');
+        self::assertSame([0, 0], [$period->day('2026-11-02')->earlyOvertime(), $period->day('2026-11-02')->lateOvertime()], 'check-in 07:42, check-out 15:05 within 07:30-15:30');
     }
 
-    public function testNormalOtCountsOnDaysOfTheBaseTable(): void
+    public function testOvertimePayCodesAreNeitherReadNorLeave(): void
     {
         $answers = $this->answers();
-        // 2026-11-02: no overtime in att_payloadbase, Normal OT in the pay codes (1.3.45: was lost).
-        $answers['FROM att_payloadbase'][0]['total_ot'] = null;
         $answers['FROM att_payloadpaycode'] = [
-            ['d' => '2026-11-02', 'name' => 'Normal OT', 'symbol' => 'NOT', 'minutes' => '45.0', 'duration' => 2700, 'pay_code_id' => 9],
-            // Holiday OT: not counted unless added to Overtime pay codes (1.3.47).
+            ['d' => '2026-11-05', 'name' => 'Normal OT', 'symbol' => 'NOT', 'minutes' => '45.0', 'duration' => 2700, 'pay_code_id' => 5],
             ['d' => '2026-11-09', 'name' => 'Holiday OT', 'symbol' => 'HOT', 'minutes' => '20.0', 'duration' => 1200, 'pay_code_id' => 7],
-            // Not overtime: a leave type.
+            // A renamed overtime code, known by its kind in att_paycode only.
+            ['d' => '2026-11-10', 'name' => 'Extra Hours', 'symbol' => 'XH', 'minutes' => '20.0', 'duration' => 1200, 'pay_code_id' => 12],
             ['d' => '2026-11-12', 'name' => 'Annual Leave', 'symbol' => 'AL', 'minutes' => '480.0', 'duration' => 28800, 'pay_code_id' => 3],
         ];
-
-        $answers['FROM att_paycode'] = [['id' => 7], ['id' => 9]];
+        $answers['FROM att_paycode'] = [['id' => 5], ['id' => 7], ['id' => 12]];
 
         $r    = $this->reader(new CatalogueQuery('pgsql', $answers));
         $days = array_column($r->days($r->employee('E1'), new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-30')), null, 'date');
 
-        self::assertSame(45, $days['2026-11-02']['overtime'], 'Normal OT on a day of att_payloadbase');
-        self::assertSame(443, $days['2026-11-02']['worked'], 'the rest still from att_payloadbase');
-        self::assertSame(0, $days['2026-11-09']['overtime'] ?? 0, 'Holiday OT is not Normal OT');
-        self::assertArrayNotHasKey('leave_name', $days['2026-11-09'], 'nor leave');
-        self::assertArrayNotHasKey('overtime', $days['2026-11-12']);
+        foreach (['2026-11-05', '2026-11-09', '2026-11-10'] as $date) {
+            self::assertArrayNotHasKey('leave_name', $days[$date], $date . ': overtime is not leave');
+            self::assertArrayNotHasKey('overtime', $days[$date], $date . ': not read (1.3.48)');
+        }
+
         self::assertSame('Annual Leave', $days['2026-11-12']['leave_name']);
     }
 
@@ -256,17 +253,6 @@ final class AttendanceReaderTest extends TestCase
         self::assertSame([false, 'absent'], [$period->day('2026-11-21')->weekend, $period->day('2026-11-21')->status], 'a working Saturday without punches');
         self::assertSame([true, 'weekend'], [$period->day('2026-11-14')->weekend, $period->day('2026-11-14')->status]);
         self::assertSame(['2026-11-21'], $service->workingWeekendDates(Identity::matched(5, '11', 'E1'), new \DateTimeImmutable('2026-11-13'), new \DateTimeImmutable('2026-11-22')));
-    }
-
-    public function testBaseOvertimeIsNotCountedTwice(): void
-    {
-        $answers = $this->answers();
-        $answers['FROM att_payloadpaycode'] = [['d' => '2026-11-02', 'name' => 'Normal OT', 'symbol' => 'NOT', 'minutes' => '30.0', 'duration' => 1800, 'pay_code_id' => 9]];
-
-        $r    = $this->reader(new CatalogueQuery('pgsql', $answers));
-        $days = array_column($r->days($r->employee('E1'), new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-30')), null, 'date');
-
-        self::assertSame(30, $days['2026-11-02']['overtime']);
     }
 
     public function testEveryDeviceTheEmployeeUsesIsListed(): void
@@ -338,7 +324,10 @@ final class AttendanceReaderTest extends TestCase
         $s = $period->summary();
         self::assertSame([27, 35, 62, 2, 2, 3], [$s->lateMinutes, $s->earlyMinutes, $s->lateEarlyMinutes(), $s->lateDays, $s->earlyDays, $s->holidayDays]);
         self::assertSame(443 + 235 + 220, $s->workedMinutes);
-        self::assertSame(30, $s->overtimeMinutes, 'ZKBioTime\'s overtime only (1.3.47)');
+        // 1.3.48: Early and Late Overtime from the check-in, check-out and schedule: the 9th, 08:00 to
+        // 16:00 for 07:30-15:30, is 30 minutes after the end; the 19th has no check-in (11:40 is after the cut-off).
+        self::assertSame([0, 30], [$s->earlyOvertimeMinutes, $s->lateOvertimeMinutes]);
+        self::assertNull($period->day('2026-11-19')->lateOvertime(), 'no check-in: not calculated');
         self::assertSame(['department' => 'Information Technology', 'position' => 'Developer', 'hire_date' => '2024-09-01', 'name' => 'Alice A'], $this->service(new CatalogueQuery('pgsql', $this->answers()))->profile($alice));
     }
 
@@ -385,7 +374,7 @@ final class AttendanceReaderTest extends TestCase
         self::assertSame(['2026-11-02 07:42:10', '2026-11-02 15:05:00', '2026-11-03 07:31:00'], array_column($r->punches('E1', $from, $to), 'punch_time'), 'local time, this month, Alice only');
 
         $days = array_column($r->days($emp, $from, $to), null, 'date');
-        self::assertSame([12, 25, 443, 30, '11:30:00'], [$days['2026-11-02']['late'], $days['2026-11-02']['early'], $days['2026-11-02']['worked'], $days['2026-11-02']['overtime'], $days['2026-11-02']['cutoff']]);
+        self::assertSame([12, 25, 443, '11:30:00'], [$days['2026-11-02']['late'], $days['2026-11-02']['early'], $days['2026-11-02']['worked'], $days['2026-11-02']['cutoff']]);
         self::assertSame(['Day 07:30-15:30', '07:30:00', '15:30:00', '11:30:00'], [$days['2026-11-19']['schedule'], $days['2026-11-19']['sched_start'], $days['2026-11-19']['sched_end'], $days['2026-11-19']['cutoff']], 'from the weekly shift');
         self::assertTrue($days['2026-11-20']['off'], 'Friday: no timetable');
         self::assertSame(['07:30:00', '15:30:00'], [$days['2026-11-22']['sched_start'], $days['2026-11-22']['sched_end']], 'Sunday: the shift day\'s end is stored as 00:00');
@@ -462,31 +451,5 @@ final class AttendanceReaderTest extends TestCase
         self::assertSame(['name' => null, 'start' => null, 'end' => null, 'cutoff' => null], $entry->invoke(null, null, '00:00:00', null, 0, 0));
         self::assertSame('08:00:00', $entry->invoke(null, 'Night', '00:00:00', null, 480, 0)['end'], 'a real night shift from midnight keeps its times');
         self::assertSame('00:00:00', $entry->invoke(null, 'Night', '00:00:00', null, 480, 0)['start']);
-    }
-
-    /** @return iterable<string, array{mixed, mixed, list<string>, bool}> */
-    public static function overtimeCodes(): iterable
-    {
-        $default = ['Normal OT'];
-
-        yield 'Normal OT by name' => ['NOT', 'Normal OT', $default, true];
-        yield 'any case' => [null, 'normal ot', $default, true];
-        yield 'by symbol' => ['NOT', 'Something', ['NOT'], true];
-        yield 'one of several' => [null, 'Weekend OT', ['Normal OT', 'Weekend OT'], true];
-        // 1.3.18: only the named codes; 1.3.17's "any OT" also caught codes holding the worked time.
-        yield 'Weekend OT not named' => [null, 'Weekend OT', $default, false];
-        yield 'symbol OT not named' => ['OT', 'Total Time', $default, false];
-        yield 'Overtime not named' => [null, 'Overtime', $default, false];
-        yield 'Late In' => ['L', 'Late In', $default, false];
-        yield 'Annual Leave' => ['AL', 'Annual Leave', $default, false];
-        yield 'no codes' => ['NOT', 'Normal OT', [], false];
-        yield 'empty' => [null, null, $default, false];
-    }
-
-    /** @param list<string> $codes */
-    #[\PHPUnit\Framework\Attributes\DataProvider('overtimeCodes')]
-    public function testOnlyTheOvertimePayCodesOfTheSettingsAreOvertime(mixed $symbol, mixed $name, array $codes, bool $overtime): void
-    {
-        self::assertSame($overtime, \BiotimePortal\Component\Biotime\Administrator\Database\AttendanceReader::isOvertimeCode($symbol, $name, $codes));
     }
 }

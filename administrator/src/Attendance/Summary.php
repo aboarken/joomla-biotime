@@ -36,7 +36,6 @@ final class Summary
      * @param int     $lateDays       days with late-in
      * @param int     $earlyDays      days with early-out
      * @param ?int    $workedMinutes  total worked time as ZKBioTime calculated it; null without it
-     * @param int     $overtimeMinutes total overtime
      * @param int     $holidayDays    holidays without punches
      * @param int     $missingMorningDays   missing-punch days without a check-in (morning)
      * @param int     $missingAfternoonDays missing-punch days without a check-out (afternoon)
@@ -65,13 +64,14 @@ final class Summary
         public readonly int $lateDays = 0,
         public readonly int $earlyDays = 0,
         public readonly ?int $workedMinutes = null,
-        public readonly int $overtimeMinutes = 0,
         public readonly int $holidayDays = 0,
         public readonly int $missingMorningDays = 0,
         public readonly int $missingAfternoonDays = 0,
         public readonly int $leaveDays = 0,
         public readonly int $allDays = 0,
-        public readonly int $offDays = 0
+        public readonly int $offDays = 0,
+        public readonly int $earlyOvertimeMinutes = 0,
+        public readonly int $lateOvertimeMinutes = 0
     ) {
     }
 
@@ -115,13 +115,15 @@ final class Summary
             $count(static fn (Day $d): bool => ($d->late ?? 0) > 0),
             $count(static fn (Day $d): bool => ($d->early ?? 0) > 0),
             array_filter($days, static fn (Day $d): bool => $d->worked !== null) === [] ? null : array_sum(array_map(static fn (Day $d): int => $d->worked ?? 0, $days)),
-            array_sum(array_map(static fn (Day $d): int => $d->overtime ?? 0, $days)),
             $count(static fn (Day $d): bool => $d->status === 'holiday' && $d->punches === []),
             $count(static fn (Day $d): bool => $d->missingMorning()),
             $count(static fn (Day $d): bool => $d->missingAfternoon()),
             $kinds['leave'],
             array_sum($kinds),
-            $kinds['weekend']
+            $kinds['weekend'],
+            // Early and Late Overtime (1.3.48), from the check-in, check-out and schedule.
+            array_sum(array_map(static fn (Day $d): int => $d->earlyOvertime() ?? 0, $days)),
+            array_sum(array_map(static fn (Day $d): int => $d->lateOvertime() ?? 0, $days))
         );
     }
 

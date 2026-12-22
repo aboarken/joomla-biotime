@@ -69,6 +69,13 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.48 – Early Overtime and Late Overtime
+
+1. An employee with check-in 07:00 and check-out 16:00 on a 07:30–15:30 day: the day's details show
+   Early Overtime 30 min and Late Overtime 30 min; My Attendance's cards add them up.
+2. A day with only a check-in (or only a check-out): no overtime for that day.
+3. There is no *Overtime* card any more, and no *Overtime pay codes* in Integration Settings.
+
 ### 1.3.47 – Overtime is Normal OT
 
 1. Manager Dashboard, February 2026, All Departments: the Overtime card equals the sum of Normal OT

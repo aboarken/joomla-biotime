@@ -17,7 +17,7 @@ final class ChartDataTest extends TestCase
 {
     private static function day(string $date, ?string $status, int $punches = 0, ?string $in = null): Day
     {
-        return new Day($date, array_fill(0, $punches, null), true, null, null, null, null, null, $in, null, true, null, null, null, null, $status, null);
+        return new Day($date, array_fill(0, $punches, null), true, null, null, null, null, null, $in, null, true, null, null, null, $status, null);
     }
 
     public function testEveryDaySoFarIsCountedOnce(): void

@@ -14,8 +14,7 @@ namespace BiotimePortal\Component\Biotime\Administrator\Database;
  * Reads one employee's attendance from ZKBioTime's own PostgreSQL database (0.6.0), read only:
  *  - punches:  iclock_transaction;
  *  - each day: ZKBioTime's calculated attendance, att_payloadbase (scheduled and actual times,
- *              late, early leave, worked time) with the timetable's name (att_timeinterval) and
- *              overtime (att_payloadovertime);
+ *              late, early leave, worked time) with the timetable's name (att_timeinterval);
  *  - holidays: att_holiday (for everyone, the employee's department or attendance group);
  *  - the employee: personnel_employee with department and position.
  *
@@ -23,7 +22,7 @@ namespace BiotimePortal\Component\Biotime\Administrator\Database;
  * Times are stored with a time zone; they are returned in the ZKBioTime server's time zone, as
  * the devices and ZKBioTime show them. Every query filters by this one employee.
  *
- * Duration columns (late, early_leave, worked, overtime) are whole numbers whose unit ZKBioTime
+ * Duration columns (late, early_leave, worked) are whole numbers whose unit ZKBioTime
  * does not document: "auto" compares each day's scheduled duration with its scheduled start and
  * end to tell seconds from minutes; the administrator can set the unit instead.
  */
@@ -44,29 +43,6 @@ final class AttendanceReader
         'weekend' => ['W', 'weekend'],
         'regular' => ['P', 'regular'],
     ];
-
-    /**
-     * Is this pay code overtime? 1.3.18: only the codes named in Integration Settings (Overtime pay
-     * codes, "Normal OT" by default), by name or symbol, exactly, ignoring case. 1.3.17 took any
-     * code with "OT" in its name or symbol, which also caught codes holding the worked time.
-     *
-     * @param list<string> $codes
-     */
-    public static function isOvertimeCode(mixed $symbol, mixed $name, array $codes): bool
-    {
-        $symbol = mb_strtolower(trim((string) $symbol));
-        $name   = mb_strtolower(trim((string) $name));
-
-        foreach ($codes as $code) {
-            $code = mb_strtolower(trim($code));
-
-            if ($code !== '' && ($code === $name || $code === $symbol)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     /** The attendance code holding the worked time of a calculated day (att_payloadattcode). */
     private const WORKED_CODE = 'worked hours';
@@ -100,9 +76,7 @@ final class AttendanceReader
     public function __construct(
         private readonly \Closure $connect,
         private readonly string $timezone,
-        private readonly string $unit = 'auto',
-        /** @var list<string> ZKBioTime's overtime pay codes (Settings::overtimeCodes(), 1.3.18) */
-        private readonly array $overtimeCodes = ['Normal OT']
+        private readonly string $unit = 'auto'
     ) {
         // A named zone PHP knows, aliases included (1.3.8: the list of identifiers has no aliases
         // such as Asia/Calcutta, which the service provider passes on since 1.3.7).
@@ -242,7 +216,7 @@ final class AttendanceReader
      *    ZKBioTime's calculation (att_payloadbase) when it has calculated the date, else from the
      *    schedules (see planned());
      *  - off: the employee has a schedule for the date but no timetable on it (a day off);
-     *  - late, early, worked, overtime (minutes), absent, leave: ZKBioTime's calculation
+     *  - late, early, worked (minutes), absent, leave: ZKBioTime's calculation
      *    (att_payloadbase), only for dates it has calculated;
      *  - holiday: its name.
      * Check-in and check-out are told from the punches by AttendanceService (12:00 rule).
@@ -267,7 +241,7 @@ final class AttendanceReader
         foreach ($rows as $r) {
             $date = (string) $r['att_date'];
             $d    = &$days[$date];
-            $d  ??= ['date' => $date, 'entries' => [], 'late' => 0, 'early' => 0, 'worked' => 0, 'overtime' => 0, 'absent' => false, 'leave' => false, 'off' => true];
+            $d  ??= ['date' => $date, 'entries' => [], 'late' => 0, 'early' => 0, 'worked' => 0, 'absent' => false, 'leave' => false, 'off' => true];
 
             if ($r['sched_in'] !== null || self::text($r['timetable']) !== null) {
                 $d['entries'][] = self::entry($r['timetable'], $r['sched_in'], $r['sched_out'], $r['tt_duration'], $r['in_above_margin']);
@@ -276,7 +250,6 @@ final class AttendanceReader
             $d['late']     += $minutes($r['late']) ?? 0;
             $d['early']    += $minutes($r['early_leave']) ?? 0;
             $d['worked']   += $minutes($r['total_worked']) ?? 0;
-            $d['overtime'] += $minutes($r['total_ot']) ?? 0;
             $d['absent']    = $d['absent'] || (int) $r['absent'] > 0;
             $d['leave']     = $d['leave'] || (int) $r['leave'] > 0;
             // A day off only when every timetable row of the date is one.
@@ -290,10 +263,6 @@ final class AttendanceReader
         foreach ($this->calculated($employee, $from, $to) as $date => $c) {
             if (!isset($days[$date])) {
                 $days[$date] = $c;
-            } elseif (($days[$date]['overtime'] ?? 0) === 0 && ($c['overtime'] ?? 0) > 0) {
-                // 1.3.45: a day in att_payloadbase without overtime there takes the overtime pay
-                // codes (Normal OT) ZKBioTime keeps in att_payloadpaycode; before, they were lost.
-                $days[$date]['overtime'] = $c['overtime'];
             }
         }
 
@@ -378,12 +347,9 @@ final class AttendanceReader
                 $matches(self::PAY_CODES['holiday'], $r['symbol'], $r['name']) => $d['holiday'] ??= 'Holiday',
                 $matches(self::PAY_CODES['weekend'], $r['symbol'], $r['name']) => $d['off'] = true,
                 $matches(self::PAY_CODES['regular'], $r['symbol'], $r['name']) => null,
-                // Overtime ("Normal OT", 1.3.17; only the codes of the settings, 1.3.18), not leave.
-                // Only the codes of the settings (Normal OT by default); 1.3.47: no longer every code of
-                // the overtime kind (1.3.45), which also added Holiday OT.
-                self::isOvertimeCode($r['symbol'], $r['name'], $this->overtimeCodes) => $d['overtime'] = ($d['overtime'] ?? 0) + $minutes,
-                // Other overtime codes (e.g. Holiday OT, att_paycode.code_type 2): neither overtime nor leave.
-                $this->isOvertimeType($r['pay_code_id'] ?? null)                => null,
+                // ZKBioTime's overtime codes (Normal OT, Holiday OT: att_paycode.code_type 2) are not
+                // read (1.3.48: overtime is Early and Late Overtime, from the punches); never leave.
+                $this->isOvertimeType($r['pay_code_id'] ?? null) || self::isOvertimeName($r['symbol'], $r['name']) => null,
                 // Any other pay code with time is a leave type defined in ZKBioTime, whatever its
                 // name or language (1.3.7 audit: only names containing the English word "leave" were
                 // recognised, so e.g. "إجازة سنوية" showed as Absent). Used only on days without punches.
@@ -610,6 +576,12 @@ final class AttendanceReader
 
     /** @var array<int, true>|null ids of the overtime pay codes, read once */
     private ?array $overtimeTypes = null;
+
+    /** ZKBioTime's overtime codes by name or symbol (when att_paycode cannot be read): "… OT". */
+    private static function isOvertimeName(mixed $symbol, mixed $name): bool
+    {
+        return \in_array(strtoupper(trim((string) $symbol)), ['NOT', 'HOT'], true) || preg_match('/\bOT$/i', trim((string) $name)) === 1;
+    }
 
     /** Whether a pay code id is one of ZKBioTime's overtime kind; att_paycode unreadable: no. */
     private function isOvertimeType(mixed $id): bool
@@ -921,10 +893,9 @@ final class AttendanceReader
                     to_char(b.check_out AT TIME ZONE :tz2, 'HH24:MI:SS') AS sched_out,
                     CAST(EXTRACT(EPOCH FROM (b.check_out - b.check_in)) AS integer) AS sched_seconds,
                     b.duration, b.late, b.early_leave, b.total_worked, b.absent, b.leave, b.day_off,
-                    t.alias AS timetable, t.in_above_margin, t.duration AS tt_duration, o.total_ot
+                    t.alias AS timetable, t.in_above_margin, t.duration AS tt_duration
                FROM att_payloadbase b
                LEFT JOIN att_timeinterval t ON t.id = b.timetable_id
-               LEFT JOIN att_payloadovertime o ON o.uuid = b.overtime_id
               WHERE b.emp_id {$who}
                 AND b.att_date >= CAST(:from AS date) AND b.att_date <= CAST(:to AS date)
               ORDER BY b.att_date, b.check_in",
