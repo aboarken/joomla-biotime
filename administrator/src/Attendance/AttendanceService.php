@@ -64,7 +64,7 @@ final class AttendanceService
      * code is recognised, whatever its name. 7 (1.3.18): overtime only from the overtime pay codes
      * of the settings (1.3.17 also counted codes holding the worked time).
      */
-    public const CACHE_VERSION = 9;
+    public const CACHE_VERSION = 10;
 
     /** The first year the portal offers (year lists, month navigation). */
     public const FIRST_YEAR = 2025;
@@ -472,8 +472,6 @@ final class AttendanceService
                 isset($row['late']) ? (int) $row['late'] : null,
                 isset($row['early']) ? (int) $row['early'] : null,
                 isset($row['worked']) ? (int) $row['worked'] : null,
-                // ZKBioTime's overtime pay codes only (1.3.47: 1.3.46 also counted punches outside the shift).
-                isset($row['overtime']) ? (int) $row['overtime'] : null,
                 $status,
                 $raw,
                 $weekend,

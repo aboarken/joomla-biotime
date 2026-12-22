@@ -68,7 +68,6 @@ final class Day
         public readonly ?int $late,
         public readonly ?int $early,
         public readonly ?int $worked,
-        public readonly ?int $overtime,
         public readonly ?string $status,
         public readonly ?string $statusRaw,
         public readonly bool $weekend = false,
@@ -124,6 +123,40 @@ final class Day
         $seconds = self::seconds($this->checkOut) - self::seconds($this->checkIn);
 
         return $seconds > 0 ? intdiv($seconds, 60) : null;
+    }
+
+    /**
+     * Early Overtime (1.3.48): minutes from the check-in to the start of the day's schedule, e.g.
+     * check-in 07:00 for a 07:30 start = 30. Only on a day with a schedule and with both the
+     * check-in and the check-out; otherwise null (not calculated).
+     */
+    public function earlyOvertime(): ?int
+    {
+        if (!$this->overtimeCounted()) {
+            return null;
+        }
+
+        return max(0, intdiv(self::seconds((string) $this->schedStart) - self::seconds((string) $this->checkIn), 60));
+    }
+
+    /**
+     * Late Overtime (1.3.48): minutes from the end of the day's schedule to the check-out, e.g.
+     * check-out 16:00 for a 15:30 end = 30. Same conditions as earlyOvertime(); a schedule that
+     * ends after midnight has none.
+     */
+    public function lateOvertime(): ?int
+    {
+        if (!$this->overtimeCounted() || self::seconds((string) $this->schedEnd) <= self::seconds((string) $this->schedStart)) {
+            return $this->overtimeCounted() ? 0 : null;
+        }
+
+        return max(0, intdiv(self::seconds((string) $this->checkOut) - self::seconds((string) $this->schedEnd), 60));
+    }
+
+    /** A schedule start and end, a check-in and a check-out: only then is overtime calculated. */
+    private function overtimeCounted(): bool
+    {
+        return $this->schedStart !== null && $this->schedEnd !== null && $this->checkIn !== null && $this->checkOut !== null;
     }
 
     /** The punch recorded at this time ("HH:MM:SS"), e.g. the one behind the check-in. */

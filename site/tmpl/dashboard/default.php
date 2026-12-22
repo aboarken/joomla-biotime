@@ -106,7 +106,8 @@ $stat = function (string $label, string $value, string $tone, string $filter = '
         echo $stat(Text::_('COM_BIOTIME_CARD_EARLY_TOTAL'), $e($f->duration($s->earlyMinutes)), Ui::cardTone('COM_BIOTIME_CARD_EARLY_TOTAL'), 'early');
         echo $stat(Text::_('COM_BIOTIME_CARD_LATE_EARLY'), $e($f->duration($s->lateEarlyMinutes())), Ui::cardTone('COM_BIOTIME_CARD_LATE_EARLY'));
         echo $stat(Text::_('COM_BIOTIME_CARD_WORKED'), $e($f->duration($s->workedMinutes)), Ui::cardTone('COM_BIOTIME_CARD_WORKED'));
-        echo $stat(Text::_('COM_BIOTIME_CARD_OVERTIME'), $e($f->duration($s->overtimeMinutes)), Ui::cardTone('COM_BIOTIME_CARD_OVERTIME'));
+        echo $stat(Text::_('COM_BIOTIME_CARD_EARLY_OVERTIME'), $e($f->duration($s->earlyOvertimeMinutes)), Ui::cardTone('COM_BIOTIME_CARD_EARLY_OVERTIME'));
+        echo $stat(Text::_('COM_BIOTIME_CARD_LATE_OVERTIME'), $e($f->duration($s->lateOvertimeMinutes)), Ui::cardTone('COM_BIOTIME_CARD_LATE_OVERTIME'));
         ?>
     </div>
 

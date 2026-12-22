@@ -186,7 +186,9 @@ final class AttendanceServiceTest extends TestCase
         self::assertSame(['Morning', '08:00:00', '17:00:00'], [$d2->schedule, $d2->schedStart, $d2->schedEnd]);
         self::assertSame(['Late Shift', '09:00:00', '18:00:00'], [$d3->schedule, $d3->schedStart, $d3->schedEnd]);
         self::assertSame([15, 180, 345], [$d3->late, $d3->early, $d3->worked], 'as ZKBioTime calculated them, nothing recalculated');
-        self::assertSame([0, 0, 540, 1], [$d2->late, $d2->early, $d2->worked, $d2->overtime], 'ZKBioTime\'s overtime only (1.3.47)');
+        self::assertSame([0, 0, 540], [$d2->late, $d2->early, $d2->worked]);
+        // 1.3.48: check-in 07:58:10 for 08:00, check-out 17:01 for 17:00.
+        self::assertSame([1, 1], [$d2->earlyOvertime(), $d2->lateOvertime()]);
         self::assertSame(['09:15:00', '15:00:00'], [$d3->checkIn, $d3->checkOut], 'check-in and check-out from the punches');
         self::assertTrue($d3->checkFromPunches);
         self::assertSame(['present', 'present', 'absent'], [$d2->status, $d3->status, $period->day('2026-11-05')->status]);
@@ -590,5 +592,23 @@ final class AttendanceServiceTest extends TestCase
         $day = $this->service()->month($this->alice, 2026, 11)->day('2026-11-10');
 
         self::assertSame(['other', 'Leave'], [$day->status, $day->statusRaw]);
+    }
+
+    public function testEarlyAndLateOvertimeNeedTheScheduleTheCheckInAndTheCheckOut(): void
+    {
+        $day = static fn (?string $start, ?string $end, ?string $in, ?string $out): Day => new Day('2026-11-02', [], true, 'Day', $start, $end, null, null, $in, $out, true, null, null, null, 'present', null);
+
+        $d = $day('07:30:00', '15:30:00', '07:00:00', '16:15:00');
+        self::assertSame([30, 45], [$d->earlyOvertime(), $d->lateOvertime()], 'before the start, after the end');
+        $d = $day('07:30:00', '15:30:00', '07:45:00', '15:00:00');
+        self::assertSame([0, 0], [$d->earlyOvertime(), $d->lateOvertime()], 'late in and early out: none');
+        $d = $day('07:30:00', '15:30:00', null, '17:00:00');
+        self::assertSame([null, null], [$d->earlyOvertime(), $d->lateOvertime()], 'no check-in: skipped');
+        $d = $day('07:30:00', '15:30:00', '06:00:00', null);
+        self::assertSame([null, null], [$d->earlyOvertime(), $d->lateOvertime()], 'no check-out: skipped');
+        $d = $day(null, null, '08:00:00', '12:00:00');
+        self::assertSame([null, null], [$d->earlyOvertime(), $d->lateOvertime()], 'no schedule: skipped');
+        $d = $day('22:00:00', '06:00:00', '21:30:00', '23:00:00');
+        self::assertSame([30, 0], [$d->earlyOvertime(), $d->lateOvertime()], 'a night shift: before its start only');
     }
 }

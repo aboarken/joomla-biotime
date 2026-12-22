@@ -40,7 +40,7 @@ final class TableCatalog
         'att_payloadtimecard'            => ['Calculation', 'Time cards: ZKBioTime\'s daily calculation (late in, early out, worked)', 'My Attendance, My Dashboard, Manager Dashboard'],
         'att_payloadbase'                => ['Calculation', 'Daily calculation (other builds)', 'My Attendance'],
         'att_payloadpaycode'             => ['Calculation', 'Pay codes of each calculated day (absent, leave)', 'My Attendance'],
-        'att_payloadovertime'            => ['Calculation', 'Overtime of each calculated day', 'My Attendance'],
+        'att_payloadovertime'            => ['Calculation', 'Overtime of each calculated day (not read since 1.3.48)', ''],
         'att_payloadattcode'             => ['Calculation', 'Attendance codes of each calculated day', 'My Attendance'],
         'att_paycode'                    => ['Leave', 'Pay codes: leave types, absence, weekend', 'My Leaves, My Attendance'],
         'att_leave'                      => ['Leave', 'Leave requests: dates, days, reason, attachment', 'My Leaves, My Approvals'],

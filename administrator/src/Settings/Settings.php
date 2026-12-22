@@ -63,8 +63,6 @@ final class Settings
         'db_ca'            => '',
         // Unit of ZKBioTime's duration columns: auto, minutes or seconds
         'db_duration_unit' => 'auto',
-        // ZKBioTime's pay codes that hold overtime (1.3.18), names or symbols, comma-separated
-        'overtime_codes'   => 'Normal OT',
         // Leave actions in the portal (1.3.19): approve and reject in My Approvals, cancel in My
         // Leaves. Off by default: it needs UPDATE grants on two ZKBioTime tables (docs/DATABASE.md).
         'leave_actions'    => '0',
@@ -362,33 +360,6 @@ final class Settings
      *
      * @return list<int>
      */
-    /**
-     * ZKBioTime's pay codes whose minutes are overtime (1.3.18): names or symbols as ZKBioTime
-     * shows them, e.g. "Normal OT" or "Normal OT, Weekend OT"; matched exactly, ignoring case.
-     *
-     * @return list<string>
-     */
-    public function overtimeCodes(): array
-    {
-        return self::parseCodes($this->get('overtime_codes'));
-    }
-
-    /** @return list<string> at most 20 codes of at most 50 characters, without duplicates */
-    public static function parseCodes(string $value): array
-    {
-        $codes = [];
-
-        foreach (explode(',', $value) as $code) {
-            $code = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', '', $code));
-
-            if ($code !== '' && mb_strlen($code) <= 50 && !\in_array(mb_strtolower($code), array_map('mb_strtolower', $codes), true)) {
-                $codes[] = $code;
-            }
-        }
-
-        return \array_slice($codes, 0, 20);
-    }
-
     public function weekendDays(): array
     {
         return self::parseWeekdays($this->get('weekend_days'));

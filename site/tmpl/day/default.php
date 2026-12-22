@@ -45,8 +45,9 @@ $min   = fn (?int $minutes): string => LayoutHelper::render('biotime.minutes', [
             <div><dt><?php echo Text::_('COM_BIOTIME_COL_EARLY'); ?></dt><dd><?php echo $min($d->early); ?></dd></div>
             <div><dt><?php echo Text::_('COM_BIOTIME_COL_LATE_EARLY'); ?></dt><dd><?php echo $min(($d->late ?? 0) + ($d->early ?? 0)); ?></dd></div>
             <div><dt><?php echo Text::_('COM_BIOTIME_COL_WORKED'); ?></dt><dd><?php echo $e($f->duration($d->worked !== null && $d->worked > 0 ? $d->worked : null)); ?></dd></div>
-            <?php if (($d->overtime ?? 0) > 0) : ?>
-                <div><dt><?php echo Text::_('COM_BIOTIME_COL_OVERTIME'); ?></dt><dd><?php echo $e($f->duration($d->overtime)); ?></dd></div>
+            <?php if ($d->earlyOvertime() !== null) : ?>
+                <div><dt><?php echo Text::_('COM_BIOTIME_COL_EARLY_OVERTIME'); ?></dt><dd><?php echo $min($d->earlyOvertime()); ?></dd></div>
+                <div><dt><?php echo Text::_('COM_BIOTIME_COL_LATE_OVERTIME'); ?></dt><dd><?php echo $min($d->lateOvertime()); ?></dd></div>
             <?php endif; ?>
             <div><dt><?php echo Text::_('COM_BIOTIME_COL_SPAN'); ?></dt><dd><?php echo $e($f->duration($d->span())); ?></dd></div>
             <div><dt><?php echo Text::_('COM_BIOTIME_COL_STATUS'); ?></dt><dd><?php echo LayoutHelper::render('biotime.status', ['day' => $d, 'f' => $f]); ?></dd></div>
