@@ -329,7 +329,10 @@ final class LeaveWriter
     /** @return array<string, mixed>|null */
     private function lockRequest(\PDO $pdo, int $requestId): ?array
     {
-        return $this->rows($pdo, 'SELECT id, approval_status, employee_id FROM workflow_workflowinstance WHERE id = :id FOR UPDATE', [':id' => $requestId])[0] ?? null;
+        // A leave request only (1.3.50): ZKBioTime's other requests (overtime, manual log,
+        // training) share the workflow tables and are never decided or cancelled from the portal.
+        return $this->rows($pdo, 'SELECT w.id, w.approval_status, w.employee_id FROM workflow_workflowinstance w
+            JOIN att_leave l ON l.workflowinstance_ptr_id = w.id WHERE w.id = :id FOR UPDATE OF w', [':id' => $requestId])[0] ?? null;
     }
 
     /** @return list<array<string, mixed>> in order */

@@ -45,6 +45,12 @@ final class LeaveRequestTest extends TestCase
         self::assertSame(1.0, self::from('14-12-2026', null, '07:00', '15:00')->days);
     }
 
+    public function testPartOfADayIsNeverMoreThanOneDay(): void
+    {
+        // 1.3.50 (audit): 09:00 to 19:00 was 1.25 days, and then shown as several days.
+        self::assertSame(1.0, self::from('14-12-2026', null, '09:00', '19:00')->days);
+    }
+
     public function testAWeekendDayOfTheEmployeesShiftCanBeRequested(): void
     {
         $zone = new \DateTimeZone('Asia/Riyadh');

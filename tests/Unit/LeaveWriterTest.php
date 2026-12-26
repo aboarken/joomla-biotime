@@ -171,6 +171,13 @@ final class LeaveWriterTest extends TestCase
         $this->refused(LeaveActionException::NOT_FOUND, fn () => $this->writer()->decide(9099, 1, 'E1', true, ''));
         // Bob holds no approver role.
         $this->refused(LeaveActionException::NOT_YOUR_STAGE, fn () => $this->writer()->decide(9004, 2, 'E2', true, ''));
+        // 1.3.50 (audit): a request of ZKBioTime that is no leave (overtime, manual log: the same
+        // workflow tables, no att_leave row) is neither decided nor cancelled from the portal.
+        $this->admin->exec('INSERT INTO workflow_workflowinstance VALUES (9007, NULL, 1, NULL, NULL, NULL, 2, 9)');
+        $this->admin->exec("INSERT INTO workflow_nodeinstance VALUES (9701, '0', 1, 1, NULL, NULL, true, true, NULL, 9007, 900)");
+        $this->refused(LeaveActionException::NOT_FOUND, fn () => $this->writer()->decide(9007, 1, 'E1', true, ''));
+        $this->refused(LeaveActionException::NOT_FOUND, fn () => $this->writer()->cancel(9007, 2, 'E2', ''));
+        self::assertSame(1, (int) $this->request(9007)['approval_status'], 'still pending');
         self::assertSame([[1, false, true, true, null, null]], $this->stages(9004), 'nothing changed');
     }
 

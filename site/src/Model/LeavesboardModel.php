@@ -13,7 +13,9 @@ namespace BiotimePortal\Component\Biotime\Site\Model;
 use BiotimePortal\Component\Biotime\Administrator\Attendance\DateRange;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbException;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveReader;
+use Joomla\CMS\Access\Exception\NotAllowed;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
 use Joomla\Registry\Registry;
 
 /**
@@ -38,13 +40,49 @@ final class LeavesboardModel extends PortalModel
     /** The menu item's options (the page's own menu item; empty for any other). */
     public function menuParams(): Registry
     {
+        return $this->ownMenuItem()?->getParams() ?? new Registry();
+    }
+
+    /** The Leaves Dashboard menu item this page was opened from, if any. */
+    private function ownMenuItem(): ?object
+    {
         $item = Factory::getApplication()->getMenu()->getActive();
 
-        if ($item !== null && ($item->query['option'] ?? '') === 'com_biotime' && ($item->query['view'] ?? '') === 'leavesboard') {
-            return $item->getParams();
+        return $item !== null && self::isBoardItem($item) ? $item : null;
+    }
+
+    private static function isBoardItem(object $item): bool
+    {
+        return ($item->query['option'] ?? '') === 'com_biotime' && ($item->query['view'] ?? '') === 'leavesboard';
+    }
+
+    /**
+     * The leave types of every Leaves Dashboard menu item this user may open (Joomla lists only
+     * the items of the user's access levels): what the user may see of other employees' requests
+     * outside the page itself, e.g. an attachment (1.3.50).
+     *
+     * @return list<int>|null null: no such menu item; empty: every leave type
+     */
+    public static function typesOfMenuItems(): ?array
+    {
+        $types = null;
+
+        foreach ((array) Factory::getApplication()->getMenu()->getItems('component', 'com_biotime') as $item) {
+            if (!self::isBoardItem($item)) {
+                continue;
+            }
+
+            $value = $item->getParams()->get('leave_types', []);
+            $own   = \BiotimePortal\Component\Biotime\Administrator\Settings\Settings::parseIds(\is_array($value) || \is_string($value) ? $value : []);
+
+            if ($own === []) {
+                return [];
+            }
+
+            $types = array_values(array_unique(array_merge($types ?? [], $own)));
         }
 
-        return new Registry();
+        return $types;
     }
 
     /**
@@ -108,6 +146,15 @@ final class LeavesboardModel extends PortalModel
      */
     public function requests(string $from, string $to): array
     {
+        // Everyone's requests: checked here too, whatever led to this model (1.3.50).
+        $this->identity();
+
+        // Only from a Leaves Dashboard menu item, whose options say which leave types are shown:
+        // without one (the bare address) the page would show every type.
+        if (!Factory::getApplication()->getIdentity()?->authorise('zkb.leavesboard.view', 'com_biotime') || $this->ownMenuItem() === null) {
+            throw new NotAllowed(Text::_('COM_BIOTIME_NOT_AUTHORISED'), 403);
+        }
+
         return $this->withKeptAttachments($this->biotime()->getLeaveReader()->allRequests($this->leaveTypeFilter(), $from, $to));
     }
 

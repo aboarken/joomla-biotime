@@ -102,7 +102,7 @@ final class LeaveRequest
             $to      = new \DateTimeImmutable($first . ' ' . $times[1], $zone);
             $minutes = ($to->getTimestamp() - $from->getTimestamp()) / 60;
 
-            return new self($payCodeId, $from, $to, max(0.01, round($minutes / (self::DAY_HOURS * 60), 2)), $reason, true);
+            return new self($payCodeId, $from, $to, min(1.0, max(0.01, round($minutes / (self::DAY_HOURS * 60), 2))), $reason, true);
         }
 
         // Calendar days, weekend days included, as ZKBioTime counts them (1.3.21: its own requests

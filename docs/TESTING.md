@@ -69,6 +69,17 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.50 – Audit fixes
+
+1. Logged out, open `index.php?option=com_biotime&task=leave.display&view=leavesboard`: a "not
+   found" page (until 1.3.49: every employee's leave requests). Logged in: the same.
+2. Leaves Dashboard from its menu item: as before. Its bare address
+   (`index.php?option=com_biotime&view=leavesboard`, no menu item): "not authorised".
+3. A Leaves Dashboard user downloads an attachment of a leave type the menu item shows: the file;
+   of a type it does not show: "not found".
+4. Manager Dashboard, untick every date, keep a total column, Export PDF: the totals are filled.
+5. An employee on a night shift (e.g. 22:00–06:00): no Early or Late Overtime on those days.
+
 ### 1.3.49 – No overtime on days with leave
 
 1. An employee with an early leave (part of a day, pending or approved) who punched in before the

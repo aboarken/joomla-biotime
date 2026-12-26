@@ -188,11 +188,14 @@ class HtmlView extends BaseHtmlView
 
                 // The report: only the columns ticked in the table's header (1.3.39); its totals and
                 // cards count only those dates.
+                $allDates = $this->dates;
+
                 if ($this->report) {
                     ['dates' => $this->dates, 'totals' => $this->totals] = ExportColumns::parse($input->get('cols', null, 'raw'), $this->dates);
                 }
 
-                $shown = array_flip($this->dates);
+                // Only totals ticked (1.3.50): they count the whole period, as on the page.
+                $shown = array_flip($this->report && $this->dates === [] ? $allDates : $this->dates);
 
                 foreach ($this->employees as $e) {
                     $row     = ['employee' => $e, 'days' => [], 'late' => 0, 'early' => 0, 'absent' => 0];
