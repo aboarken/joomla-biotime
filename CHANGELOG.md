@@ -3,6 +3,24 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.50] - 2026-12-26
+
+Fixes from an audit of 1.3.49 (`docs/AUDIT.md`). **Please update: the first is a security fix.**
+
+### Security
+- **The Leaves Dashboard could be opened without logging in.** An address with `task=leave.display` showed a portal page without the portal's checks (login, page permission, report token): for the Leaves Dashboard that was every employee's leave requests, to anyone (since 1.3.36). The leave controller now refuses to show pages, and the Leaves Dashboard checks the user itself.
+- **The Leaves Dashboard only opens from its menu item.** Its bare address showed every leave type instead of the menu item's; its users download attachments only of the leave types their Leaves Dashboard menu items show.
+- **Approve, Reject and Cancel act on leave requests only**, never on ZKBioTime's other requests (overtime, manual log, training) by their id.
+- **A manager who lost every department** stops seeing the former team within minutes (an older copy could stay in use for days).
+- **Request Leave** reads the employee's schedule only for dates a request may have.
+
+### Fixed
+- **Night shifts** (a schedule that ends after midnight) have no Early or Late Overtime: the morning punch that ends the night before counted as up to 16 hours of Early Overtime.
+- **A leave that ends at 00:00** no longer removes the overtime of the day that starts then; leave requests near a month's first or last day are found whatever the database session's time zone.
+- **Manager Dashboard export with only total columns ticked** printed empty totals: they now count the whole period.
+- **A specific-time leave request** is never more than 1 day (09:00 to 19:00 was 1.25 days).
+- Cached months are recalculated.
+
 ## [1.3.49] - 2026-12-22
 
 ### Changed

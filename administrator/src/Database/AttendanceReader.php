@@ -593,7 +593,8 @@ final class AttendanceReader
 
         foreach ($this->fromBulk('leavereq', $employee['id'], $from, $to) ?? $this->optional(self::sql('leavereq', '= :emp'), $this->tzRange($from, $to) + [':emp' => $employee['id']]) as $r) {
             $d   = new \DateTimeImmutable(max((string) $r['sd'], $first));
-            $end = min((string) $r['ed'], $last);
+            // (A request of no length: its own day.)
+            $end = min(max((string) $r['ed'], (string) $r['sd']), $last);
 
             for (; $d->format('Y-m-d') <= $end; $d = $d->modify('+1 day')) {
                 $dates[$d->format('Y-m-d')] = true;
@@ -961,12 +962,13 @@ final class AttendanceReader
                JOIN att_timeinterval t ON t.id = x.time_interval_id
               WHERE x.employee_id {$who} AND x.att_date >= CAST(:from AS date) AND x.att_date <= CAST(:to AS date)
               ORDER BY x.att_date, t.in_time",
-            // Leave requests pending (1) or approved (2), 1.3.49.
-            'leavereq' => "SELECT w.employee_id AS k, to_char(l.start_time AT TIME ZONE :tz1, 'YYYY-MM-DD') AS sd, to_char(l.end_time AT TIME ZONE :tz2, 'YYYY-MM-DD') AS ed
+            // Leave requests pending (1) or approved (2), 1.3.49. A leave that ends at 00:00 ends the
+            // day before (1.3.50); a day more on each side, whatever the session's time zone.
+            'leavereq' => "SELECT w.employee_id AS k, to_char(l.start_time AT TIME ZONE :tz1, 'YYYY-MM-DD') AS sd, to_char((l.end_time - interval '1 second') AT TIME ZONE :tz2, 'YYYY-MM-DD') AS ed
                FROM att_leave l
                JOIN workflow_workflowinstance w ON w.id = l.workflowinstance_ptr_id
               WHERE w.employee_id {$who} AND w.approval_status IN (1, 2)
-                AND CAST(l.start_time AS date) <= CAST(:to AS date) AND CAST(l.end_time AS date) >= CAST(:from AS date) - 1",
+                AND CAST(l.start_time AS date) <= CAST(:to AS date) + 1 AND CAST(l.end_time AS date) >= CAST(:from AS date) - 1",
         };
     }
 

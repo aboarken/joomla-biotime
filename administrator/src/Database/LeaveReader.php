@@ -208,11 +208,17 @@ final class LeaveReader
      * A request's portal attachment for the Leaves Dashboard (1.3.36), whose users may see every
      * employee's requests (Joomla permission zkb.leavesboard.view, checked by the caller).
      *
+     * @param list<int> $payCodes only a request of these leave types (1.3.50: the types the
+     *                            user's Leaves Dashboard pages show); empty: every type
+     *
      * @throws DbException
      */
-    public function attachmentOfRequest(int $requestId, ?string $kept = null): ?string
+    public function attachmentOfRequest(int $requestId, ?string $kept = null, array $payCodes = []): ?string
     {
-        $rows = $this->q()->rows('SELECT l.attachment FROM att_leave l WHERE l.workflowinstance_ptr_id = :id', [':id' => $requestId]);
+        $types = array_values(array_unique(array_filter(array_map('intval', $payCodes), static fn (int $i): bool => $i > 0)));
+        // Integers only (cast above), so the list is safe in the statement.
+        $rows  = $this->q()->rows('SELECT l.attachment FROM att_leave l WHERE l.workflowinstance_ptr_id = :id'
+            . ($types !== [] ? ' AND l.pay_code_id IN (' . implode(',', $types) . ')' : ''), [':id' => $requestId]);
 
         if ($rows === []) {
             return null;

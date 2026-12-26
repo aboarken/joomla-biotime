@@ -19,10 +19,12 @@ use BiotimePortal\Component\Biotime\Administrator\Database\LeaveActionException;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveRequest;
 use BiotimePortal\Component\Biotime\Administrator\Identity\Identity;
 use BiotimePortal\Component\Biotime\Administrator\Support\SourceException;
+use BiotimePortal\Component\Biotime\Site\Model\LeavesboardModel;
 use BiotimePortal\Component\Biotime\Site\Model\LeavesModel;
 use Joomla\CMS\Access\Exception\NotAllowed;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
+use Joomla\CMS\Router\Exception\RouteNotFoundException;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Uri\Uri;
 
@@ -53,6 +55,16 @@ final class LeaveController extends BaseController
      * punches now carry their device, so lists cached by earlier versions are never read.
      */
     public const CACHED_LISTS = ['leaves3:mine', 'leaves3:waiting', 'leaves3:decided'];
+
+    /**
+     * No page is shown from here (1.3.50). Joomla gives every controller a display task, also as
+     * the task for a name it does not know: task=leave.display (or leave.anything) would show a
+     * page without DisplayController's checks (login, page permission, report token).
+     */
+    public function display($cachable = false, $urlparams = [])
+    {
+        throw new RouteNotFoundException(Text::_('JERROR_PAGE_NOT_FOUND'), 404);
+    }
 
     public function approve(): void
     {
@@ -125,7 +137,10 @@ final class LeaveController extends BaseController
                 $service->weekendDays(),
                 $service->today(),
                 // Weekend weekdays the employee's own shift works (1.3.45, e.g. Saturday staff).
-                self::workingWeekendDates($service, $identity, $typed['from'], $span === 'time' ? $typed['from'] : $typed['to'])
+                // Read only for dates a request may have (1.3.50), never for any year typed.
+                self::withinRequestWindow($typed['from'], $span === 'time' ? $typed['from'] : $typed['to'], $service->today())
+                    ? self::workingWeekendDates($service, $identity, $typed['from'], $span === 'time' ? $typed['from'] : $typed['to'])
+                    : []
             );
         } catch (LeaveActionException $e) {
             // Nothing was sent to ZKBioTime: not counted, not recorded.
@@ -242,8 +257,11 @@ final class LeaveController extends BaseController
             $name = $requestId > 0 ? $component->getLeaveReader()->attachmentFor($requestId, (int) $identity->employeeId(), $kept) : null;
 
             // Leaves Dashboard (1.3.36): its users see every employee's requests and attachments.
-            if ($name === null && $board && $requestId > 0) {
-                $name = $component->getLeaveReader()->attachmentOfRequest($requestId, $kept);
+            // Only of the leave types their Leaves Dashboard menu items show (1.3.50).
+            $types = $name === null && $board && $requestId > 0 ? LeavesboardModel::typesOfMenuItems() : null;
+
+            if ($types !== null) {
+                $name = $component->getLeaveReader()->attachmentOfRequest($requestId, $kept, $types);
             }
         } catch (DbException | \RuntimeException) {
             $name = null;
@@ -270,6 +288,21 @@ final class LeaveController extends BaseController
         $this->app->sendHeaders();
         readfile($path);
         $this->app->close();
+    }
+
+    /** Whether From – To (as typed) are dates within the days a leave request may have. */
+    private static function withinRequestWindow(string $from, string $to, string $today): bool
+    {
+        $first = DateRange::parse($from);
+        $last  = DateRange::parse($to);
+
+        if ($first === null || $last === null || $last < $first) {
+            return false;
+        }
+
+        $now = new \DateTimeImmutable($today);
+
+        return $first >= $now->modify('-' . LeaveRequest::PAST_DAYS . ' days')->format('Y-m-d') && $last <= $now->modify('+' . LeaveRequest::FUTURE_DAYS . ' days')->format('Y-m-d');
     }
 
     /** @param string|list<string> $permission any one of them */

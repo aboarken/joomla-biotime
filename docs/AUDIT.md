@@ -1,7 +1,46 @@
 # Audit of com_biotime
 
-Two full audits are recorded here: of version 1.3.7 (fixes in 1.3.8, directly below) and of
+Three full audits are recorded here: of version 1.3.49 (fixes in 1.3.50, directly below), of
+version 1.3.7 (fixes in 1.3.8) and of
 version 1.3.6 (fixes in 1.3.7, sections 1 to 7). The first audit (1.0.17) is kept at the end.
+
+## Third audit: version 1.3.49, fixed in 1.3.50
+
+**What was done.** The tests (228), PHP and JavaScript syntax checks, the package check, the
+dependency audits and a static analysis (PHPStan level 5) were run; three independent reviews read
+the portal pages, the database and administrator side with installer and release workflow, and the
+attendance logic (the logic findings were reproduced with the test fixtures). Each finding was
+checked against the code before anything changed.
+
+**Result.** One Critical finding, fixed. No SQL injection, no missing CSRF token on an action, no
+unescaped output, no way for a URL value to choose another employee.
+
+| # | Severity | Finding | Status in 1.3.50 |
+|---|---|---|---|
+| C1 | **Critical** (security) | **`task=leave.display` showed pages without the portal's checks.** Joomla gives every controller a display task; the login, page permission and report-token checks were only in `DisplayController`. The Leaves Dashboard model did not check the user itself, so every employee's leave requests were readable without logging in (since 1.3.36). Other pages stayed limited to the logged-in employee's own data. | **Fixed**: `LeaveController` refuses display; the Leaves Dashboard model checks login, match and permission. Test added. |
+| M1 | Medium (security) | **The Leaves Dashboard's leave types could be bypassed** by opening its address without its menu item; attachments ignored the types. | **Fixed**: only from its menu item; attachments limited to the types of the user's Leaves Dashboard menu items. Test added. |
+| M2 | Medium (security) | **A manager who lost every department kept the former team** from an older cached copy, for up to 7 days. | **Fixed**: "none" is cached too. |
+| M3 | Low to Medium (security) | **Approve, Reject, Cancel were not limited to leave requests**: the id of another ZKBioTime request (overtime, manual log) was accepted from an approver of its stage, or its owner. | **Fixed**. Test added. |
+| M4 | Medium (correctness) | **Night shifts got up to 16 hours of Early Overtime a day.** | **Fixed**: not calculated for a schedule that ends after midnight. Test changed. |
+| M5 | Medium (correctness) | **Export with only total columns ticked printed empty totals.** | **Fixed**. |
+| L1 | Low | Request Leave read (and cached) months for any year typed, before validation. | **Fixed**. |
+| L2 | Low | A specific-time request longer than 8 hours counted more than 1 day. | **Fixed**. Test added. |
+| L3 | Low | A leave ending at 00:00 removed the next day's overtime; the leave-request filter depended on the session's time zone at a month's edge. | **Fixed**. |
+
+**Open: decisions for the site owner**
+
+| # | Severity | Finding |
+|---|---|---|
+| O1 | Medium | **Resigned employees keep portal access** while their Joomla account is enabled: `personnel_resign` is not read when matching or re-checking a user. Disable the Joomla account when an employee leaves. |
+| O2 | Medium | **User Mappings, "Confirm" on a suspended row re-activates the old employee**, also after the employee-code field was corrected. Use "Rematch" after correcting a code. |
+| O3 | Medium | **Pay codes are recognised by symbol first.** A custom leave type whose symbol is `L`, `E`, `A`, `H`, `W` or `P` is read as Late In, Early Out, Absent, Holiday, Weekend or regular time; a custom overtime code not of ZKBioTime's overtime kind is read as leave. ZKBioTime's default codes are not affected. |
+| O4 | Low to Medium | **A manager's scope follows ZKBioTime's admin user** whose username equals the employee code, or whose e-mail or username equals the employee's e-mail. Whoever can edit an employee's e-mail in ZKBioTime can give that employee an administrator's departments. |
+| O5 | Low to Medium | **The approver check uses the stage's role only**, not a department limit of the workflow node (`approver_by_overall`); unverified whether ZKBioTime limits role holders by department. |
+| O6 | Low | **Attachments are under the web root**, protected by `.htaccess` and `web.config`: on nginx the folder needs its own deny rule. |
+| O7 | Low | Unanswered requests are revoked on a page load (once per user session and 15 minutes), not by a scheduled task. |
+| O8 | Low | The audit table is never pruned; uninstalling keeps the attachments folder; the heavy pages (Manager Dashboard, Leaves Dashboard) have no hourly limit, only the report has. |
+| O9 | Low | A split shift with a part after midnight takes the wrong schedule end; a leave request for a month already settled removes that day's overtime only when the month is read again (up to 24 hours). |
+| O10 | Low | Release workflow: the manifest version is put into shell commands directly (not exploitable from a fork); nothing checks the committed PDF library against its lock file. |
 
 ## Second audit: version 1.3.7, fixed in 1.3.8
 

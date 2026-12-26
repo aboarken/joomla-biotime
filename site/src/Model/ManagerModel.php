@@ -81,9 +81,9 @@ final class ManagerModel extends PortalModel
 
         $this->departments = $this->readDepartments();
 
-        if ($this->departments !== []) {
-            $cache->set($this->identity(), self::CACHE . 'departments', ['d' => $this->departments], $this->scopeTtl());
-        }
+        // None is kept too, for a minute (1.3.50): otherwise the older copy of a manager who lost
+        // every department stayed in use for days.
+        $cache->set($this->identity(), self::CACHE . 'departments', ['d' => $this->departments], $this->departments !== [] ? $this->scopeTtl() : 60);
 
         return $this->departments;
     }

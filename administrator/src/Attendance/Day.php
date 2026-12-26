@@ -143,13 +143,12 @@ final class Day
 
     /**
      * Late Overtime (1.3.48): minutes from the end of the day's schedule to the check-out, e.g.
-     * check-out 16:00 for a 15:30 end = 30. Same conditions as earlyOvertime(); a schedule that
-     * ends after midnight has none.
+     * check-out 16:00 for a 15:30 end = 30. Same conditions as earlyOvertime().
      */
     public function lateOvertime(): ?int
     {
-        if (!$this->overtimeCounted() || self::seconds((string) $this->schedEnd) <= self::seconds((string) $this->schedStart)) {
-            return $this->overtimeCounted() ? 0 : null;
+        if (!$this->overtimeCounted()) {
+            return null;
         }
 
         return max(0, intdiv(self::seconds((string) $this->checkOut) - self::seconds((string) $this->schedEnd), 60));
@@ -158,7 +157,10 @@ final class Day
     /** A schedule start and end, a check-in and a check-out: only then is overtime calculated. */
     private function overtimeCounted(): bool
     {
-        return !$this->onLeave && $this->schedStart !== null && $this->schedEnd !== null && $this->checkIn !== null && $this->checkOut !== null;
+        // Not a schedule that ends after midnight (1.3.50): its morning punch is the end of the
+        // night before, which counted as hours of Early Overtime.
+        return !$this->onLeave && $this->schedStart !== null && $this->schedEnd !== null && $this->checkIn !== null && $this->checkOut !== null
+            && self::seconds($this->schedEnd) > self::seconds($this->schedStart);
     }
 
     /** The punch recorded at this time ("HH:MM:SS"), e.g. the one behind the check-in. */

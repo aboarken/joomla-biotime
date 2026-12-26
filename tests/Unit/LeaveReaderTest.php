@@ -142,6 +142,9 @@ final class LeaveReaderTest extends TestCase
         self::assertSame('kept.pdf', $reader->attachmentOfRequest(501, 'portal/kept.pdf'), 'kept by the portal');
         self::assertNull($reader->attachmentOfRequest(500), 'ZKBioTime keeps its own files');
         self::assertNull($reader->attachmentOfRequest(9999, 'portal/kept.pdf'), 'no such request');
+        // 1.3.50 (audit): only of the leave types the user's Leaves Dashboard pages show.
+        self::assertSame('doctor-note.pdf', $reader->attachmentOfRequest(502, null, [30, 31]));
+        self::assertNull($reader->attachmentOfRequest(502, null, [31]), 'another leave type');
     }
 
     public function testWithoutTheGrantTheErrorSaysSo(): void
