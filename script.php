@@ -131,6 +131,35 @@ return new class () implements ServiceProviderInterface {
                         // Not critical: Joomla's tmp folder can be emptied by hand.
                     }
 
+                    // Leave attachments (1.3.51, audit): employees' PDF files (e.g. medical notes) were
+                    // left on disk. The folder of Integration Settings (else the default), and only
+                    // when it is the portal's own: it holds the .htaccess the portal wrote there.
+                    try {
+                        $folder = 'files/attendance';
+
+                        try {
+                            $db    = Factory::getContainer()->get(DatabaseInterface::class);
+                            $query = $db->createQuery()->select($db->quoteName('value'))->from($db->quoteName('#__biotime_settings'))
+                                ->where($db->quoteName('name') . ' = ' . $db->quote('attachment_folder'));
+                            $set   = trim((string) $db->setQuery($query)->loadResult(), "/\\ \t\n");
+
+                            if (preg_match('~^[A-Za-z0-9_-]{1,50}(/[A-Za-z0-9_-]{1,50}){0,4}$~', $set) === 1) {
+                                $folder = $set;
+                            }
+                        } catch (\Throwable) {
+                            // The default folder.
+                        }
+
+                        $path   = JPATH_ROOT . '/' . $folder;
+                        $marker = is_file($path . '/.htaccess') ? (string) file_get_contents($path . '/.htaccess') : '';
+
+                        if (str_contains($marker, 'Leave attachments (com_biotime)')) {
+                            Folder::delete($path);
+                        }
+                    } catch (\Throwable) {
+                        // Not critical: the folder can be deleted by hand.
+                    }
+
                     // The component's own log (1.3.8): it holds user ids and database error text.
                     try {
                         $log = rtrim((string) Factory::getApplication()->get('log_path', JPATH_ADMINISTRATOR . '/logs'), '/\\') . '/com_biotime.php';

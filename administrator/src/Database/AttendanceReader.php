@@ -301,7 +301,12 @@ final class AttendanceReader
 
             $d['schedule']    = $names !== [] ? implode(' + ', $names) : null;
             $d['sched_start'] = $starts[0]['start'] ?? null;
-            $d['sched_end']   = $ends[0]['end'] ?? null;
+            // The end of the timetable that starts last (1.3.51, audit): of 08:00–12:00 and
+            // 22:00–02:00 it is 02:00 (a day that ends after midnight), not 12:00, the latest time
+            // on the clock. When that timetable's end is not known the day has no end (and so no
+            // overtime), never an earlier timetable's.
+            $last             = $starts !== [] ? $starts[array_key_last($starts)] : null;
+            $d['sched_end']   = $last !== null ? $last['end'] : ($ends[0]['end'] ?? null);
             // The check-in / check-out cut-off of the day's first timetable (see entry()).
             $d['cutoff']      = $starts[0]['cutoff'] ?? null;
             unset($d['entries']);
@@ -334,8 +339,16 @@ final class AttendanceReader
             }
         }
 
-        $matches = static function (array $code, mixed $symbol, mixed $name): bool {
-            return strcasecmp(trim((string) $symbol), $code[0]) === 0 || strcasecmp(trim((string) $name), $code[1]) === 0;
+        // 1.3.51 (audit): a leave type of ZKBioTime (att_paycode.code_type 3) is leave whatever its
+        // symbol; until then a custom leave type with the symbol L, E, A, H, W or P was read as
+        // Late In, Early Out, Absent, Holiday, Weekend or regular time. A code with the standard
+        // code's own name is still that code.
+        $matches = function (array $code, mixed $symbol, mixed $name, mixed $id = null): bool {
+            if (strcasecmp(trim((string) $name), $code[1]) === 0) {
+                return true;
+            }
+
+            return strcasecmp(trim((string) $symbol), $code[0]) === 0 && $this->payCodeKind($id) !== 'leave';
         };
 
         foreach ($this->fromBulk('paycode', $employee['id'], $from, $to) ?? $this->optional(self::sql('paycode', '= :emp'), $range) as $r) {
@@ -349,15 +362,16 @@ final class AttendanceReader
             $d = &$days[$date];
 
             match (true) {
-                $matches(self::PAY_CODES['late'], $r['symbol'], $r['name'])    => $d['late'] = ($d['late'] ?? 0) + $minutes,
-                $matches(self::PAY_CODES['early'], $r['symbol'], $r['name'])   => $d['early'] = ($d['early'] ?? 0) + $minutes,
-                $matches(self::PAY_CODES['absent'], $r['symbol'], $r['name'])  => $d['absent'] = true,
-                $matches(self::PAY_CODES['holiday'], $r['symbol'], $r['name']) => $d['holiday'] ??= 'Holiday',
-                $matches(self::PAY_CODES['weekend'], $r['symbol'], $r['name']) => $d['off'] = true,
-                $matches(self::PAY_CODES['regular'], $r['symbol'], $r['name']) => null,
+                $matches(self::PAY_CODES['late'], $r['symbol'], $r['name'], $r['pay_code_id'] ?? null)    => $d['late'] = ($d['late'] ?? 0) + $minutes,
+                $matches(self::PAY_CODES['early'], $r['symbol'], $r['name'], $r['pay_code_id'] ?? null)   => $d['early'] = ($d['early'] ?? 0) + $minutes,
+                $matches(self::PAY_CODES['absent'], $r['symbol'], $r['name'], $r['pay_code_id'] ?? null)  => $d['absent'] = true,
+                $matches(self::PAY_CODES['holiday'], $r['symbol'], $r['name'], $r['pay_code_id'] ?? null) => $d['holiday'] ??= 'Holiday',
+                $matches(self::PAY_CODES['weekend'], $r['symbol'], $r['name'], $r['pay_code_id'] ?? null) => $d['off'] = true,
+                $matches(self::PAY_CODES['regular'], $r['symbol'], $r['name'], $r['pay_code_id'] ?? null) => null,
                 // ZKBioTime's overtime codes (Normal OT, Holiday OT: att_paycode.code_type 2) are not
                 // read (1.3.48: overtime is Early and Late Overtime, from the punches); never leave.
-                $this->isOvertimeType($r['pay_code_id'] ?? null) || self::isOvertimeName($r['symbol'], $r['name']) => null,
+                $this->payCodeKind($r['pay_code_id'] ?? null) === 'overtime'
+                    || ($this->payCodeKind($r['pay_code_id'] ?? null) === null && self::isOvertimeName($r['symbol'], $r['name'])) => null,
                 // Any other pay code with time is a leave type defined in ZKBioTime, whatever its
                 // name or language (1.3.7 audit: only names containing the English word "leave" were
                 // recognised, so e.g. "إجازة سنوية" showed as Absent). Used only on days without punches.
@@ -607,28 +621,45 @@ final class AttendanceReader
     /** att_paycode.code_type of overtime pay codes (ZKBioTime 9.5). */
     public const OVERTIME_CODE_TYPE = 2;
 
-    /** @var array<int, true>|null ids of the overtime pay codes, read once */
-    private ?array $overtimeTypes = null;
+    /** att_paycode.code_type of leave types (ZKBioTime 9.5). */
+    public const LEAVE_CODE_TYPE = 3;
 
-    /** ZKBioTime's overtime codes by name or symbol (when att_paycode cannot be read): "… OT". */
+    /** @var array<int, string>|null the overtime and leave pay codes ('overtime', 'leave') by id, read once */
+    private ?array $payCodeKinds = null;
+
+    /**
+     * ZKBioTime's overtime codes by name or symbol (when att_paycode cannot be read): "… OT",
+     * "OT1", "Overtime", "عمل إضافي".
+     */
     private static function isOvertimeName(mixed $symbol, mixed $name): bool
     {
-        return \in_array(strtoupper(trim((string) $symbol)), ['NOT', 'HOT'], true) || preg_match('/\bOT$/i', trim((string) $name)) === 1;
+        $name = trim((string) $name);
+
+        return preg_match('/^(NOT|HOT|WOT|OT\d*)$/i', trim((string) $symbol)) === 1
+            || preg_match('/\bOT\d*$/i', $name) === 1
+            || preg_match('/over\s*time/i', $name) === 1
+            || str_contains($name, 'إضافي') || str_contains($name, 'اضافي');
     }
 
-    /** Whether a pay code id is one of ZKBioTime's overtime kind; att_paycode unreadable: no. */
-    private function isOvertimeType(mixed $id): bool
+    /**
+     * What a pay code id is in ZKBioTime: 'overtime', 'leave', or null (another kind, or
+     * att_paycode cannot be read).
+     */
+    private function payCodeKind(mixed $id): ?string
     {
         if ($id === null || $id === '') {
-            return false;
+            return null;
         }
 
-        $this->overtimeTypes ??= array_fill_keys(array_map(
-            static fn (array $r): int => (int) $r['id'],
-            $this->optional('SELECT id FROM att_paycode WHERE code_type = :type', [':type' => self::OVERTIME_CODE_TYPE])
-        ), true);
+        if ($this->payCodeKinds === null) {
+            $this->payCodeKinds = [];
 
-        return isset($this->overtimeTypes[(int) $id]);
+            foreach ($this->optional('SELECT id, code_type FROM att_paycode WHERE code_type IN (' . self::OVERTIME_CODE_TYPE . ', ' . self::LEAVE_CODE_TYPE . ')', []) as $r) {
+                $this->payCodeKinds[(int) $r['id']] = (int) $r['code_type'] === self::OVERTIME_CODE_TYPE ? 'overtime' : 'leave';
+            }
+        }
+
+        return $this->payCodeKinds[(int) $id] ?? null;
     }
 
     /**

@@ -27,20 +27,20 @@ unescaped output, no way for a URL value to choose another employee.
 | L2 | Low | A specific-time request longer than 8 hours counted more than 1 day. | **Fixed**. Test added. |
 | L3 | Low | A leave ending at 00:00 removed the next day's overtime; the leave-request filter depended on the session's time zone at a month's edge. | **Fixed**. |
 
-**Open: decisions for the site owner**
+**The open items, fixed in 1.3.51**
 
-| # | Severity | Finding |
-|---|---|---|
-| O1 | Medium | **Resigned employees keep portal access** while their Joomla account is enabled: `personnel_resign` is not read when matching or re-checking a user. Disable the Joomla account when an employee leaves. |
-| O2 | Medium | **User Mappings, "Confirm" on a suspended row re-activates the old employee**, also after the employee-code field was corrected. Use "Rematch" after correcting a code. |
-| O3 | Medium | **Pay codes are recognised by symbol first.** A custom leave type whose symbol is `L`, `E`, `A`, `H`, `W` or `P` is read as Late In, Early Out, Absent, Holiday, Weekend or regular time; a custom overtime code not of ZKBioTime's overtime kind is read as leave. ZKBioTime's default codes are not affected. |
-| O4 | Low to Medium | **A manager's scope follows ZKBioTime's admin user** whose username equals the employee code, or whose e-mail or username equals the employee's e-mail. Whoever can edit an employee's e-mail in ZKBioTime can give that employee an administrator's departments. |
-| O5 | Low to Medium | **The approver check uses the stage's role only**, not a department limit of the workflow node (`approver_by_overall`); unverified whether ZKBioTime limits role holders by department. |
-| O6 | Low | **Attachments are under the web root**, protected by `.htaccess` and `web.config`: on nginx the folder needs its own deny rule. |
-| O7 | Low | Unanswered requests are revoked on a page load (once per user session and 15 minutes), not by a scheduled task. |
-| O8 | Low | The audit table is never pruned; uninstalling keeps the attachments folder; the heavy pages (Manager Dashboard, Leaves Dashboard) have no hourly limit, only the report has. |
-| O9 | Low | A split shift with a part after midnight takes the wrong schedule end; a leave request for a month already settled removes that day's overtime only when the month is read again (up to 24 hours). |
-| O10 | Low | Release workflow: the manifest version is put into shell commands directly (not exploitable from a fork); nothing checks the committed PDF library against its lock file. |
+| # | Severity | Finding | Status in 1.3.51 |
+|---|---|---|---|
+| O1 | Medium | **Resigned employees kept portal access** while their Joomla account was enabled: `personnel_resign` was not read when matching or re-checking a user. | **Fixed**: an employee with a resignation dated today or earlier is not read; a mapped user is suspended at the daily check. Without the grant on `personnel_resign`: as before. Test added. |
+| O2 | Medium | **User Mappings, "Confirm" on a suspended row re-activated the old employee**, also after the employee-code field was corrected. | **Fixed**: refused when the field holds another code. Test added. |
+| O3 | Medium | **Pay codes were recognised by symbol first.** A custom leave type with the symbol `L`, `E`, `A`, `H`, `W` or `P` was read as Late In, Early Out, Absent, Holiday, Weekend or regular time; a custom overtime code was read as leave when `att_paycode` could not be read. | **Fixed**: a leave type (`code_type` 3) is leave; more overtime names. Test added. |
+| O4 | Low to Medium | **A manager's scope follows ZKBioTime's user** whose e-mail or username equals the employee's e-mail: whoever can edit an employee's e-mail in ZKBioTime can give that employee another user's departments. | **Switch added** (Integration Settings, on as before): off links users by the employee ID only. Not switched off by the update: managers linked by e-mail would lose their departments. Test added. |
+| O5 | Low to Medium | **The approver check used the stage's role only**, not the workflow step's scope (`approver_by_overall`). | **Switch added** (off as before): on, a step that is not "overall" is approved by role holders of the applicant's department or of one above it. Off by default: how ZKBioTime itself applies the flag could not be verified. Test added. |
+| O6 | Low | **Attachments are under the web root**, closed by `.htaccess` and `web.config` only. | **Fixed**: kept in a subfolder named from the site's secret. Test added. |
+| O7 | Low | Unanswered requests were looked for on page loads, once per user session and 15 minutes. | **Changed**: once every 15 minutes for the whole site. Still on a page load: the component has no scheduled task (**open**). |
+| O8 | Low | The audit table was never pruned; uninstalling kept the attachments folder; the heavy pages had no limit. | **Fixed**: entries older than 365 days are deleted daily; uninstalling deletes the folder; 300 page loads an hour per user (counted in the session). |
+| O9 | Low | A split shift with a part after midnight took the wrong schedule end; a leave request for a settled month changed that day's overtime up to 24 hours later. | **Fixed**. Test added. |
+| O10 | Low | Release workflow: the manifest version went into shell commands unchecked; nothing checked the committed PDF library against its lock file. | **Fixed**. |
 
 ## Second audit: version 1.3.7, fixed in 1.3.8
 

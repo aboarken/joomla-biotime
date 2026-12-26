@@ -49,6 +49,69 @@ final class DbEmployeeDirectoryTest extends TestCase
         return new IdentityResolver($repo, static fn () => $dir, new MemoryAudit(), new ArrayLogger(), true, static fn () => new \DateTimeImmutable('2026-11-15 10:00:00', new \DateTimeZone('UTC')), $fields ?? new FixedFieldReader());
     }
 
+    public function testAnEmployeeWhoLeftIsNotRead(): void
+    {
+        // 1.3.51 (audit): personnel_resign is part of every employee query, with today's date.
+        $sent = [];
+        $q    = new CatalogueQuery('pgsql', ['FROM personnel_employee' => static function (array $p) use (&$sent): array {
+            $sent[] = $p;
+
+            return [];
+        }]);
+        $dir = new DbEmployeeDirectory(static fn () => $q, static fn (): string => '2026-11-15');
+
+        self::assertSame([], $dir->employeesByCode('E1'));
+        self::assertSame([], $dir->allEmployees());
+        self::assertStringContainsString('personnel_resign r WHERE r.employee_id = personnel_employee.id AND r.resign_date <= :today', $q->sent[0]);
+        self::assertStringContainsString('personnel_resign', $q->sent[1]);
+        self::assertSame('2026-11-15', $sent[0][':today']);
+
+        try {
+            $dir->employee(11);
+            self::fail('an employee who left is not found');
+        } catch (\BiotimePortal\Component\Biotime\Administrator\Support\SourceException $e) {
+            self::assertSame(\BiotimePortal\Component\Biotime\Administrator\Support\SourceException::NOT_FOUND, $e->getKind());
+        }
+    }
+
+    public function testWithoutAccessToResignationsEmployeesAreStillRead(): void
+    {
+        $q = new CatalogueQuery('pgsql', ['FROM personnel_employee' => static function (array $p, string $sql = ''): array {
+            if (\array_key_exists(':today', $p)) {
+                throw new \BiotimePortal\Component\Biotime\Administrator\Database\DbException(\BiotimePortal\Component\Biotime\Administrator\Database\DbException::QUERY, 'permission denied for table personnel_resign');
+            }
+
+            return [self::ALICE];
+        }]);
+        $dir = new DbEmployeeDirectory(static fn () => $q);
+
+        self::assertSame('E1', $dir->employeesByCode('E1')[0]['emp_code']);
+        self::assertSame('11', $dir->employee(11)['id']);
+        self::assertCount(3, $q->sent, 'asked once with resignations, then without');
+    }
+
+    public function testConfirmIsRefusedWhenTheEmployeeCodeFieldChanged(): void
+    {
+        // 1.3.51 (audit): the field was corrected from E1 to E2, which suspended the match;
+        // Confirm brought E1 back as an administrator's mapping.
+        $repo = new MemoryUserMapRepository();
+        $dir  = $this->directory([self::ALICE, self::BOB]);
+        $now  = new \DateTimeImmutable('2026-11-15 10:00:00', new \DateTimeZone('UTC'));
+        $repo->save(new UserMapping(5, '11', 'E1', 'x@example.com', UserMapping::STATUS_SUSPENDED, UserMapping::SOURCE_AUTO, $now, $now));
+
+        try {
+            (new MappingManager($repo, fn () => $dir, new MemoryAudit(), null, new FixedFieldReader([5 => 'E2'])))->confirm(5, 'x@example.com', 1);
+            self::fail('refused');
+        } catch (\BiotimePortal\Component\Biotime\Administrator\Identity\MappingException $e) {
+            self::assertSame('COM_BIOTIME_MAPPING_ERR_FIELD_CHANGED', $e->getMessage());
+        }
+
+        self::assertSame(UserMapping::STATUS_SUSPENDED, $repo->find(5)->status);
+        // The same code in the field: confirmed.
+        (new MappingManager($repo, fn () => $dir, new MemoryAudit(), null, new FixedFieldReader([5 => 'E1'])))->confirm(5, 'x@example.com', 1);
+        self::assertTrue($repo->find(5)->isActive());
+    }
+
     public function testUsersAreMatchedByEmailOrCodeFromTheDatabase(): void
     {
         $repo = new MemoryUserMapRepository();

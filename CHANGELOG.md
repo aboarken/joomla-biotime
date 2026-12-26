@@ -3,6 +3,30 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.51] - 2026-12-26
+
+The ten open items of the audit of 1.3.49 (`docs/AUDIT.md`, O1 to O10).
+
+### Security
+- **Employees who left lose portal access (O1).** An employee with a resignation in ZKBioTime (`personnel_resign`, dated today or earlier) is no longer matched to a Joomla user, and a user mapped to one is suspended at the next daily check. Without `SELECT` on `personnel_resign` employees are read as before.
+- **User Mappings, Confirm (O2)** is refused when the user's employee code field now holds another code than the match (it brought the old employee back): use Rematch.
+- **Attachments are kept in a subfolder nobody can guess (O6)**, named from the site's secret, so a file's address cannot be typed on a web server that ignores `.htaccess` and `web.config` (nginx). Files of earlier versions are moved there when the next attachment is sent or opened.
+- **Two new switches in Integration Settings:**
+  - *Manager Dashboard: match ZKBioTime users by e-mail* (O4; on, as before). Off: a ZKBioTime user is the employee's only by the employee ID.
+  - *Approvers follow the step's department scope* (O5; off, as before). On: a workflow step that is not "overall" is listed for, and decided by, role holders of the applicant's department or of one above it only. Needs `SELECT` on `workflow_workflownode` and `personnel_department`.
+- **The Manager Dashboard and the Leaves Dashboard** open at most 300 times an hour per user (O8).
+
+### Fixed
+- **Pay codes follow their kind in ZKBioTime (O3).** A leave type (`att_paycode.code_type` 3) is leave whatever its symbol: a custom leave type with the symbol L, E, A, H, W or P was read as Late In, Early Out, Absent, Holiday, Weekend or regular time. Overtime codes are also recognised by "OT1", "Overtime" and "عمل إضافي" when `att_paycode` cannot be read.
+- **A split shift with a part after midnight (O9)** took the earlier part's end as the day's end, which gave hours of Late Overtime: the day ends with the timetable that starts last.
+- **After a leave request is sent, cancelled or decided (O9)** the employee's months are read again at once (the day's overtime followed up to a day later).
+
+### Changed
+- **Unanswered leave requests (O7)** are looked for once every 15 minutes for the whole site, not once per user.
+- **Clean-up (O8):** audit entries older than 365 days and expired cache rows are deleted once a day; uninstalling the component deletes the attachments folder.
+- **Release workflow (O10):** the manifest version must be digits and dots; the committed PDF library is checked against its lock file.
+- Cached months are recalculated.
+
 ## [1.3.50] - 2026-12-26
 
 Fixes from an audit of 1.3.49 (`docs/AUDIT.md`). **Please update: the first is a security fix.**

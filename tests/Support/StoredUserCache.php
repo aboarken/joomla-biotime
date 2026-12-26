@@ -48,6 +48,11 @@ final class StoredUserCache implements UserCacheInterface
         ($this->save)(array_filter(($this->load)(), static fn (string $k): bool => !str_ends_with($k, '|' . $key), ARRAY_FILTER_USE_KEY));
     }
 
+    public function forgetEmployee(string $empCode): void
+    {
+        ($this->save)(array_filter(($this->load)(), static fn (string $k): bool => !str_contains($k, '|' . $empCode . '|'), ARRAY_FILTER_USE_KEY));
+    }
+
     public function getMany(array $items, bool $stale = true): array
     {
         return array_map(fn (array $item): ?array => $this->get($item[0], $item[1], $stale), $items);

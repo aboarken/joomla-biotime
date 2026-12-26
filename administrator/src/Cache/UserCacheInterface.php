@@ -53,6 +53,12 @@ interface UserCacheInterface
      */
     public function forgetForAll(string $key): void;
 
+    /**
+     * Deletes everything kept for this employee (1.3.51): after a leave request is sent, cancelled
+     * or decided, their months are read again (a day with leave has no Early or Late Overtime).
+     */
+    public function forgetEmployee(string $empCode): void;
+
     /** When the oldest entry past its time that get() returned was stored (Unix time); null if none. */
     public function staleSince(): ?int;
 }

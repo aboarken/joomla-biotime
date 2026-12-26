@@ -116,6 +116,9 @@ final class SettingsValidator
 
         // Leave actions in the portal (1.3.19): off unless switched on.
         $values['leave_actions'] = self::flag($input['leave_actions'] ?? '0') ? '1' : '0';
+        // 1.3.51 (audit): the two scope switches; a form without them keeps what is stored.
+        $values['manager_by_email'] = self::flag($input['manager_by_email'] ?? $current->get('manager_by_email')) ? '1' : '0';
+        $values['approver_scope']   = self::flag($input['approver_scope'] ?? $current->get('approver_scope')) ? '1' : '0';
         // Request Leave (1.3.20): off unless switched on.
         $values['leave_requests'] = self::flag($input['leave_requests'] ?? '0') ? '1' : '0';
 

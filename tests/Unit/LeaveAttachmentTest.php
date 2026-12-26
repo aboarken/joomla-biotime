@@ -149,6 +149,28 @@ final class LeaveAttachmentTest extends TestCase
         self::assertFileExists($folder . '/.htaccess');
     }
 
+    public function testFilesAreKeptInASubfolderNobodyCanGuess(): void
+    {
+        // 1.3.51 (audit): .htaccess and web.config do nothing on nginx; the subfolder's name comes
+        // from the site's secret. Files of earlier versions are moved into it.
+        $vault = LeaveAttachment::vault($this->dir, 'site-secret');
+        self::assertMatchesRegularExpression('~^' . preg_quote($this->dir, '~') . '/[0-9a-f]{32}$~', $vault);
+        self::assertSame($vault, LeaveAttachment::vault($this->dir, 'site-secret'), 'the same every time');
+        self::assertNotSame($vault, LeaveAttachment::vault($this->dir, 'another-secret'));
+        self::assertSame($this->dir, LeaveAttachment::vault($this->dir, ''), 'no secret: the folder itself');
+
+        file_put_contents($this->dir . '/note-08-12-2026-13-50-22.pdf', '%PDF-1.4');
+        file_put_contents($this->dir . '/Not Ours.pdf', '%PDF-1.4');
+        self::assertSame(1, LeaveAttachment::adopt($this->dir, $vault));
+        self::assertFileExists($vault . '/note-08-12-2026-13-50-22.pdf');
+        self::assertFileDoesNotExist($this->dir . '/note-08-12-2026-13-50-22.pdf');
+        self::assertFileExists($this->dir . '/Not Ours.pdf', 'only the portal\'s own files');
+        self::assertFileExists($vault . '/.htaccess');
+        self::assertFileExists($vault . '/index.html');
+        self::assertSame(0, LeaveAttachment::adopt($this->dir, $vault), 'nothing left to move');
+        unlink($this->dir . '/Not Ours.pdf');
+    }
+
     public function testAFileThatCannotBeMovedIsAnError(): void
     {
         $pdf = LeaveAttachment::fromUpload($this->upload('note.pdf', "%PDF-1.7\n"), self::at(), static fn (): bool => false);

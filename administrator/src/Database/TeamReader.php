@@ -74,13 +74,18 @@ final class TeamReader
      *
      * @throws DbException when the database cannot be reached
      */
-    public function userScope(string $empCode, array $emails = []): array
+    public function userScope(string $empCode, array $emails = [], bool $byEmail = true): array
     {
         $none = ['readable' => false, 'superuser' => false, 'departments' => [], 'users' => 0];
 
         try {
-            foreach ($this->q()->rows('SELECT email FROM personnel_employee WHERE emp_code = :code', [':code' => $empCode]) as $r) {
+            // $byEmail false (1.3.51, Integration Settings): only the employee ID links a user.
+            foreach ($byEmail ? $this->q()->rows('SELECT email FROM personnel_employee WHERE emp_code = :code', [':code' => $empCode]) : [] as $r) {
                 $emails[] = (string) $r['email'];
+            }
+
+            if (!$byEmail) {
+                $emails = [];
             }
 
             $emails = array_values(array_unique(array_filter(array_map(static fn (string $m): string => strtolower(trim($m)), $emails), static fn (string $m): bool => str_contains($m, '@'))));

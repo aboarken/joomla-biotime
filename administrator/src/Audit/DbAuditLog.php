@@ -44,6 +44,28 @@ final class DbAuditLog implements AuditLogInterface, AuditCounterInterface
         }
     }
 
+    /**
+     * Deletes the entries older than $before (1.3.51: the table was never emptied).
+     *
+     * @return int entries deleted
+     */
+    public function prune(\DateTimeImmutable $before): int
+    {
+        try {
+            $query = $this->db->createQuery()
+                ->delete($this->db->quoteName(self::TABLE))
+                ->where($this->db->quoteName('created') . ' < :before')
+                ->bind(':before', $before->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'));
+            $this->db->setQuery($query)->execute();
+
+            return (int) $this->db->getAffectedRows();
+        } catch (\Throwable) {
+            $this->logger->warning('Audit log: old entries could not be deleted');
+
+            return 0;
+        }
+    }
+
     public function countSince(int $userId, string $action, \DateTimeImmutable $since, array $results): int
     {
         if ($results === []) {

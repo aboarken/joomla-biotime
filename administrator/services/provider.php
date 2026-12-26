@@ -141,7 +141,9 @@ return new class () implements ServiceProviderInterface {
             static fn (Container $c): MappingManager => new MappingManager(
                 $c->get(UserMapRepositoryInterface::class),
                 $directory($c),
-                $c->get(AuditLogInterface::class)
+                $c->get(AuditLogInterface::class),
+                null,
+                new DbUserFieldReader($c->get(DatabaseInterface::class), $c->get(SettingsRepository::class)->load()->matchField())
             )
         );
 
@@ -194,7 +196,7 @@ return new class () implements ServiceProviderInterface {
             static function (Container $c) use ($zone, $dbZone): LeaveReader {
                 $zoneName = $zone($c)->getName();
 
-                return new LeaveReader(static fn (): Query => $c->get(Query::class), $dbZone($zoneName));
+                return new LeaveReader(static fn (): Query => $c->get(Query::class), $dbZone($zoneName), $c->get(SettingsRepository::class)->load()->approverScope());
             }
         );
 
@@ -216,7 +218,7 @@ return new class () implements ServiceProviderInterface {
                 }
 
                 return (new DbConnector())->connectForAction($settings->dbConfig($vault));
-            })
+            }, $c->get(SettingsRepository::class)->load()->approverScope())
         );
 
         // Manager Dashboard (1.0.0): departments and their employees.
