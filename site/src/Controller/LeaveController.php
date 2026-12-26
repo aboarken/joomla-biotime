@@ -12,6 +12,7 @@ namespace BiotimePortal\Component\Biotime\Site\Controller;
 
 use BiotimePortal\Component\Biotime\Administrator\Attendance\AttendanceService;
 use BiotimePortal\Component\Biotime\Administrator\Attendance\DateRange;
+use BiotimePortal\Component\Biotime\Administrator\Attendance\UnansweredLeaves;
 use BiotimePortal\Component\Biotime\Administrator\Attendance\LeaveAttachment;
 use BiotimePortal\Component\Biotime\Administrator\Audit\AuditLogInterface;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbException;
@@ -54,7 +55,7 @@ final class LeaveController extends BaseController
      * The cached lists a leave action changes (LeavesModel, ApprovalsModel). "leaves3" (1.3.27): the
      * punches now carry their device, so lists cached by earlier versions are never read.
      */
-    public const CACHED_LISTS = ['leaves3:mine', 'leaves3:waiting', 'leaves3:decided'];
+    public const CACHED_LISTS = UnansweredLeaves::CACHED_LISTS;
 
     /**
      * No page is shown from here (1.3.50). Joomla gives every controller a display task, also as

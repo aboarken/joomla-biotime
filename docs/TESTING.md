@@ -69,6 +69,21 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.52 – Scheduled task
+
+1. After the update: the message "A scheduled task was added", the plugin *Task - ZKBioTime*
+   enabled in System → Manage → Plugins, and *ZKBioTime: revoke unanswered leave requests* (every
+   hour, enabled) in System → Scheduled Tasks.
+2. Integration Settings, *Revoke unanswered leave requests* off: **Run test** on the task succeeds
+   and its log says nothing was done because the setting is off.
+3. Setting on, a pending request older than *Revoke after (days)* with no approval action:
+   **Run test** revokes it in ZKBioTime (remark "Revoked automatically…"); the log gives the count
+   and the request's number; the audit log has `leave.autorevoke`.
+4. Without the Leave actions UPDATE grants: the run fails, and the log says why.
+5. Disable the task: a portal page load revokes such a request again (at most every 15 minutes).
+6. Update the component once more: no second task is added. Uninstall the component: the task
+   and the plugin are gone.
+
 ### 1.3.51 – Audit items O1 to O10
 
 1. An employee with a resignation dated today or earlier in ZKBioTime: a new Joomla user with

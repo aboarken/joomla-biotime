@@ -9,6 +9,7 @@
 \defined('_JEXEC') or die;
 
 use Joomla\CMS\Factory;
+use Joomla\CMS\Installer\Installer;
 use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Installer\InstallerScriptInterface;
 use Joomla\CMS\Language\Text;
@@ -105,6 +106,9 @@ return new class () implements ServiceProviderInterface {
                     'daily_extra', 'daily_fields', 'daily_duration_unit', 'daily_status_map',
                 ];
 
+                /** The scheduled task's routine (plg_task_biotime, Biotime::ROUTINE). */
+                private const TASK_ROUTINE = 'biotime.revoke.unanswered';
+
                 /** Front-end views that no longer exist; menu items pointing to them are trashed. */
                 private const OBSOLETE_VIEWS = ['schedules', 'reports', 'profile'];
 
@@ -120,6 +124,26 @@ return new class () implements ServiceProviderInterface {
 
                 public function uninstall(InstallerAdapter $adapter): bool
                 {
+                    // The scheduled task and its plugin (1.3.52): they are the component's.
+                    try {
+                        $db = Factory::getContainer()->get(DatabaseInterface::class);
+                        $db->setQuery(
+                            $db->createQuery()
+                                ->delete($db->quoteName('#__scheduler_tasks'))
+                                ->where($db->quoteName('type') . ' = ' . $db->quote(self::TASK_ROUTINE))
+                        )->execute();
+
+                        $id = $this->taskPluginId($db);
+
+                        if ($id > 0) {
+                            $installer = new Installer();
+                            $installer->setDatabase($db);
+                            $installer->uninstall('plugin', $id);
+                        }
+                    } catch (\Throwable) {
+                        // Not critical: the plugin can be uninstalled in System → Manage → Extensions.
+                    }
+
                     // The PDF report's temporary files (1.3.7: the folder was left behind).
                     try {
                         $tmp = rtrim((string) Factory::getApplication()->get('tmp_path', JPATH_ROOT . '/tmp'), '/\\') . '/com_biotime_pdf';
@@ -244,6 +268,10 @@ return new class () implements ServiceProviderInterface {
                         Factory::getApplication()->enqueueMessage(Text::_('COM_BIOTIME_INSTALL_NEXT_STEPS'), 'info');
                     }
 
+                    if (\in_array($type, ['install', 'update', 'discover_install'], true)) {
+                        $this->installTaskPlugin();
+                    }
+
                     if ($type !== 'update') {
                         return true;
                     }
@@ -279,6 +307,96 @@ return new class () implements ServiceProviderInterface {
                     }
 
                     return true;
+                }
+
+                /**
+                 * The scheduled task (1.3.52): the task plugin that comes inside the component is
+                 * installed or updated with it. The first time, it is enabled and a task "revoke
+                 * unanswered leave requests" (every hour) is added to System → Scheduled Tasks;
+                 * after that both are the administrator's. A failure never stops the component's
+                 * own install: page loads go on doing the work.
+                 */
+                private function installTaskPlugin(): void
+                {
+                    $app = Factory::getApplication();
+
+                    try {
+                        $db     = Factory::getContainer()->get(DatabaseInterface::class);
+                        $source = JPATH_ADMINISTRATOR . '/components/com_biotime/plugins/task_biotime';
+                        $known  = $this->taskPluginId($db) > 0;
+
+                        // An installer of its own, as Joomla does for the parts of a package.
+                        $installer = new Installer();
+                        $installer->setDatabase($db);
+
+                        if (!is_dir($source) || !$installer->install($source)) {
+                            $app->enqueueMessage(Text::_('COM_BIOTIME_INSTALL_TASK_FAILED'), 'warning');
+
+                            return;
+                        }
+
+                        if ($known) {
+                            return;
+                        }
+
+                        $id = $this->taskPluginId($db);
+                        $db->setQuery(
+                            $db->createQuery()
+                                ->update($db->quoteName('#__extensions'))
+                                ->set($db->quoteName('enabled') . ' = 1')
+                                ->where($db->quoteName('extension_id') . ' = :id')
+                                ->bind(':id', $id, ParameterType::INTEGER)
+                        )->execute();
+
+                        $existing = (int) $db->setQuery(
+                            $db->createQuery()
+                                ->select('COUNT(*)')
+                                ->from($db->quoteName('#__scheduler_tasks'))
+                                ->where($db->quoteName('type') . ' = ' . $db->quote(self::TASK_ROUTINE))
+                        )->loadResult();
+
+                        if ($existing === 0) {
+                            /** @var \Joomla\Component\Scheduler\Administrator\Model\TaskModel $model */
+                            $model = $app->bootComponent('com_scheduler')->getMVCFactory()->createModel('Task', 'Administrator', ['ignore_request' => true]);
+
+                            // As Joomla's own tasks are added (com_admin's script).
+                            $saved = $model->save([
+                                'title'           => 'ZKBioTime: revoke unanswered leave requests',
+                                'type'            => self::TASK_ROUTINE,
+                                'execution_rules' => [
+                                    'rule-type'      => 'interval-hours',
+                                    'interval-hours' => 1,
+                                    'exec-time'      => gmdate('H:i'),
+                                    'exec-day'       => gmdate('d'),
+                                ],
+                                'state'  => 1,
+                                'params' => [],
+                            ]);
+
+                            if (!$saved) {
+                                $app->enqueueMessage(Text::_('COM_BIOTIME_INSTALL_TASK_NOT_ADDED'), 'warning');
+
+                                return;
+                            }
+                        }
+
+                        $app->enqueueMessage(Text::_('COM_BIOTIME_INSTALL_TASK_ADDED'), 'info');
+                    } catch (\Throwable) {
+                        $app->enqueueMessage(Text::_('COM_BIOTIME_INSTALL_TASK_NOT_ADDED'), 'warning');
+                    }
+                }
+
+                /** The task plugin's extension id; 0 when it is not installed. */
+                private function taskPluginId(DatabaseInterface $db): int
+                {
+                    return (int) $db->setQuery(
+                        $db->createQuery()
+                            ->select($db->quoteName('extension_id'))
+                            ->from($db->quoteName('#__extensions'))
+                            ->where($db->quoteName('type') . ' = ' . $db->quote('plugin'))
+                            ->where($db->quoteName('folder') . ' = ' . $db->quote('task'))
+                            ->where($db->quoteName('element') . ' = ' . $db->quote('biotime'))
+                    )->loadResult();
                 }
 
                 /**

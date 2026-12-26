@@ -3,6 +3,15 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.52] - 2026-12-26
+
+### Added
+- **A scheduled task revokes unanswered leave requests.** *System → Scheduled Tasks → ZKBioTime: revoke unanswered leave requests*, added by the update and run every hour by Joomla's scheduler. It does what a portal page load did until now (Integration Settings, *Revoke unanswered leave requests* and *Revoke after (days)*, which still decide whether and after how many days), so requests are revoked also when nobody opens the portal. Each run is in the task's log: how many requests were revoked, or why none could be (for example no UPDATE grant), and a failed run shows as failed in Scheduled Tasks.
+- The task comes from a small plugin, **Task - ZKBioTime**, that is installed, updated and removed with the component.
+
+### Changed
+- While the scheduled task exists and is enabled, portal page loads no longer look for unanswered requests. Without it (deleted, disabled, or it could not be added) they do, as before.
+
 ## [1.3.51] - 2026-12-26
 
 The ten open items of the audit of 1.3.49 (`docs/AUDIT.md`, O1 to O10).

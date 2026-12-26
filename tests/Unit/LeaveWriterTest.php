@@ -6,12 +6,16 @@
 
 namespace BiotimePortal\Component\Biotime\Tests\Unit;
 
+use BiotimePortal\Component\Biotime\Administrator\Attendance\UnansweredLeaves;
+use BiotimePortal\Component\Biotime\Administrator\Cache\UserCacheInterface;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbConfig;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbConnector;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveActionException;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveReader;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveRequest;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveWriter;
+use BiotimePortal\Component\Biotime\Administrator\Identity\Identity;
+use BiotimePortal\Component\Biotime\Tests\Support\MemoryAudit;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -362,6 +366,56 @@ final class LeaveWriterTest extends TestCase
 
             self::assertSame(2, $this->request(9004)['approval_status']);
             self::assertSame([], $this->writer()->revokeUnanswered(7, 'portal', 'again'), 'nothing left to revoke');
+
+            // 1.3.52, the scheduled task and the page loads share UnansweredLeaves: the request is
+            // revoked, written in the audit log (no user: the task), and the lists are forgotten.
+            $this->admin->exec("UPDATE att_leave SET apply_time = now() - interval '9 days' WHERE workflowinstance_ptr_id = 9002");
+            $audit = new MemoryAudit();
+            $cache = new class () implements UserCacheInterface {
+                /** @var list<string> */
+                public array $forgotten = [];
+
+                public function get(Identity $identity, string $key, bool $stale = true): ?array
+                {
+                    return null;
+                }
+
+                public function getMany(array $items, bool $stale = true): array
+                {
+                    return [];
+                }
+
+                public function set(Identity $identity, string $key, array $value, ?int $ttl = null): void
+                {
+                }
+
+                public function allowStale(bool $allow): void
+                {
+                }
+
+                public function forgetForAll(string $key): void
+                {
+                    $this->forgotten[] = $key;
+                }
+
+                public function forgetEmployee(string $empCode): void
+                {
+                    $this->forgotten[] = 'employee ' . $empCode;
+                }
+
+                public function staleSince(): ?int
+                {
+                    return null;
+                }
+            };
+            $config = $this->config;
+            $leaves = new UnansweredLeaves($this->writer(), new LeaveReader(static fn () => (new DbConnector())->connect($config), 'Asia/Riyadh'), $audit, $cache);
+
+            self::assertSame([], $leaves->revoke(0, 'off'), 'the setting is off');
+            self::assertSame([9002], $leaves->revoke(7, 'Revoked automatically: no approval action for 7 days.'));
+            self::assertSame(4, $this->request(9002)['approval_status']);
+            self::assertSame([['user' => 0, 'action' => 'leave.autorevoke', 'result' => 'ok', 'detail' => 'request 9002: revoked, no approval action for 7 day(s)', 'actor' => 0]], $audit->records);
+            self::assertSame([...UnansweredLeaves::CACHED_LISTS, 'employee E2'], $cache->forgotten, 'the lists and the employee\'s months are read again');
             self::assertSame([], $this->writer()->revokeUnanswered(0, 'portal', 'off'), 'off');
         } finally {
             $update = $this->admin->prepare('UPDATE att_leave SET apply_time = :t WHERE workflowinstance_ptr_id = :id');

@@ -120,6 +120,17 @@ final class BiotimeComponent extends MVCComponent implements RouterServiceInterf
         return $this->service(\BiotimePortal\Component\Biotime\Administrator\Database\LeaveWriter::class);
     }
 
+    /** Revokes unanswered leave requests: the scheduled task and the portal's page loads (1.3.52). */
+    public function getUnansweredLeaves(): \BiotimePortal\Component\Biotime\Administrator\Attendance\UnansweredLeaves
+    {
+        return new \BiotimePortal\Component\Biotime\Administrator\Attendance\UnansweredLeaves(
+            $this->getLeaveWriter(),
+            $this->getLeaveReader(),
+            $this->getAuditLog(),
+            $this->getUserCache(),
+        );
+    }
+
     /** Manager Dashboard: departments and employees (1.0.0). */
     public function getTeamReader(): \BiotimePortal\Component\Biotime\Administrator\Database\TeamReader
     {

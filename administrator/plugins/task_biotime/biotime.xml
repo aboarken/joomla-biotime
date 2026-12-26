@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The scheduled task of com_biotime (1.3.52). It is installed, updated and removed with the
+     component (script.php), from administrator/components/com_biotime/plugins/task_biotime. -->
+<extension type="plugin" group="task" method="upgrade">
+    <name>plg_task_biotime</name>
+    <author>ZKBioTime Portal</author>
+    <authorUrl>https://github.com/aboarken/joomla-biotime</authorUrl>
+    <creationDate>2026-12</creationDate>
+    <copyright>(C) 2026</copyright>
+    <license>GNU General Public License version 2 or later</license>
+    <version>1.3.52</version>
+    <description>PLG_TASK_BIOTIME_XML_DESCRIPTION</description>
+    <namespace path="src">BiotimePortal\Plugin\Task\Biotime</namespace>
+    <files>
+        <folder plugin="biotime">services</folder>
+        <folder>src</folder>
+        <folder>language</folder>
+    </files>
+</extension>

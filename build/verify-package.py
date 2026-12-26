@@ -101,6 +101,22 @@ def main() -> int:
         if not os.path.isfile(os.path.join(d, 'administrator/services/provider.php')):
             errors.append('missing administrator/services/provider.php')
 
+        # 1.3.52: the task plugin inside the component (installed by script.php), at the
+        # component's version so that every release updates it.
+        plugin = os.path.join(d, 'administrator/plugins/task_biotime')
+        for f in ('biotime.xml', 'services/provider.php', 'src/Extension/Biotime.php',
+                  'language/en-GB/plg_task_biotime.ini', 'language/en-GB/plg_task_biotime.sys.ini'):
+            if not os.path.isfile(os.path.join(plugin, f)):
+                errors.append(f'missing task plugin file administrator/plugins/task_biotime/{f}')
+        try:
+            pm = ET.parse(os.path.join(plugin, 'biotime.xml')).getroot()
+            if (pm.get('type'), pm.get('group')) != ('plugin', 'task'):
+                errors.append('the task plugin manifest is not a plugin of group task')
+            if (pm.findtext('version') or '').strip() != version:
+                errors.append(f'task plugin version {pm.findtext("version")} does not match {version}')
+        except (OSError, ET.ParseError) as e:
+            errors.append(f'task plugin manifest unreadable: {e}')
+
     if errors:
         print('Package check FAILED:')
         for e in errors:

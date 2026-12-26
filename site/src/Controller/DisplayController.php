@@ -10,7 +10,6 @@ namespace BiotimePortal\Component\Biotime\Site\Controller;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
-use BiotimePortal\Component\Biotime\Administrator\Audit\AuditLogInterface;
 use BiotimePortal\Component\Biotime\Administrator\Audit\DbAuditLog;
 use BiotimePortal\Component\Biotime\Administrator\Cache\DbUserCache;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbException;
@@ -18,11 +17,13 @@ use BiotimePortal\Component\Biotime\Administrator\Database\LeaveActionException;
 use BiotimePortal\Component\Biotime\Administrator\Support\RegexLimit;
 use BiotimePortal\Component\Biotime\Administrator\Support\SourceException;
 use Joomla\CMS\Access\Exception\NotAllowed;
+use Joomla\CMS\Factory;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\Router\Exception\RouteNotFoundException;
 use Joomla\CMS\Uri\Uri;
+use Joomla\Database\DatabaseInterface;
 
 /**
  * Every portal page passes through here:
@@ -67,6 +68,9 @@ final class DisplayController extends BaseController
      * the whole site, not once per user.
      */
     public const REVOKE_EVERY = 900;
+
+    /** The scheduled task's routine (plg_task_biotime, Biotime::ROUTINE). */
+    private const REVOKE_ROUTINE = 'biotime.revoke.unanswered';
 
     /** Audit entries are kept this many days (1.3.51). */
     public const AUDIT_DAYS = 365;
@@ -176,9 +180,10 @@ final class DisplayController extends BaseController
 
     /**
      * Integration Settings, "Revoke unanswered leave requests" (1.3.26): pending requests with no
-     * approval action for the days chosen are revoked in ZKBioTime. The portal has no scheduled
-     * task: a portal page load does it, at most every REVOKE_EVERY seconds per user. Each request
-     * revoked is in the audit log; a refusal (no UPDATE grant) or an error never stops the page.
+     * approval action for the days chosen are revoked in ZKBioTime. Since 1.3.52 that is the work
+     * of the scheduled task (System → Scheduled Tasks, plg_task_biotime); while no such task is
+     * enabled a portal page load does it, at most every REVOKE_EVERY seconds for the whole site.
+     * A refusal (no UPDATE grant) or an error never stops the page.
      */
     private function revokeUnanswered(): void
     {
@@ -194,43 +199,34 @@ final class DisplayController extends BaseController
         $session->set('com_biotime.revoke_checked', $now);
 
         // Once for the whole site (1.3.51): until then every user's session looked on its own.
-        if (!$this->due('revoke', self::REVOKE_EVERY)) {
+        if (!$this->due('revoke', self::REVOKE_EVERY) || $this->revokeIsScheduled()) {
             return;
         }
 
         try {
-            $revoked = $component->getLeaveWriter()->revokeUnanswered($days, 'portal', Text::plural('COM_BIOTIME_LEAVE_AUTO_REVOKED_REMARK', $days));
+            $component->getUnansweredLeaves()->revoke($days, Text::plural('COM_BIOTIME_LEAVE_AUTO_REVOKED_REMARK', $days), (int) $this->app->getIdentity()->id);
         } catch (LeaveActionException | DbException $e) {
             $component->getLogger()->warning('Unanswered leave requests could not be revoked (' . $e::class . ': ' . $e->getMessage() . ')');
-
-            return;
         }
+    }
 
-        if ($revoked === []) {
-            return;
-        }
+    /**
+     * Whether an enabled scheduled task revokes unanswered requests (1.3.52): then page loads
+     * leave it to the task. Unknown (no Scheduled Tasks table): no.
+     */
+    private function revokeIsScheduled(): bool
+    {
+        try {
+            $db    = Factory::getContainer()->get(DatabaseInterface::class);
+            $query = $db->createQuery()
+                ->select('COUNT(*)')
+                ->from($db->quoteName('#__scheduler_tasks'))
+                ->where($db->quoteName('type') . ' = ' . $db->quote(self::REVOKE_ROUTINE))
+                ->where($db->quoteName('state') . ' = 1');
 
-        $audit = $component->getAuditLog();
-
-        foreach ($revoked as $id) {
-            $audit->record(0, 'leave.autorevoke', AuditLogInterface::RESULT_OK, 'request ' . $id . ': revoked, no approval action for ' . $days . ' day(s)', (int) $this->app->getIdentity()->id);
-        }
-
-        foreach (LeaveController::CACHED_LISTS as $key) {
-            $component->getUserCache()->forgetForAll($key);
-        }
-
-        // Their employees' months are read again (1.3.51): the days are no longer leave.
-        foreach ($revoked as $id) {
-            try {
-                $code = $component->getLeaveReader()->ownerCode((int) $id);
-            } catch (DbException) {
-                $code = null;
-            }
-
-            if ($code !== null && $code !== '') {
-                $component->getUserCache()->forgetEmployee($code);
-            }
+            return (int) $db->setQuery($query)->loadResult() > 0;
+        } catch (\Throwable) {
+            return false;
         }
     }
 
