@@ -125,9 +125,11 @@ request's stages and the employee's time card) before staff use it.
 UPDATE grants: a pending leave request with no approval action for the days chosen (7 by default:
 since it was sent, or since its last stage was decided, `GREATEST(att_leave.apply_time,
 max(workflow_nodeinstance.approval_time))`) gets the *Cancel* row of the table above, with the
-remark *Revoked automatically: no approval action for 7 days.* and approver `portal`. The portal
-has no scheduled task: a portal page load looks for them, at most every 15 minutes per user, up to
-100 requests at a time, and skips a request another action holds. Each one is in the audit log.
+remark *Revoked automatically: no approval action for 7 days.* and approver `portal`. Since 1.3.52
+Joomla's scheduled task *ZKBioTime: revoke unanswered leave requests* looks for them (every hour;
+System → Scheduled Tasks, added by the update); while that task is missing or disabled, a portal
+page load does, at most every 15 minutes for the whole site. Up to 100 requests at a time; a
+request another action holds is skipped. Each one is in the audit log.
 
 ### Request Leave (1.3.20, optional)
 

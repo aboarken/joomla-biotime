@@ -95,6 +95,42 @@ final class LanguageTest extends TestCase
         self::assertSame([], $missing);
     }
 
+    public function testTheTaskPluginHasItsOwnWords(): void
+    {
+        // 1.3.52: the scheduled task runs in the administrator or on the command line, where the
+        // site's language file is not loaded.
+        $plugin = self::file('administrator/plugins/task_biotime/language/en-GB/plg_task_biotime.ini');
+        $sys    = self::file('administrator/plugins/task_biotime/language/en-GB/plg_task_biotime.sys.ini');
+        $site   = self::file('site/language/en-GB/com_biotime.ini');
+        $code   = (string) file_get_contents(self::ROOT . '/administrator/plugins/task_biotime/src/Extension/Biotime.php')
+            . (string) file_get_contents(self::ROOT . '/administrator/plugins/task_biotime/biotime.xml');
+
+        preg_match_all('/\bPLG_TASK_BIOTIME[A-Z0-9_]*\b/', $code, $m);
+        self::assertNotSame([], $m[0]);
+
+        foreach (array_unique($m[0]) as $key) {
+            // The routine's prefix: Joomla adds _TITLE and _DESC.
+            $keys = $key === 'PLG_TASK_BIOTIME_REVOKE' ? [$key . '_TITLE', $key . '_DESC'] : [$key];
+
+            foreach ($keys as $k) {
+                self::assertArrayHasKey($k, $plugin, $k);
+            }
+        }
+
+        foreach (['PLG_TASK_BIOTIME', 'PLG_TASK_BIOTIME_XML_DESCRIPTION'] as $key) {
+            self::assertSame($plugin[$key], $sys[$key], $key . ': the same in the list of extensions');
+        }
+
+        // The remark on a revoked request reads the same whoever revoked it.
+        self::assertSame($site['COM_BIOTIME_LEAVE_AUTO_REVOKED_REMARK'], $plugin['PLG_TASK_BIOTIME_REVOKE_REMARK']);
+        self::assertSame($site['COM_BIOTIME_LEAVE_AUTO_REVOKED_REMARK_1'], $plugin['PLG_TASK_BIOTIME_REVOKE_REMARK_1']);
+
+        // One routine name in the plugin, the installer and the portal's page loads.
+        foreach (['administrator/plugins/task_biotime/src/Extension/Biotime.php', 'script.php', 'site/src/Controller/DisplayController.php'] as $file) {
+            self::assertStringContainsString("'biotime.revoke.unanswered'", (string) file_get_contents(self::ROOT . '/' . $file), $file);
+        }
+    }
+
     public function testRunTimeKeysExist(): void
     {
         $site  = self::file('site/language/en-GB/com_biotime.ini');
