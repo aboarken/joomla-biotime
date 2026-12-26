@@ -127,6 +127,9 @@ final class TeamReaderTest extends TestCase
         self::assertSame(['readable' => true, 'superuser' => false, 'departments' => [11], 'users' => 1], $team->userScope('E2'), "Bob's user (same e-mail) may see HR");
         self::assertSame(['readable' => true, 'superuser' => false, 'departments' => [], 'users' => 0], $team->userScope('E1'), 'Alice has no active user (one inactive, one deleted)');
         self::assertTrue($team->userScope('E3')['superuser'], 'the user linked to E3 (emp_pin) may manage all departments');
+        // 1.3.51 (audit), Integration Settings "match ZKBioTime users by e-mail" off: only the employee ID.
+        self::assertSame(['readable' => true, 'superuser' => false, 'departments' => [], 'users' => 0], $team->userScope('E2', [], false), "Bob's user is his by e-mail only");
+        self::assertTrue($team->userScope('E3', [], false)['superuser'], 'still linked by the employee ID');
         self::assertSame([10], $team->userScope('E9', ['manager@example.COM'])['departments'], 'a username that is the (Joomla) e-mail address, e-mail field empty');
         self::assertTrue($team->userScope('E9', ['ADMIN@example.com'])['superuser'], 'the administrator user, by the Joomla e-mail');
         self::assertSame([[11, 0]], array_map(static fn (array $d): array => [$d['id'], $d['depth']], $team->departmentsByIds([11])));

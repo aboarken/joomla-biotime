@@ -11,6 +11,8 @@ namespace BiotimePortal\Component\Biotime\Site\Controller;
 // phpcs:enable PSR1.Files.SideEffects
 
 use BiotimePortal\Component\Biotime\Administrator\Audit\AuditLogInterface;
+use BiotimePortal\Component\Biotime\Administrator\Audit\DbAuditLog;
+use BiotimePortal\Component\Biotime\Administrator\Cache\DbUserCache;
 use BiotimePortal\Component\Biotime\Administrator\Database\DbException;
 use BiotimePortal\Component\Biotime\Administrator\Database\LeaveActionException;
 use BiotimePortal\Component\Biotime\Administrator\Support\RegexLimit;
@@ -60,8 +62,21 @@ final class DisplayController extends BaseController
 
     protected $default_view = 'dashboard';
 
-    /** How often (seconds) one user's page loads look for unanswered leave requests (1.3.26). */
+    /**
+     * How often (seconds) page loads look for unanswered leave requests (1.3.26); since 1.3.51 for
+     * the whole site, not once per user.
+     */
     public const REVOKE_EVERY = 900;
+
+    /** Audit entries are kept this many days (1.3.51). */
+    public const AUDIT_DAYS = 365;
+
+    /**
+     * The pages that read many employees, and how often one user may open them in an hour
+     * (1.3.51; a visit can be two requests: the page, then its update).
+     */
+    public const HEAVY_VIEWS    = ['manager', 'leavesboard'];
+    public const HEAVY_PER_HOUR = 300;
 
     public function display($cachable = false, $urlparams = [])
     {
@@ -140,7 +155,9 @@ final class DisplayController extends BaseController
         }
 
         if ($identity->isMatched() && !$raw) {
+            $this->limitHeavyPage($view);
             $this->revokeUnanswered();
+            $this->housekeeping();
         }
 
         // 1.3.35: a long page (the Manager Dashboard for months of a team) is still passed through
@@ -176,6 +193,11 @@ final class DisplayController extends BaseController
 
         $session->set('com_biotime.revoke_checked', $now);
 
+        // Once for the whole site (1.3.51): until then every user's session looked on its own.
+        if (!$this->due('revoke', self::REVOKE_EVERY)) {
+            return;
+        }
+
         try {
             $revoked = $component->getLeaveWriter()->revokeUnanswered($days, 'portal', Text::plural('COM_BIOTIME_LEAVE_AUTO_REVOKED_REMARK', $days));
         } catch (LeaveActionException | DbException $e) {
@@ -197,6 +219,94 @@ final class DisplayController extends BaseController
         foreach (LeaveController::CACHED_LISTS as $key) {
             $component->getUserCache()->forgetForAll($key);
         }
+
+        // Their employees' months are read again (1.3.51): the days are no longer leave.
+        foreach ($revoked as $id) {
+            try {
+                $code = $component->getLeaveReader()->ownerCode((int) $id);
+            } catch (DbException) {
+                $code = null;
+            }
+
+            if ($code !== null && $code !== '') {
+                $component->getUserCache()->forgetEmployee($code);
+            }
+        }
+    }
+
+    /**
+     * Whether the site-wide job $name is due: at most once every $seconds, for all users together
+     * (a small file in Joomla's temporary folder holds when it last ran). When the folder cannot be
+     * written, the job runs (as before 1.3.51, limited per session by the caller).
+     */
+    private function due(string $name, int $seconds): bool
+    {
+        $file = rtrim((string) $this->app->get('tmp_path', JPATH_ROOT . '/tmp'), '/\\') . '/com_biotime_' . $name . '.stamp';
+        $last = @filemtime($file);
+
+        if ($last !== false && time() - $last < $seconds) {
+            return false;
+        }
+
+        @touch($file);
+
+        return true;
+    }
+
+    /** Once a day for the whole site (1.3.51): old audit entries and cache rows are deleted. */
+    private function housekeeping(): void
+    {
+        $session = $this->app->getSession();
+
+        if (time() - (int) $session->get('com_biotime.housekeeping', 0) < 3600) {
+            return;
+        }
+
+        $session->set('com_biotime.housekeeping', time());
+
+        if (!$this->due('daily', 86400)) {
+            return;
+        }
+
+        try {
+            $component = $this->biotime();
+            $audit     = $component->getAuditLog();
+
+            if ($audit instanceof DbAuditLog) {
+                $audit->prune(new \DateTimeImmutable('-' . self::AUDIT_DAYS . ' days', new \DateTimeZone('UTC')));
+            }
+
+            $cache = $component->getUserCache();
+
+            if ($cache instanceof DbUserCache) {
+                $cache->purge();
+            }
+        } catch (\Throwable $e) {
+            // Never stops a page.
+            $this->biotime()->getLogger()->warning('Daily clean-up failed (' . $e::class . ')');
+        }
+    }
+
+    /**
+     * The Manager Dashboard and the Leaves Dashboard read many employees from ZKBioTime: one user
+     * opens them at most HEAVY_PER_HOUR times an hour (counted in the session, 1.3.51).
+     */
+    private function limitHeavyPage(string $view): void
+    {
+        if (!\in_array($view, self::HEAVY_VIEWS, true)) {
+            return;
+        }
+
+        $session = $this->app->getSession();
+        $since   = time() - 3600;
+        $loads   = array_values(array_filter((array) $session->get('com_biotime.heavy', []), static fn ($t): bool => \is_int($t) && $t > $since));
+
+        if (\count($loads) >= self::HEAVY_PER_HOUR) {
+            throw new \RuntimeException(Text::_('COM_BIOTIME_TOO_MANY_REQUESTS'), 429);
+        }
+
+        $loads[] = time();
+        $session->set('com_biotime.heavy', $loads);
     }
 
     /**

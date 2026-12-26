@@ -55,7 +55,7 @@ final class LeaveWriter
     public const REMARK_MAX = 200;
 
     /** @param \Closure(): \PDO $connect opens a new connection to ZKBioTime's database */
-    public function __construct(private readonly \Closure $connect)
+    public function __construct(private readonly \Closure $connect, private readonly bool $departmentScope = false)
     {
     }
 
@@ -106,7 +106,7 @@ final class LeaveWriter
 
             $stage = $stages[$current];
 
-            if (!$this->approves($pdo, $stage, $approverId)) {
+            if (!$this->approves($pdo, $stage, $approverId, (int) $request['employee_id'])) {
                 throw new LeaveActionException(LeaveActionException::NOT_YOUR_STAGE);
             }
 
@@ -348,7 +348,7 @@ final class LeaveWriter
      *
      * @param array<string, mixed> $stage
      */
-    private function approves(\PDO $pdo, array $stage, int $employeeId): bool
+    private function approves(\PDO $pdo, array $stage, int $employeeId, int $applicantId): bool
     {
         if (self::flag($stage['targeted']) && $stage['approver_employee_id'] !== null && (int) $stage['approver_employee_id'] === $employeeId) {
             return true;
@@ -360,7 +360,11 @@ final class LeaveWriter
 
         return $this->rows($pdo, 'SELECT 1 FROM workflow_workflownode_approver a
             JOIN personnel_employee_flow_role f ON f.workflowrole_id = a.workflowrole_id
-            WHERE a.workflownode_id = :node AND f.employee_id = :emp LIMIT 1', [':node' => (int) $stage['workflow_node_id'], ':emp' => $employeeId]) !== [];
+            WHERE a.workflownode_id = :node AND f.employee_id = :emp'
+            // Integration Settings, "Approvers follow the step's department scope" (1.3.51).
+            . ($this->departmentScope ? LeaveReader::scopeSql(':scope_node', ':applicant', ':scope_emp') : '') . ' LIMIT 1',
+            [':node' => (int) $stage['workflow_node_id'], ':emp' => $employeeId]
+            + ($this->departmentScope ? [':scope_node' => (int) $stage['workflow_node_id'], ':applicant' => $applicantId, ':scope_emp' => $employeeId] : [])) !== [];
     }
 
     private function closeWaitingStages(\PDO $pdo, int $requestId): void

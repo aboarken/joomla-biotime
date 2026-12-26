@@ -61,8 +61,25 @@ final class LeaveReader
     /** At most this many punches a day. */
     public const PUNCH_MAX = 12;
 
-    public function __construct(private readonly \Closure $connect, private readonly string $timezone = 'UTC')
+    public function __construct(private readonly \Closure $connect, private readonly string $timezone = 'UTC', private readonly bool $departmentScope = false)
     {
+    }
+
+    /**
+     * Integration Settings, "Approvers follow the step's department scope" (1.3.51): a workflow
+     * step that is not "overall" (workflow_workflownode.approver_by_overall) is approved only by
+     * role holders of the applicant's department or of one above it. SQL to add to the check of the
+     * approver's role; each argument is a column or a placeholder of the statement.
+     */
+    public static function scopeSql(string $node, string $applicant, string $approver): string
+    {
+        return " AND (COALESCE((SELECT sn.approver_by_overall FROM workflow_workflownode sn WHERE sn.id = {$node}), TRUE)
+                 OR EXISTS (WITH RECURSIVE up(id, parent, depth) AS (
+                        SELECT d.id, d.parent_dept_id, 0 FROM personnel_department d
+                          JOIN personnel_employee ap ON ap.department_id = d.id WHERE ap.id = {$applicant}
+                        UNION ALL
+                        SELECT d.id, d.parent_dept_id, up.depth + 1 FROM personnel_department d JOIN up ON d.id = up.parent WHERE up.depth < 20)
+                    SELECT 1 FROM up JOIN personnel_employee ae ON ae.department_id = up.id WHERE ae.id = {$approver}))";
     }
 
     /**
@@ -99,9 +116,10 @@ final class LeaveReader
               AND ((ni.targeted = TRUE AND ni.approver_employee_id = :emp)
                    OR EXISTS (SELECT 1 FROM workflow_workflownode_approver a
                                 JOIN personnel_employee_flow_role f ON f.workflowrole_id = a.workflowrole_id
-                               WHERE a.workflownode_id = ni.workflow_node_id AND f.employee_id = :role_emp))
+                               WHERE a.workflownode_id = ni.workflow_node_id AND f.employee_id = :role_emp'
+                               . ($this->departmentScope ? self::scopeSql('a.workflownode_id', 'w.employee_id', ':scope_emp') : '') . '))
             ORDER BY l.apply_time ASC, w.id ASC LIMIT ' . self::MAX_ROWS,
-            [':emp' => $employeeId, ':self' => $employeeId, ':role_emp' => $employeeId]
+            [':emp' => $employeeId, ':self' => $employeeId, ':role_emp' => $employeeId] + ($this->departmentScope ? [':scope_emp' => $employeeId] : [])
         );
 
         return $this->withPunches($this->withStages($this->unique(array_map(fn (array $r): array => $this->request($r) + ['approval_id' => (int) $r['approval_id']], $rows))));
@@ -193,8 +211,9 @@ final class LeaveReader
                      OR EXISTS (SELECT 1 FROM workflow_nodeinstance ni
                                   JOIN workflow_workflownode_approver a ON a.workflownode_id = ni.workflow_node_id
                                   JOIN personnel_employee_flow_role f ON f.workflowrole_id = a.workflowrole_id
-                                 WHERE ni.workflow_instance_id = w.id AND ni.active = TRUE AND ni.approval_time IS NULL AND f.employee_id = :role_emp))',
-            [':id' => $requestId, ':owner' => $employeeId, ':emp' => $employeeId, ':role_emp' => $employeeId]
+                                 WHERE ni.workflow_instance_id = w.id AND ni.active = TRUE AND ni.approval_time IS NULL AND f.employee_id = :role_emp'
+                                 . ($this->departmentScope ? self::scopeSql('a.workflownode_id', 'w.employee_id', ':scope_emp') : '') . '))',
+            [':id' => $requestId, ':owner' => $employeeId, ':emp' => $employeeId, ':role_emp' => $employeeId] + ($this->departmentScope ? [':scope_emp' => $employeeId] : [])
         );
 
         if ($rows === []) {
@@ -225,6 +244,18 @@ final class LeaveReader
         }
 
         return LeaveAttachment::stored($kept) ?? LeaveAttachment::stored(self::text($rows[0]['attachment'] ?? null, 255));
+    }
+
+    /**
+     * The employee code of the employee a leave request belongs to; null when there is none.
+     *
+     * @throws DbException
+     */
+    public function ownerCode(int $requestId): ?string
+    {
+        $rows = $this->q()->rows('SELECT e.emp_code FROM workflow_workflowinstance w JOIN personnel_employee e ON e.id = w.employee_id WHERE w.id = :id', [':id' => $requestId]);
+
+        return self::text($rows[0]['emp_code'] ?? null, 50);
     }
 
     /**

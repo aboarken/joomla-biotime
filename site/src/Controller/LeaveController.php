@@ -168,11 +168,15 @@ final class LeaveController extends BaseController
         }
 
         $settings = $component->getSettingsRepository()->load();
-        $folder   = JPATH_ROOT . '/' . $settings->attachmentFolder();
+        // In a subfolder nobody can guess (1.3.51); files of earlier versions are moved there.
+        $base     = JPATH_ROOT . '/' . $settings->attachmentFolder();
+        $folder   = LeaveAttachment::vault($base, (string) $this->app->get('secret', ''));
         $attached = '';
 
         if ($pdf !== null) {
             try {
+                LeaveAttachment::prepare($base);
+                LeaveAttachment::adopt($base, $folder);
                 $attached = $pdf->store($folder);
             } catch (\RuntimeException $e) {
                 $audit->record($userId, $action, AuditLogInterface::RESULT_ERROR, 'attachment not saved');
@@ -214,7 +218,7 @@ final class LeaveController extends BaseController
         $outcome = 'request ' . $added['id'] . ': requested, ' . $added['stages'] . ' stage(s)' . ($attached !== '' ? ', with attachment' : '');
         $audit->record($userId, $action, AuditLogInterface::RESULT_OK, $outcome);
         $component->getLogger()->info('Leave action ' . $action . ', Joomla user ' . $userId . ': ' . $outcome);
-        $this->forgetLists();
+        $this->forgetLists(0, $identity->empCode());
         $this->setMessage(Text::_($added['stages'] > 0 ? 'COM_BIOTIME_LEAVE_DONE_REQUESTED' : 'COM_BIOTIME_LEAVE_DONE_REQUESTED_NO_STAGE'), 'success');
     }
 
@@ -267,7 +271,9 @@ final class LeaveController extends BaseController
             $name = null;
         }
 
-        $path = $name !== null ? JPATH_ROOT . '/' . $component->getSettingsRepository()->load()->attachmentFolder() . '/' . $name : '';
+        $base = JPATH_ROOT . '/' . $component->getSettingsRepository()->load()->attachmentFolder();
+        // In the vault; else where an earlier version kept it (1.3.51).
+        $path = $name !== null ? (LeaveAttachment::locate($base, LeaveAttachment::vault($base, (string) $this->app->get('secret', '')), $name) ?? '') : '';
 
         if ($name === null || !is_file($path)) {
             // The same answer whether there is no such file or it is someone else's.
@@ -346,7 +352,7 @@ final class LeaveController extends BaseController
             // Refused before anything changed (no longer pending, not their stage, …): not counted.
             $audit->record($userId, $action, AuditLogInterface::RESULT_DENIED, 'request ' . $requestId . ': ' . $e->getKind());
             $this->setMessage(Text::_('COM_BIOTIME_LEAVE_ACTION_' . strtoupper($e->getKind())), 'warning');
-            $this->forgetLists();
+            $this->forgetLists($requestId);
 
             return;
         } catch (DbException $e) {
@@ -359,7 +365,7 @@ final class LeaveController extends BaseController
 
         $audit->record($userId, $action, AuditLogInterface::RESULT_OK, 'request ' . $requestId . ': ' . $outcome);
         $component->getLogger()->info('Leave action ' . $action . ', Joomla user ' . $userId . ': request ' . $requestId . ' ' . $outcome);
-        $this->forgetLists();
+        $this->forgetLists($requestId);
         $this->setMessage(Text::_('COM_BIOTIME_LEAVE_DONE_' . strtoupper($outcome)), 'success');
     }
 
@@ -419,12 +425,24 @@ final class LeaveController extends BaseController
     }
 
     /** Everyone's My Leaves and My Approvals are read again: the request's employee and its next approvers too. */
-    private function forgetLists(): void
+    private function forgetLists(int $requestId = 0, ?string $empCode = null): void
     {
         $cache = $this->biotime()->getUserCache();
 
         foreach (self::CACHED_LISTS as $key) {
             $cache->forgetForAll($key);
+        }
+
+        // The months of the employee the request belongs to (1.3.51): a day with a leave request
+        // has no Early or Late Overtime, also in a month kept for a day.
+        try {
+            $empCode ??= $requestId > 0 ? $this->biotime()->getLeaveReader()->ownerCode($requestId) : null;
+        } catch (DbException) {
+            $empCode = null;
+        }
+
+        if ($empCode !== null && $empCode !== '') {
+            $cache->forgetEmployee($empCode);
         }
     }
 

@@ -168,6 +168,64 @@ final class LeaveAttachment
         throw new \RuntimeException('The attachment could not be saved.');
     }
 
+    /**
+     * Where the files are kept (1.3.51, audit): a subfolder of the attachments folder with a name
+     * nobody can guess (from the site's secret). .htaccess and web.config close the folder on
+     * Apache and IIS only; on another web server (nginx) a file's address could be typed, its name
+     * being the file's own name and the time it was sent. Without a secret: the folder itself.
+     */
+    public static function vault(string $directory, string $secret): string
+    {
+        return $secret === '' ? $directory : $directory . '/' . substr(hash_hmac('sha256', 'com_biotime.attachments', $secret), 0, 32);
+    }
+
+    /**
+     * Where a stored file is: the vault, the folder itself (until 1.3.50), or another subfolder of
+     * the same kind (the site's secret changed since, e.g. a copied site). Null when nowhere.
+     */
+    public static function locate(string $directory, string $vault, string $name): ?string
+    {
+        if (self::stored(self::PREFIX . $name) === null) {
+            return null;
+        }
+
+        foreach ([$vault, $directory, ...(glob($directory . '/*', GLOB_ONLYDIR) ?: [])] as $folder) {
+            if (($folder === $vault || $folder === $directory || preg_match('~/[0-9a-f]{32}$~', $folder) === 1) && is_file($folder . '/' . $name)) {
+                return $folder . '/' . $name;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Moves the files kept in the attachments folder itself (until 1.3.50) into the vault.
+     *
+     * @return int files moved
+     */
+    public static function adopt(string $directory, string $vault): int
+    {
+        if ($vault === $directory || !is_dir($directory)) {
+            return 0;
+        }
+
+        $moved = 0;
+
+        foreach (glob($directory . '/*.pdf') ?: [] as $file) {
+            if (self::stored(self::PREFIX . basename($file)) === null || !is_file($file)) {
+                continue;
+            }
+
+            self::prepare($vault);
+
+            if (!file_exists($vault . '/' . basename($file)) && @rename($file, $vault . '/' . basename($file))) {
+                $moved++;
+            }
+        }
+
+        return $moved;
+    }
+
     /** The portal file's name in att_leave.attachment; null for ZKBioTime's own (or none). */
     public static function stored(?string $value): ?string
     {

@@ -31,7 +31,8 @@ final class MappingManager
         private readonly UserMapRepositoryInterface $repository,
         private readonly \Closure $directory,
         private readonly AuditLogInterface $audit,
-        ?\Closure $clock = null
+        ?\Closure $clock = null,
+        private readonly ?UserFieldReaderInterface $fieldReader = null
     ) {
         $this->clock = $clock ?? static fn (): \DateTimeImmutable => new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
     }
@@ -153,6 +154,15 @@ final class MappingManager
             || !\in_array($mapping->status, [UserMapping::STATUS_PENDING, UserMapping::STATUS_SUSPENDED], true)
         ) {
             throw new MappingException('COM_BIOTIME_MAPPING_ERR_NOTHING_TO_CONFIRM');
+        }
+
+        // 1.3.51 (audit): the user's employee code field now holds another code (e.g. corrected by
+        // an administrator, which suspended the match): confirming would bring the old employee back.
+        // A field the user can edit themselves is not used for matching, and not here.
+        $field = $this->fieldReader !== null && !$this->fieldReader->editableBy($joomlaUserId) ? $this->fieldReader->value($joomlaUserId) : null;
+
+        if ($field !== null && $field !== $mapping->empCode) {
+            throw new MappingException('COM_BIOTIME_MAPPING_ERR_FIELD_CHANGED');
         }
 
         return $this->assign($joomlaUserId, $joomlaEmail, $mapping->empCode, $actorId, $mapping->employeeId);

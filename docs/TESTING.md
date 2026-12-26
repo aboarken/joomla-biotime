@@ -69,6 +69,21 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.51 – Audit items O1 to O10
+
+1. An employee with a resignation dated today or earlier in ZKBioTime: a new Joomla user with
+   their code or e-mail is not matched; a user already mapped is suspended within a day.
+2. User Mappings: change a matched user's employee code field to another code, open the portal as
+   that user (the match is suspended), then Confirm: refused, with "use Rematch". Rematch: matched
+   to the new code.
+3. Send a leave request with a PDF: the file is in `files/attendance/<32 letters and digits>/`, and
+   opens from My Leaves. An attachment sent before the update still opens.
+4. Integration Settings has *Approvers follow the step's department scope* (off) and *Manager
+   Dashboard: match ZKBioTime users by e-mail* (on). With the defaults My Approvals and the Manager
+   Dashboard show what they showed before.
+5. A leave type whose symbol is one letter (e.g. E): the day shows the leave, not Early Out.
+6. Approve or reject a request: the employee's My Attendance follows at once.
+
 ### 1.3.50 – Audit fixes
 
 1. Logged out, open `index.php?option=com_biotime&task=leave.display&view=leavesboard`: a "not

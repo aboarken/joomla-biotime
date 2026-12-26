@@ -77,6 +77,13 @@ final class Settings
         // Revoke pending leave requests with no approval action for this many days (1.3.26).
         'auto_revoke'      => '0',
         'auto_revoke_days' => '7',
+        // 1.3.51 (audit). Manager Dashboard: a ZKBioTime user is also the employee's when its
+        // e-mail or username is the employee record's e-mail (on, as before), or only by the
+        // employee ID (off).
+        'manager_by_email' => '1',
+        // 1.3.51 (audit). Approvers: a workflow step that is not "overall" is approved only by role
+        // holders of the applicant's department or one above it. Off: every role holder (as before).
+        'approver_scope'   => '0',
         // System
         'detailed_log'     => '1',
         'cache_minutes'    => '5',
@@ -244,6 +251,18 @@ final class Settings
     public function leaveActions(): bool
     {
         return $this->get('leave_actions') === '1' && $this->readsDatabase();
+    }
+
+    /** Manager Dashboard: ZKBioTime users are linked by the employee record's e-mail too (1.3.51). */
+    public function managerByEmail(): bool
+    {
+        return $this->get('manager_by_email') !== '0';
+    }
+
+    /** Approvers follow the workflow step's department scope (1.3.51); off by default. */
+    public function approverScope(): bool
+    {
+        return $this->get('approver_scope') === '1';
     }
 
     /** Employees send leave requests from My Leaves (1.3.20); off by default. */

@@ -154,6 +154,37 @@ final class LeaveWriterTest extends TestCase
         $this->refused(LeaveActionException::NOT_PENDING, fn () => $this->writer()->decide(9002, 1, 'E1', true, ''));
     }
 
+    public function testAStepThatIsNotOverallIsApprovedOnlyFromTheApplicantsDepartmentLine(): void
+    {
+        // 1.3.51 (audit), Integration Settings "Approvers follow the step's department scope".
+        // Node 900 is not "overall"; Alice (department 10) is above Bob's department 11.
+        $config = $this->config;
+        $scoped = new LeaveWriter(fn (): \PDO => (new DbConnector())->connectForAction($this->config), true);
+        $reader = static fn (): LeaveReader => new LeaveReader(static fn () => (new DbConnector())->connect($config), 'Asia/Riyadh', true);
+
+        self::assertContains(9002, array_column($reader()->waitingFor(1), 'id'));
+        self::assertSame(LeaveWriter::APPROVED, $scoped->decide(9002, 1, 'E1', true, ''));
+
+        try {
+            // Alice moves to a department beside Bob's: no longer her stage, in the list or by its id.
+            $this->admin->exec("INSERT INTO personnel_department VALUES (12, 'OPS', 'Operations', NULL, NULL)");
+            $this->admin->exec('UPDATE personnel_employee SET department_id = 12 WHERE id = 1');
+            self::assertNotContains(9003, array_column($reader()->waitingFor(1), 'id'));
+            $this->refused(LeaveActionException::NOT_YOUR_STAGE, static fn () => $scoped->decide(9003, 1, 'E1', true, ''));
+            // The switch off: every role holder, as before.
+            self::assertContains(9003, array_column((new LeaveReader(static fn () => (new DbConnector())->connect($config), 'Asia/Riyadh'))->waitingFor(1), 'id'));
+
+            // An "overall" step: any holder of the role.
+            $this->admin->exec('UPDATE workflow_workflownode SET approver_by_overall = TRUE WHERE id = 900');
+            self::assertContains(9003, array_column($reader()->waitingFor(1), 'id'));
+            self::assertSame(LeaveWriter::STAGE_APPROVED, $scoped->decide(9003, 1, 'E1', true, ''));
+        } finally {
+            $this->admin->exec('UPDATE workflow_workflownode SET approver_by_overall = FALSE WHERE id = 900');
+            $this->admin->exec('UPDATE personnel_employee SET department_id = 10 WHERE id = 1');
+            $this->admin->exec('DELETE FROM personnel_department WHERE id = 12');
+        }
+    }
+
     public function testRejectingNeedsARemarkAndClosesTheOtherStages(): void
     {
         $this->refused(LeaveActionException::REMARK_REQUIRED, fn () => $this->writer()->decide(9003, 1, 'E1', false, '   '));

@@ -182,7 +182,9 @@ How a request is made:
   `ahmad-moussa-leave-08-12-2026-13-50-22.pdf`) and kept on the **Joomla** server in
   *Integration Settings → Attachments folder* (default `files/attendance`), which the portal closes
   to the web (`.htaccess` for Apache, `web.config` for IIS; on nginx add
-  `location ^~ /files/attendance/ { deny all; }` for that folder). The portal records which request
+  `location ^~ /files/attendance/ { deny all; }` for that folder). Since 1.3.51 the files are in a
+  subfolder of it whose name (32 letters and digits, from the site's secret) nobody can guess, so
+  a file's address cannot be typed on any web server. The portal records which request
   it belongs to in its own Joomla table `#__biotime_leave_attachments` (1.3.26). ZKBioTime's
   `att_leave.attachment` is left empty unless *Attachments in ZKBioTime too* is on: then it holds
   `portal/<name>` (as every portal request did in 1.3.21–1.3.25); the column is in the INSERT grant above. The file is given only through

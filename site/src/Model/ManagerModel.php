@@ -119,7 +119,7 @@ final class ManagerModel extends PortalModel
         // Security (1.0.10): only what ZKBioTime holds links the manager to a ZKBioTime user (the
         // employee ID and the employee record's e-mail), never the Joomla profile e-mail, which a
         // user can change themselves.
-        $scope = $team->userScope($this->identity()->empCode());
+        $scope = $team->userScope($this->identity()->empCode(), [], $this->settings()->managerByEmail());
 
         if (!$scope['readable']) {
             $this->logger()->warning('Manager Dashboard: ZKBioTime users (auth_user, auth_user_auth_dept) could not be read; only Department Managers are used. Grant SELECT (id, username, email, is_active, is_superuser) ON auth_user and SELECT ON auth_user_auth_dept to the portal\'s database user.');

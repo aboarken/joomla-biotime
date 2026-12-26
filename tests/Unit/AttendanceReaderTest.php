@@ -223,7 +223,7 @@ final class AttendanceReaderTest extends TestCase
             ['d' => '2026-11-10', 'name' => 'Extra Hours', 'symbol' => 'XH', 'minutes' => '20.0', 'duration' => 1200, 'pay_code_id' => 12],
             ['d' => '2026-11-12', 'name' => 'Annual Leave', 'symbol' => 'AL', 'minutes' => '480.0', 'duration' => 28800, 'pay_code_id' => 3],
         ];
-        $answers['FROM att_paycode'] = [['id' => 5], ['id' => 7], ['id' => 12]];
+        $answers['FROM att_paycode'] = [['id' => 5, 'code_type' => 2], ['id' => 7, 'code_type' => 2], ['id' => 12, 'code_type' => 2]];
 
         $r    = $this->reader(new CatalogueQuery('pgsql', $answers));
         $days = array_column($r->days($r->employee('E1'), new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-30')), null, 'date');
@@ -234,6 +234,52 @@ final class AttendanceReaderTest extends TestCase
         }
 
         self::assertSame('Annual Leave', $days['2026-11-12']['leave_name']);
+    }
+
+    public function testALeaveTypeIsLeaveWhateverItsSymbol(): void
+    {
+        // 1.3.51 (audit): custom leave types with the symbols of Late In (L), Early Out (E) and
+        // regular time (P) were read as those; and overtime codes ZKBioTime's list does not have.
+        $answers = $this->answers();
+        $answers['FROM att_payloadpaycode'] = [
+            ['d' => '2026-11-05', 'name' => 'Emergency Leave', 'symbol' => 'E', 'minutes' => '480.0', 'duration' => 28800, 'pay_code_id' => 40],
+            ['d' => '2026-11-09', 'name' => 'Leave Without Pay', 'symbol' => 'L', 'minutes' => '480.0', 'duration' => 28800, 'pay_code_id' => 41],
+            ['d' => '2026-11-12', 'name' => 'Paternity Leave', 'symbol' => 'P', 'minutes' => '480.0', 'duration' => 28800, 'pay_code_id' => 42],
+            // The standard codes, by their own symbol or name, are still what they are.
+            ['d' => '2026-11-11', 'name' => 'Late In', 'symbol' => 'L', 'minutes' => '12.0', 'duration' => 720, 'pay_code_id' => 2],
+            ['d' => '2026-11-19', 'name' => 'Overtime', 'symbol' => 'OT', 'minutes' => '30.0', 'duration' => 1800, 'pay_code_id' => 50],
+            ['d' => '2026-11-23', 'name' => 'عمل إضافي', 'symbol' => 'X', 'minutes' => '30.0', 'duration' => 1800, 'pay_code_id' => 51],
+        ];
+        $answers['FROM att_paycode'] = [['id' => 40, 'code_type' => 3], ['id' => 41, 'code_type' => 3], ['id' => 42, 'code_type' => 3]];
+
+        $r    = $this->reader(new CatalogueQuery('pgsql', $answers));
+        $days = array_column($r->days($r->employee('E1'), new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-30')), null, 'date');
+
+        self::assertSame(['Emergency Leave', 'Leave Without Pay', 'Paternity Leave'], [$days['2026-11-05']['leave_name'], $days['2026-11-09']['leave_name'], $days['2026-11-12']['leave_name']]);
+        self::assertTrue(($days['2026-11-05']['early'] ?? 0) === 0 && ($days['2026-11-09']['late'] ?? 0) === 0, 'not Early Out, not Late In');
+        self::assertArrayNotHasKey('leave_name', $days['2026-11-11'], 'Late In by its name and symbol is not leave');
+        self::assertArrayNotHasKey('leave_name', $days['2026-11-19'], 'overtime by its name');
+        self::assertArrayNotHasKey('leave_name', $days['2026-11-23'], 'overtime by its Arabic name');
+    }
+
+    public function testASplitShiftEndsWithTheTimetableThatStartsLast(): void
+    {
+        // 1.3.51 (audit): 08:00–12:00 and 22:00–02:00 ended at 12:00, the latest time on the
+        // clock, which gave hours of Late Overtime; it ends at 02:00 (after midnight: no overtime).
+        $answers = $this->answers();
+        $answers['FROM att_tempschedule'] = [
+            ['d' => '2026-11-24', 's' => '08:00:00', 'e' => '12:00:00', 'alias' => 'Morning', 'in_above_margin' => 60],
+            ['d' => '2026-11-24', 's' => '22:00:00', 'e' => '02:00:00', 'alias' => 'Night', 'in_above_margin' => 60],
+            ['d' => '2026-11-25', 's' => '08:00:00', 'e' => '12:00:00', 'alias' => 'Morning', 'in_above_margin' => 60],
+            ['d' => '2026-11-25', 's' => '16:00:00', 'e' => '20:00:00', 'alias' => 'Evening', 'in_above_margin' => 60],
+        ];
+
+        $r    = $this->reader(new CatalogueQuery('pgsql', $answers));
+        $days = array_column($r->days($r->employee('E1'), new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-30')), null, 'date');
+
+        // (A planned timetable has no length here, so the end after midnight is not known.)
+        self::assertSame(['08:00:00', null], [$days['2026-11-24']['sched_start'], $days['2026-11-24']['sched_end'] ?? null], 'never 12:00');
+        self::assertSame(['08:00:00', '20:00:00'], [$days['2026-11-25']['sched_start'], $days['2026-11-25']['sched_end']], 'a split day as before');
     }
 
     public function testNoOvertimeOnADayWithLeave(): void

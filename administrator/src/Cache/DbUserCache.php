@@ -208,6 +208,20 @@ final class DbUserCache implements UserCacheInterface
         }
     }
 
+    public function forgetEmployee(string $empCode): void
+    {
+        if ($empCode === '') {
+            return;
+        }
+
+        try {
+            // Keys are "<Joomla user>|<employee code>|<what>".
+            $this->delete($this->db->quoteName('cache_key') . ' LIKE :key', [':key' => ['%|' . addcslashes($empCode, '%_\\') . '|%', ParameterType::STRING]]);
+        } catch (\Throwable $e) {
+            $this->logger->warning('ZKBioTime cache could not be cleared: ' . $e::class);
+        }
+    }
+
     /** Delete every entry too old to be shown even while a page updates (STALE_SECONDS past its time). */
     public function purge(?int $now = null): void
     {

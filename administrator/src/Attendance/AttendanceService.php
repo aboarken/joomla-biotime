@@ -64,7 +64,7 @@ final class AttendanceService
      * code is recognised, whatever its name. 7 (1.3.18): overtime only from the overtime pay codes
      * of the settings (1.3.17 also counted codes holding the worked time).
      */
-    public const CACHE_VERSION = 12;
+    public const CACHE_VERSION = 13;
 
     /** The first year the portal offers (year lists, month navigation). */
     public const FIRST_YEAR = 2025;
