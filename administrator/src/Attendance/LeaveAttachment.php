@@ -180,6 +180,25 @@ final class LeaveAttachment
     }
 
     /**
+     * Where a stored file is: the vault, the folder itself (until 1.3.50), or another subfolder of
+     * the same kind (the site's secret changed since, e.g. a copied site). Null when nowhere.
+     */
+    public static function locate(string $directory, string $vault, string $name): ?string
+    {
+        if (self::stored(self::PREFIX . $name) === null) {
+            return null;
+        }
+
+        foreach ([$vault, $directory, ...(glob($directory . '/*', GLOB_ONLYDIR) ?: [])] as $folder) {
+            if (($folder === $vault || $folder === $directory || preg_match('~/[0-9a-f]{32}$~', $folder) === 1) && is_file($folder . '/' . $name)) {
+                return $folder . '/' . $name;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Moves the files kept in the attachments folder itself (until 1.3.50) into the vault.
      *
      * @return int files moved

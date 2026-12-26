@@ -154,7 +154,38 @@ return new class () implements ServiceProviderInterface {
                         $marker = is_file($path . '/.htaccess') ? (string) file_get_contents($path . '/.htaccess') : '';
 
                         if (str_contains($marker, 'Leave attachments (com_biotime)')) {
-                            Folder::delete($path);
+                            // Only what the portal put there: its subfolders (32 letters and
+                            // digits), its PDF files and the three files that close the folder;
+                            // the folder itself only when nothing else is left in it.
+                            foreach (glob($path . '/*', GLOB_ONLYDIR) ?: [] as $sub) {
+                                if (preg_match('~/[0-9a-f]{32}$~', $sub) === 1) {
+                                    Folder::delete($sub);
+                                }
+                            }
+
+                            foreach (glob($path . '/*.pdf') ?: [] as $file) {
+                                if (preg_match('~/[a-z0-9]+(?:-[a-z0-9]+)*\.pdf$~', $file) === 1) {
+                                    File::delete($file);
+                                }
+                            }
+
+                            foreach (['.htaccess', 'web.config', 'index.html'] as $file) {
+                                if (is_file($path . '/' . $file)) {
+                                    File::delete($path . '/' . $file);
+                                }
+                            }
+
+                            if (\count(scandir($path) ?: []) <= 2) {
+                                Folder::delete($path);
+                            }
+                        }
+
+                        $tmp = rtrim((string) Factory::getApplication()->get('tmp_path', JPATH_ROOT . '/tmp'), '/\\');
+
+                        foreach (['com_biotime_revoke.stamp', 'com_biotime_daily.stamp'] as $stamp) {
+                            if (is_file($tmp . '/' . $stamp)) {
+                                File::delete($tmp . '/' . $stamp);
+                            }
                         }
                     } catch (\Throwable) {
                         // Not critical: the folder can be deleted by hand.

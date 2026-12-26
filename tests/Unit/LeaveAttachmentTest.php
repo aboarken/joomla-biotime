@@ -168,6 +168,13 @@ final class LeaveAttachmentTest extends TestCase
         self::assertFileExists($vault . '/.htaccess');
         self::assertFileExists($vault . '/index.html');
         self::assertSame(0, LeaveAttachment::adopt($this->dir, $vault), 'nothing left to move');
+
+        // Found in the vault, in the folder itself, or in the subfolder of an earlier secret.
+        $name = 'note-08-12-2026-13-50-22.pdf';
+        self::assertSame($vault . '/' . $name, LeaveAttachment::locate($this->dir, $vault, $name));
+        self::assertSame($vault . '/' . $name, LeaveAttachment::locate($this->dir, LeaveAttachment::vault($this->dir, 'new-secret'), $name), 'the secret changed');
+        self::assertNull(LeaveAttachment::locate($this->dir, $vault, 'other-08-12-2026-13-50-22.pdf'));
+        self::assertNull(LeaveAttachment::locate($this->dir, $vault, '../' . $name), 'only a stored file\'s name');
         unlink($this->dir . '/Not Ours.pdf');
     }
 

@@ -272,18 +272,8 @@ final class LeaveController extends BaseController
         }
 
         $base = JPATH_ROOT . '/' . $component->getSettingsRepository()->load()->attachmentFolder();
-        $path = $name !== null ? LeaveAttachment::vault($base, (string) $this->app->get('secret', '')) . '/' . $name : '';
-
-        // A file kept by an earlier version (until 1.3.50, in the folder itself).
-        if ($name !== null && !is_file($path) && is_file($base . '/' . $name)) {
-            try {
-                LeaveAttachment::adopt($base, \dirname($path));
-            } catch (\RuntimeException) {
-                // Served from where it is.
-            }
-
-            $path = is_file($path) ? $path : $base . '/' . $name;
-        }
+        // In the vault; else where an earlier version kept it (1.3.51).
+        $path = $name !== null ? (LeaveAttachment::locate($base, LeaveAttachment::vault($base, (string) $this->app->get('secret', '')), $name) ?? '') : '';
 
         if ($name === null || !is_file($path)) {
             // The same answer whether there is no such file or it is someone else's.

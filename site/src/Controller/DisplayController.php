@@ -219,6 +219,19 @@ final class DisplayController extends BaseController
         foreach (LeaveController::CACHED_LISTS as $key) {
             $component->getUserCache()->forgetForAll($key);
         }
+
+        // Their employees' months are read again (1.3.51): the days are no longer leave.
+        foreach ($revoked as $id) {
+            try {
+                $code = $component->getLeaveReader()->ownerCode((int) $id);
+            } catch (DbException) {
+                $code = null;
+            }
+
+            if ($code !== null && $code !== '') {
+                $component->getUserCache()->forgetEmployee($code);
+            }
+        }
     }
 
     /**

@@ -635,6 +635,11 @@ final class AttendanceReader
     {
         $name = trim((string) $name);
 
+        // Never a leave by its name ("إجازة إضافية", "Leave in lieu of overtime").
+        if (preg_match('/leave/i', $name) === 1 || str_contains($name, 'إجازة') || str_contains($name, 'اجازة')) {
+            return false;
+        }
+
         return preg_match('/^(NOT|HOT|WOT|OT\d*)$/i', trim((string) $symbol)) === 1
             || preg_match('/\bOT\d*$/i', $name) === 1
             || preg_match('/over\s*time/i', $name) === 1

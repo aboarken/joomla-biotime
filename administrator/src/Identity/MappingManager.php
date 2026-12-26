@@ -158,7 +158,8 @@ final class MappingManager
 
         // 1.3.51 (audit): the user's employee code field now holds another code (e.g. corrected by
         // an administrator, which suspended the match): confirming would bring the old employee back.
-        $field = $this->fieldReader?->value($joomlaUserId);
+        // A field the user can edit themselves is not used for matching, and not here.
+        $field = $this->fieldReader !== null && !$this->fieldReader->editableBy($joomlaUserId) ? $this->fieldReader->value($joomlaUserId) : null;
 
         if ($field !== null && $field !== $mapping->empCode) {
             throw new MappingException('COM_BIOTIME_MAPPING_ERR_FIELD_CHANGED');
