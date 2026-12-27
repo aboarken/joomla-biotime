@@ -1,8 +1,63 @@
 # Audit of com_biotime
 
-Three full audits are recorded here: of version 1.3.49 (fixes in 1.3.50, directly below), of
-version 1.3.7 (fixes in 1.3.8) and of
+Four full audits are recorded here: of version 1.3.52 (fixes in 1.3.53, directly below), of
+version 1.3.49 (fixes in 1.3.50), of version 1.3.7 (fixes in 1.3.8) and of
 version 1.3.6 (fixes in 1.3.7, sections 1 to 7). The first audit (1.0.17) is kept at the end.
+
+## Fourth audit: version 1.3.52, fixed in 1.3.53
+
+**What was done.**
+
+- The tests (239) against a real PostgreSQL 16 with the portal's read-only user: none skipped, no
+  deprecation.
+- PHPStan level 5 on `administrator/src` and `site/src`; `node --check` on the scripts; `composer
+  audit` for the test tools and the PDF library; the package built and checked.
+- The code read again where a mistake costs most: who a Joomla user is matched to, every site and
+  administrator task, the statements that write to ZKBioTime, the manager's and the Leaves
+  Dashboard's scope, attachments, and everything added in 1.3.50 to 1.3.52 (scheduled task,
+  installer, attachment subfolder, clean-up, page limit).
+- **In a browser, for the first time in these audits:** Joomla 6.0.1 installed on PostgreSQL, the
+  1.3.52 package installed in it (the scheduled task and its plugin were added), connected to the
+  test ZKBioTime database, and used as a guest, an unmatched user, two employees (one an approver,
+  one a manager of one department), a backend Manager and a Super User. About 70 checks.
+
+**Result.** No Critical or High finding. Two bugs and two low security points, all fixed.
+
+| # | Severity | Finding | Status in 1.3.53 |
+|---|---|---|---|
+| B1 | Medium (bug) | **The PDF sent with a leave request could not be opened** when kept in the portal only (the default since 1.3.26). `LeaveAttachmentStore::get()` gives the bare file name; `LeaveReader::attachmentFor()` read only `portal/<name>`. The unit tests passed the second form, so they did not show it. Found by downloading a file just sent. | **Fixed** (`LeaveAttachment::kept()`). Test added. |
+| B2 | Low (bug) | **PHP notice on the daily clean-up**: `DbAuditLog::prune()` passed an expression to `bind()`, which takes a reference. | **Fixed**. Test added. |
+| S1 | Low (security) | **A finished request's attachment stayed open to the approver role of its stage** when ZKBioTime left the stage row active (a request approved as a whole, or revoked). | **Fixed**: only while the request is not finished, as My Approvals lists it. Test added. |
+| S2 | Low (least privilege) | `docs/DATABASE.md` granted UPDATE on `workflow_workflowinstance.approver_instance`, which the portal never writes. | **Fixed** in the document and the test's grants. |
+
+**Checked in the browser and found correct**
+
+- A guest is sent to the login page; `task=leave.display` (C1 of the third audit) answers 404; a
+  user without the page's permission gets 403; an unmatched user sees only the notice.
+- Approve, reject and cancel change nothing without the form token, with another user's token,
+  on one's own request, on someone else's request, without the approver role, without a remark
+  (reject) or once a stage was decided (cancel). A valid approval moves the request to its next stage.
+- Request Leave: an overtime code, dates out of range, no reason, a `.php` file, a file that is
+  not a PDF inside and an overlapping request are refused; a request always belongs to the
+  logged-in employee whatever the form sends; the file gets a safe name in the hidden subfolder.
+- Markup in a reason or remark is stored without tags and never runs in a page.
+- The `return` address of an action never leads to another site.
+- A manager of one department cannot see another department's employee by typing a code or a
+  department id. The report needs the form token; the PDF is a PDF.
+- The Leaves Dashboard answers 403 without its menu item, cannot be opened through a menu item
+  of another access level, and shows (and gives attachments of) its menu item's leave types only.
+- The scheduled task, run from Joomla's command line, revoked exactly the requests without an
+  approval action for the days set and wrote them in the audit log.
+- Administrator pages: 403 for a backend user who is not a Super User, also through
+  `task=<controller>.display`; the saved database password is not in the settings page.
+
+**Not covered.** Microsoft SQL Server (no server to test against); a real ZKBioTime 9.5 server;
+Joomla on MySQL (the test site used PostgreSQL); web servers other than PHP's own.
+
+**Noted, not changed.** PHPStan's other reports are type comments that do not match the code
+(e.g. `AttendanceReader::employee()` returns `name` too), not faults. The page limit of the
+Manager and Leaves Dashboards is counted in the session (third audit, O8). A resigned employee
+keeps access until the daily check (O1).
 
 ## Third audit: version 1.3.49, fixed in 1.3.50
 

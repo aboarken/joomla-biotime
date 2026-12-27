@@ -87,7 +87,7 @@ and nothing else: grant UPDATE on exactly these columns (no DELETE, no other tab
 for Request Leave, below):
 
 ```sql
-GRANT UPDATE (approval_status, approval_time, approval_remark, approver, approver_instance)
+GRANT UPDATE (approval_status, approval_time, approval_remark, approver)
   ON workflow_workflowinstance TO joomla_portal;
 GRANT UPDATE (approval_status, approval_time, approval_remark, active, targeted, approver_employee_id)
   ON workflow_nodeinstance TO joomla_portal;

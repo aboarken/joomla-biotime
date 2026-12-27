@@ -238,6 +238,21 @@ final class LeaveAttachment
         return preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*\.pdf$/', $name) === 1 ? $name : null;
     }
 
+    /**
+     * The name of a file the portal recorded for a request (LeaveAttachmentStore), which gives the
+     * bare name ("<name>.pdf"); "portal/<name>.pdf" is read too. Null for anything else.
+     * 1.3.53: only the second form was read, so a PDF kept in the portal alone (Integration
+     * Settings, the default) could not be opened: its link answered "not found".
+     */
+    public static function kept(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return self::stored(str_starts_with($value, self::PREFIX) ? $value : self::PREFIX . $value);
+    }
+
     /** Deletes a stored file (its request was not added). */
     public static function remove(string $directory, string $value): void
     {

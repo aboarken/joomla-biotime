@@ -52,10 +52,12 @@ final class DbAuditLog implements AuditLogInterface, AuditCounterInterface
     public function prune(\DateTimeImmutable $before): int
     {
         try {
-            $query = $this->db->createQuery()
+            // bind() takes its value by reference: a variable, never an expression (PHP notice).
+            $oldest = $before->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+            $query  = $this->db->createQuery()
                 ->delete($this->db->quoteName(self::TABLE))
                 ->where($this->db->quoteName('created') . ' < :before')
-                ->bind(':before', $before->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'));
+                ->bind(':before', $oldest);
             $this->db->setQuery($query)->execute();
 
             return (int) $this->db->getAffectedRows();

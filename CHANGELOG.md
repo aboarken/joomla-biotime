@@ -3,6 +3,18 @@
 All notable changes to `com_biotime` are documented in this file.
 Versions follow the component manifest (`biotime.xml`) and use [Semantic Versioning](https://semver.org/).
 
+## [1.3.53] - 2026-12-27
+
+From a fourth audit of the whole component (`docs/AUDIT.md`): the tests against a real PostgreSQL, a static analysis, a review of the code, and the portal installed in Joomla 6 and used in a browser as employees, an approver, a manager and administrators.
+
+### Fixed
+- **The PDF sent with a leave request could not be opened** when it is kept in the portal only (Integration Settings, *Write the attachment's name to ZKBioTime* off, the default since 1.3.26): its link on My Leaves, My Approvals and the Leaves Dashboard answered "not found". The file itself was saved and is opened by the same link after the update. Test added.
+- **A PHP notice on the daily clean-up** ("Only variables should be passed by reference", 1.3.51): shown once a day to one visitor on a site that displays PHP notices. The old audit entries were deleted all the same. Test added.
+
+### Security
+- **A leave request's attachment is no longer open to the approver role of its stage once the request is finished** (approved as a whole, rejected or revoked while its stage row stayed active in ZKBioTime). The employee who sent it, whoever decided one of its stages, and Leaves Dashboard users of its leave type still open it. Test added.
+- `docs/DATABASE.md`: the UPDATE grant for Leave actions no longer lists `approver_instance`, a column the portal never writes. On a server set up earlier you can take it back: `REVOKE UPDATE (approver_instance) ON workflow_workflowinstance FROM joomla_portal;`
+
 ## [1.3.52] - 2026-12-26
 
 ### Added

@@ -26,12 +26,12 @@ use PHPUnit\Framework\TestCase;
 final class LeaveWriterTest extends TestCase
 {
     private const GRANTS = [
-        'GRANT UPDATE (approval_status, approval_time, approval_remark, approver, approver_instance) ON workflow_workflowinstance TO joomla_portal',
+        'GRANT UPDATE (approval_status, approval_time, approval_remark, approver) ON workflow_workflowinstance TO joomla_portal',
         'GRANT UPDATE (approval_status, approval_time, approval_remark, active, targeted, approver_employee_id) ON workflow_nodeinstance TO joomla_portal',
     ];
 
     private const REVOKES = [
-        'REVOKE UPDATE (approval_status, approval_time, approval_remark, approver, approver_instance) ON workflow_workflowinstance FROM joomla_portal',
+        'REVOKE UPDATE (approval_status, approval_time, approval_remark, approver) ON workflow_workflowinstance FROM joomla_portal',
         'REVOKE UPDATE (approval_status, approval_time, approval_remark, active, targeted, approver_employee_id) ON workflow_nodeinstance FROM joomla_portal',
     ];
 
