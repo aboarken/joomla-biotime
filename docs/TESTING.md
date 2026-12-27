@@ -69,6 +69,16 @@ those releases.
 - [ ] Record the ZKBioTime **build number** (ZKBioTime *System → About*) in `docs/DATABASE.md`.
 - [ ] Create the read-only database user for the portal (`docs/DATABASE.md`).
 
+### 1.3.53 – Attachments open; audit fixes
+
+1. Integration Settings: *Request Leave in the portal* on, *Write the attachment's name to
+   ZKBioTime* off. As an employee, request leave with a PDF. On My Leaves, open the request's
+   details and click the attachment: the PDF downloads (until 1.3.52: "not found").
+2. Its approver opens the same file from My Approvals while the request waits at their stage.
+   After the employee cancels the request, the approver's link answers "not found"; the
+   employee's own link still downloads it.
+3. A site that displays PHP notices: no notice on the first portal page of the day.
+
 ### 1.3.52 – Scheduled task
 
 1. After the update: the message "A scheduled task was added", the plugin *Task - ZKBioTime*

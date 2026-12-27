@@ -108,6 +108,13 @@ final class LeaveReaderTest extends TestCase
         self::assertSame('kept-08-12-2026-13-50-22.pdf', $reader->attachmentFor(501, 2, 'portal/kept-08-12-2026-13-50-22.pdf'));
         self::assertNull($reader->attachmentFor(502, 2, 'portal/kept-08-12-2026-13-50-22.pdf'), 'still not Bob\'s to open');
         self::assertSame('trip-booking.pdf', $reader->attachmentFor(503, 2, '../x.pdf'), 'never a path of its own');
+        // 1.3.53: the bare name, as LeaveAttachmentStore::get() gives it (the link answered 404).
+        self::assertSame('kept-08-12-2026-13-50-22.pdf', $reader->attachmentFor(501, 2, 'kept-08-12-2026-13-50-22.pdf'));
+        self::assertSame('trip-booking.pdf', $reader->attachmentFor(503, 2, 'portal/../x.pdf'), 'never a path of its own');
+        // 1.3.53: 505 was approved as a whole while its stage row stayed active: its stage's role
+        // holder (Alice) no longer opens its file; Bob, who sent it, does.
+        self::assertNull($reader->attachmentFor(505, 1, 'kept.pdf'), 'a finished request is not waiting at a stage');
+        self::assertSame('kept.pdf', $reader->attachmentFor(505, 2, 'kept.pdf'));
 
         $bob = array_column($reader->requestsOf(2), null, 'id');
         self::assertSame(['trip-booking.pdf', true], [$bob[503]['attachment'], $bob[503]['portal_file']]);
@@ -140,6 +147,7 @@ final class LeaveReaderTest extends TestCase
 
         self::assertSame('doctor-note.pdf', $reader->attachmentOfRequest(502), 'Alice\'s, to a Leaves Dashboard user');
         self::assertSame('kept.pdf', $reader->attachmentOfRequest(501, 'portal/kept.pdf'), 'kept by the portal');
+        self::assertSame('kept.pdf', $reader->attachmentOfRequest(501, 'kept.pdf'), 'kept by the portal, as its store names it');
         self::assertNull($reader->attachmentOfRequest(500), 'ZKBioTime keeps its own files');
         self::assertNull($reader->attachmentOfRequest(9999, 'portal/kept.pdf'), 'no such request');
         // 1.3.50 (audit): only of the leave types the user's Leaves Dashboard pages show.

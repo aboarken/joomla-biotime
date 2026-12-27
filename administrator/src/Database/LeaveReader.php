@@ -212,6 +212,9 @@ final class LeaveReader
                                   JOIN workflow_workflownode_approver a ON a.workflownode_id = ni.workflow_node_id
                                   JOIN personnel_employee_flow_role f ON f.workflowrole_id = a.workflowrole_id
                                  WHERE ni.workflow_instance_id = w.id AND ni.active = TRUE AND ni.approval_time IS NULL AND f.employee_id = :role_emp'
+                                 // Only while the request waits there (1.3.53), as My Approvals lists it: not
+                                 // once it was approved as a whole, rejected or revoked (its stage row can stay active).
+                                 . ' AND w.approval_status NOT IN (' . implode(',', self::FINISHED) . ')'
                                  . ($this->departmentScope ? self::scopeSql('a.workflownode_id', 'w.employee_id', ':scope_emp') : '') . '))',
             [':id' => $requestId, ':owner' => $employeeId, ':emp' => $employeeId, ':role_emp' => $employeeId] + ($this->departmentScope ? [':scope_emp' => $employeeId] : [])
         );
@@ -220,7 +223,7 @@ final class LeaveReader
             return null;
         }
 
-        return LeaveAttachment::stored($kept) ?? LeaveAttachment::stored(self::text($rows[0]['attachment'] ?? null, 255));
+        return LeaveAttachment::kept($kept) ?? LeaveAttachment::stored(self::text($rows[0]['attachment'] ?? null, 255));
     }
 
     /**
@@ -243,7 +246,7 @@ final class LeaveReader
             return null;
         }
 
-        return LeaveAttachment::stored($kept) ?? LeaveAttachment::stored(self::text($rows[0]['attachment'] ?? null, 255));
+        return LeaveAttachment::kept($kept) ?? LeaveAttachment::stored(self::text($rows[0]['attachment'] ?? null, 255));
     }
 
     /**
